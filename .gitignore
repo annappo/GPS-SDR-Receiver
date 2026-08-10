@@ -3,6 +3,17 @@ __pycache__/
 *.json
 *.pickle
 showmap.html
+<<<<<<< Updated upstream
 airspy_2MS5_080826_2328.iq16
 airspy_10MS_080826_2320.iq16
 gpsEphem.json
+=======
+<<<<<<< Updated upstream
+
+=======
+airspy_2MS5_080826_2328.iq16
+airspy_10MS_080826_2320.iq16
+gpsEphem.json
+.DS_Store
+>>>>>>> Stashed changes
+>>>>>>> Stashed changes
