@@ -3,4 +3,6 @@ __pycache__/
 *.json
 *.pickle
 showmap.html
-
+airspy_2MS5_080826_2328.iq16
+airspy_10MS_080826_2320.iq16
+gpsEphem.json

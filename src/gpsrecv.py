@@ -42,6 +42,10 @@ SDR_CENTERFREQ = 1575.42e6  # in Hz, L1 band of GPS
 SDR_GAIN = 50               # tuner gain in dB
 SDR_BANDWIDTH = 0           # tuner bandwidth
 
+# --- Airspy R2 ------------------------------------------------------
+
+
+
 # --- variables for data buffer ---------------------
 
 MAXBUFSIZE = 16             # max. number of buffer slots for samples
@@ -109,42 +113,46 @@ def pullFromBuffer():
 async def streamLive():
     global MEAS_RUNNING
 
-    sdr = RtlSdr()
-    sdr.set_bias_tee(True)
-    sdr.sample_rate = SAMPLE_RATE
-    if SDR_FREQCORR != 0:
-        sdr.freq_correction = SDR_FREQCORR    
-    sdr.center_freq = SDR_CENTERFREQ   
-    sdr.gain = SDR_GAIN 
-    sdr.bandwidth = SDR_BANDWIDTH    
+    if RECEIVER == RTL_SDR:
+        sdr = RtlSdr()
+        sdr.set_bias_tee(True)
+        sdr.sample_rate = SAMPLE_RATE
+        if SDR_FREQCORR != 0:
+            sdr.freq_correction = SDR_FREQCORR    
+        sdr.center_freq = SDR_CENTERFREQ   
+        sdr.gain = SDR_GAIN 
+        sdr.bandwidth = SDR_BANDWIDTH    
+    
+        sdrClosed = False
+        measTimeout = False
+        loop = asyncio.get_running_loop()
+        start_time = loop.time()
+        end_time = start_time+MEAS_TIME
+        try:
+            async for samples in sdr.stream(num_samples_or_bytes=NGPS,
+                                            format='samples'):
+                pushToBuffer(samples)
+                if loop.time()>end_time:                
+                    MEAS_RUNNING = False                    
+                    print('Timeout')
+                if not MEAS_RUNNING:
+                    print('sdr to stop ..')
+                    await sdr.stop()
+                    print('sdr stopped')
+                    sdr.close()
+                    sdrClosed = True
+                    print('sdr closed')
+        except:    
+            print('Exception from sdr.stop')
+        finally:
+            MEAS_RUNNING = False
+            if not sdrClosed:
+                print('sdr to close ..')
+                #sdr.close()        
+                #print('sdr closed')
 
-    sdrClosed = False
-    measTimeout = False
-    loop = asyncio.get_running_loop()
-    start_time = loop.time()
-    end_time = start_time+MEAS_TIME
-    try:
-        async for samples in sdr.stream(num_samples_or_bytes=NGPS,
-                                        format='samples'):
-            pushToBuffer(samples)
-            if loop.time()>end_time:                
-                MEAS_RUNNING = False                    
-                print('Timeout')
-            if not MEAS_RUNNING:
-                print('sdr to stop ..')
-                await sdr.stop()
-                print('sdr stopped')
-                sdr.close()
-                sdrClosed = True
-                print('sdr closed')
-    except:    
-        print('Exception from sdr.stop')
-    finally:
-        MEAS_RUNNING = False
-        if not sdrClosed:
-            print('sdr to close ..')
-            #sdr.close()        
-            #print('sdr closed')
+    if RECEIVER == AIRSPY_R2:
+        pass
                     
 
 # ----------- Streaming saved data (2 byte IQ) -----------
@@ -159,25 +167,48 @@ async def streamData(path,dataFile):
         loop = asyncio.get_running_loop()
         start_time = loop.time()
         end_time = start_time+MEAS_TIME
-        with open(path+dataFile,'rb') as f1:
-            while k < START_STREAM:
-                byteData = np.fromfile(f1,dtype=np.uint16,count=NGPS)
-                k += 1
-            while MEAS_RUNNING:
-                if NBUF < 1:
+
+        if RECEIVER==RTL_SDR:
+            with open(path+dataFile,'rb') as f1:
+                while k < START_STREAM:
                     byteData = np.fromfile(f1,dtype=np.uint16,count=NGPS)
-                    if len(byteData)==NGPS:
-                        im,re = np.divmod(byteData,256)
-                        samples = np.asarray(
-                                re+1j*im,dtype=np.complex64)/127.5 - (1+1j)
-                        pushToBuffer(samples)
-                    else:
-                        MEAS_RUNNING = False
-                        statusMsg = 'EOF'
-                    if (loop.time()>end_time):                
-                        statusMsg = 'Timeout'
-                        MEAS_RUNNING = False
-                await asyncio.sleep(ASYNCIO_SLEEP_TIME)
+                    k += 1
+                while MEAS_RUNNING:
+                    if NBUF < 1:
+                        byteData = np.fromfile(f1,dtype=np.uint16,count=NGPS)
+                        if len(byteData)==NGPS:
+                            im,re = np.divmod(byteData,256)
+                            samples = np.asarray(
+                                    re+1j*im,dtype=np.complex64)/127.5 - (1+1j)
+                            pushToBuffer(samples)
+                        else:
+                            MEAS_RUNNING = False
+                            statusMsg = 'EOF'
+                        if (loop.time()>end_time):                
+                            statusMsg = 'Timeout'
+                            MEAS_RUNNING = False
+                    await asyncio.sleep(ASYNCIO_SLEEP_TIME)
+                
+        if RECEIVER==AIRSPY_R2:
+            with open(path+dataFile,'rb') as f1:
+                while k < START_STREAM:
+                    rawData = np.fromfile(f1,dtype=np.int16,count=2*NGPS)
+                    k += 1
+                while MEAS_RUNNING:
+                    if NBUF < 1:
+                        rawData = np.fromfile(f1, dtype=np.int16,count=2*NGPS)
+                        if len(rawData)==2*NGPS:
+                            samples = (rawData[0::2].astype(np.float32)
+                                    + 1j * rawData[1::2].astype(np.float32)) / 1000                     
+                            pushToBuffer(samples)
+                        else:
+                            MEAS_RUNNING = False
+                            statusMsg = 'EOF'
+                        if (loop.time()>end_time):                
+                            statusMsg = 'Timeout'
+                            MEAS_RUNNING = False
+                    await asyncio.sleep(ASYNCIO_SLEEP_TIME)
+                    
     except BaseException as err:
         printException()
         statusMsg = err

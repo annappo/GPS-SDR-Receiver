@@ -11,7 +11,7 @@ from os.path import dirname,abspath,join,normpath
 
 MEAS_TIME = 6000           # (1) in s; gpsrecv is closed after this period
 LIVE_MEAS = False          # (1) True for real-time navigation 
-BIN_DATA = 'test.bin'      # (1) filename for IQ data if LIVE_MEAS=False
+BIN_DATA = 'airspy_2MS5_080826_2328.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
 START_STREAM = 0           # (1) in units of stream length (NGPS bytes);
                            # may be used to skip beginning of BIN_DATA
 SAVE_TRACK = False         # (2) save track of fixed positions as gpx file 
@@ -37,7 +37,7 @@ MIN_SAT = 4                # (2) minimum number of satellites for positioning
                            # True in user interface (not recommended)
 MAX_SAT = 11               # (1) limits number of used satellites, e.g. if 
                            # computer is slow 
-SDR_FREQCORR = -2          # (1) in ppm; frequency correction of rtl-sdr stick
+SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
 IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
 IT_SWEEP_ALL = 10          # (1) for global search of satellites
                            # both IT values should be ok even for older 
@@ -116,10 +116,13 @@ POS_SIZE = 1.0             # (2) size of marker for single position on track
 # ---- system parameters ---------------------------------------------
 # The parameters below should only be changed very cautiously.
 
-CODE_SAMPLES = 2048         # (1,2,4) length of interpolated C/A codes;
+RTL_SDR = 0                 # (1) set CODE_SAMPLES = 2028
+AIRSPY_R2 = 1               # (1) set CODE_SAMPLES to 2500 or 10000
+RECEIVER = AIRSPY_R2        # (1) used receiver
+CODE_SAMPLES = 2500        # (1,2,4) length of interpolated C/A codes;
                             # only powers of 2 due to FFT; do not change! 
 SAMPLE_RATE = 1000*CODE_SAMPLES  # (1,2,4) samples per second
-N_CYC = 32                  # (1,2,4) currently possible are (32,16,8);
+N_CYC = 16                   # (1,2,4) currently possible are (32,16,8);
                             # 8 needs fast processor & many cores
                             # adjust IT_SWEEP, IT_SWEEP_ALL accordingly
 NGPS = N_CYC*CODE_SAMPLES   # (1,2,4) number of samples for each reading

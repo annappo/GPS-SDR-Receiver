@@ -59,11 +59,11 @@ string   = {'EPH'}
 
 # ------ doubled GPS cacodes -------------------
 
-def doubledCacode(satNo):
+def multiCacode(satNo,multiFactor):
     code = cacodes[satNo]
     y = []
     for i in range(len(code)):
-        y += [code[i],code[i]]
+        y += [code[i]]*multiFactor
     y = np.asarray(y,dtype=MY_FLOAT)
     x = np.arange(len(y),dtype=MY_FLOAT)
     return x, y
@@ -71,7 +71,8 @@ def doubledCacode(satNo):
 # ------ Interpolation of cacode to 2048 points (CODE_SAMPLES) ----
 
 def GPSCacode(satNo):
-    x,y = doubledCacode(satNo)
+    multiFactor = CODE_SAMPLES // 1000        
+    x,y = multiCacode(satNo,multiFactor)
     xp = np.linspace(x[0],x[-1],CODE_SAMPLES,endpoint=True,dtype=MY_FLOAT)
     yp = np.interp(xp,x,y)
     return yp
