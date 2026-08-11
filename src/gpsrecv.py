@@ -9,6 +9,7 @@ import time
 import datetime
 import gpslib
 from rtlsdr import RtlSdr
+import airspylib as airspy
 import multiprocessing as mp
 import json
 import pickle
@@ -152,10 +153,49 @@ async def streamLive():
                 #print('sdr closed')
 
     if RECEIVER == AIRSPY_R2:
-        pass
+        LNA_GAIN    = 14
+        MIXER_GAIN  = 10
+        VGA_GAIN    = 10
+        RF_BIAS     = 1        
+        sdr = airspy.Airspy()
+        sdr.set_rf_bias(RF_BIAS)
+        sdr.set_sample_type(airspy.AIRSPY_SAMPLE_FLOAT32_IQ)
+        sdr.set_samplerate(SAMPLE_RATE)
+        sdr.set_frequency(SDR_CENTERFREQ)
+        sdr.set_lna_gain(LNA_GAIN)
+        sdr.set_mixer_gain(MIXER_GAIN)
+        sdr.set_vga_gain(VGA_GAIN)
+        
+        sdrClosed = False
+        measTimeout = False
+        loop = asyncio.get_running_loop()
+        start_time = loop.time()
+        end_time = start_time+MEAS_TIME
+        sdr.start_rx()
+        
+        try:
+            while MEAS_RUNNING:
+                samples = sdr.latest_block
+                if samples is not None:
+                    pushToBuffer(samples)
+                    if loop.time()>end_time:                
+                        MEAS_RUNNING = False                    
+                        print('Timeout')
+                else:
+                    await asyncio.sleep(ASYNCIO_SLEEP_TIME)                                    
                     
+        except:    
+            print('Exception from sdr stream')
+            MEAS_RUNNING = False
+            
+        finally:
+            sdr.stop_rx()
+            print('sdr stopped')
+            sdr.close()
+            sdrClosed = True
+       
 
-# ----------- Streaming saved data (2 byte IQ) -----------
+# ----------- Streaming saved data (2 or 4 byte IQ) -----------
 
 
 async def streamData(path,dataFile):
