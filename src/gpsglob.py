@@ -10,7 +10,7 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, and 4: gpslib.py 
 
 MEAS_TIME = 6000           # (1) in s; gpsrecv is closed after this period
-LIVE_MEAS = False          # (1) True for real-time navigation 
+LIVE_MEAS = True          # (1) True for real-time navigation 
 BIN_DATA = 'airspy_2MS5_080826_2328.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
 START_STREAM = 0           # (1) in units of stream length (NGPS bytes);
                            # may be used to skip beginning of BIN_DATA
@@ -119,7 +119,7 @@ POS_SIZE = 1.0             # (2) size of marker for single position on track
 RTL_SDR = 0                 # (1) set CODE_SAMPLES = 2028
 AIRSPY_R2 = 1               # (1) set CODE_SAMPLES to 2500 or 10000
 RECEIVER = AIRSPY_R2        # (1) used receiver
-CODE_SAMPLES = 2500        # (1,2,4) length of interpolated C/A codes;
+CODE_SAMPLES = 2500         # (1,2,4) length of interpolated C/A codes;
                             # only powers of 2 due to FFT; do not change! 
 SAMPLE_RATE = 1000*CODE_SAMPLES  # (1,2,4) samples per second
 N_CYC = 16                   # (1,2,4) currently possible are (32,16,8);

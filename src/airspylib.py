@@ -4,11 +4,11 @@ import queue
 import sys
 import os
 import traceback
-
+from collections import deque
 import numpy as np
 
 DLL_DIR = r"C:\Airspy"                     # folder for libraries on Windows
-SAMPLE_QUEUE_SIZE = 10
+SAMPLE_QUEUE_SIZE = 1000
 
 # ---------------------------------------------------------------------------
 # Load libraries 
@@ -59,6 +59,7 @@ AIRSPY_SAMPLE_INT16_REAL = 3
 AIRSPY_SAMPLE_UINT16_REAL = 4
 AIRSPY_SAMPLE_RAW = 5
 
+INVALID = 1                  # Rueckgabewert von Airspy.get_samples()
 
 class airspy_device(ctypes.Structure):
     pass
@@ -139,6 +140,10 @@ class Airspy:
         self._cb = AIRSPY_CALLBACK(self._on_samples)
         self.running = False
         self._closed = False
+        self.total_dropped_samples = 0   # laufende Gesamtsumme, nur zur Diagnose
+        self._pending = deque()          # noch nicht per get_samples() abgeholte Blöcke: [ [iq_array, dropped], ... ]
+        self._pending_len = 0            # Summe der validen Samples aktuell in self._pending
+        self._pending_dropped = 0        # Summe der noch nicht verrechneten dropped-Samples in self._pending
 
     
     def check(self, result):
@@ -185,32 +190,113 @@ class Airspy:
         try:
             transfer = transfer_ptr.contents
             n = transfer.sample_count
+            dropped = int(transfer.dropped_samples)
+            self.total_dropped_samples += dropped   # nur zur Diagnose/Anzeige
+
             raw = (ctypes.c_float * (n * 2)).from_address(transfer.samples)
             iq = np.frombuffer(raw, dtype=np.float32).copy()
             iq = iq[0::2] + 1j * iq[1::2]
+
+            item = (iq, dropped)
             try:
-                self.q.put_nowait(iq)
+                self.q.put_nowait(item)
             except queue.Full:
                 try:
                     self.q.get_nowait()
                 except queue.Empty:
                     pass
                 try:
-                    self.q.put_nowait(iq)
+                    self.q.put_nowait(item)
                 except queue.Full:
                     pass
         except Exception:
             print("Error in Airspy-Callback:", file=sys.stderr)
             traceback.print_exc()
         return 0
+    
 
+    def get_samples(self, sampleNo):
+        """
+        Liefert immer genau `sampleNo` Zeiteinheiten aus dem Datenstrom
+        (bei fester Samplerate also eine feste Zeitspanne), in einer von
+        drei moeglichen Formen:
 
+            np.ndarray (complex64, Laenge sampleNo)
+                -> sampleNo lueckenlos gueltige IQ-Samples, kein Drop
+                   innerhalb dieses Fensters.
+
+            INVALID (Konstante, Wert 1)
+                -> innerhalb dieses Fensters ist mindestens ein Drop
+                   aufgetreten. Es wurden trotzdem exakt sampleNo
+                   Zeiteinheiten (dropped + eventuell noch vorhandene
+                   valide Reste) aus dem Datenstrom entfernt, damit die
+                   Zeitbasis fuer die naechsten Aufrufe exakt bleibt.
+                   Die validen Werte werden dabei NICHT kopiert (keine
+                   unnoetige Arbeit fuer Daten, die ohnehin verworfen
+                   werden).
+
+            None
+                -> es liegen noch nicht genug Daten (weder Werte noch
+                   gemeldete Drops) vor, um sampleNo Zeiteinheiten zu
+                   fuellen. Spaeter erneut aufrufen.
+        """
+        # Genug Rohdaten/Drop-Meldungen nachladen, bis wir mindestens
+        # sampleNo Zeiteinheiten ueberblicken (Drops zaehlen mit).
+        try:
+            while self._pending_len + self._pending_dropped < sampleNo:
+                iq, dropped = self.q.get_nowait()
+                self._pending.append([iq, dropped])
+                self._pending_len += len(iq)
+                self._pending_dropped += dropped
+        except queue.Empty:
+            pass
+
+        if self._pending_len + self._pending_dropped < sampleNo:
+            return None
+
+        remaining = sampleNo
+        invalid = False
+        out = None      # wird nur bei Bedarf allokiert (nicht im INVALID-Fall)
+        filled = 0
+
+        while remaining > 0:
+            block, dropped = self._pending[0]
+
+            if dropped:
+                # Erst der Drop-Anteil dieses Blocks wird verrechnet -
+                # er "passiert" zeitlich vor den validen Daten des Blocks.
+                invalid = True
+                take_drop = dropped if dropped < remaining else remaining
+                remaining -= take_drop
+                self._pending_dropped -= take_drop
+                self._pending[0][1] = dropped - take_drop
+                if self._pending[0][1] > 0:
+                    break   # exit while loop; Drop reicht ueber dieses Fenster hinaus -> fertig
+                continue    # Drop dieses Blocks komplett verrechnet, weiter mit seinen validen Daten
+
+            take = len(block) if len(block) < remaining else remaining
+            if not invalid:
+                if out is None:
+                    out = np.empty(sampleNo, dtype=np.complex64)
+                out[filled:filled + take] = block[:take]
+                filled += take
+            remaining -= take
+            self._pending_len -= take
+
+            if take == len(block):
+                self._pending.popleft()
+            else:
+                self._pending[0][0] = block[take:]
+
+        return INVALID if invalid else out
+    
+    
     def latest_block(self):
         """Liefert nur den zuletzt empfangenen Block, verwirft ältere."""
         block = None
         try:
             while True:
-                block = self.q.get_nowait()
+                block,dropped = self.q.get_nowait()
         except queue.Empty:
             pass
         return block

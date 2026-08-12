@@ -37,17 +37,25 @@ SEC_TIME = np.linspace(1,NGPS,NGPS,endpoint=True,
 SAT_ALL = list(range(2,33)) # currently active GPS satellites (PRN)
 RESULT_LIST = []            # only used if SAVE_PICKLE = True 
 
-# --- SDR-RTL -------------------------------------------------
+
+# --- SDR: general settings ------------------------------------------
 
 SDR_CENTERFREQ = 1575.42e6  # in Hz, L1 band of GPS
+
+# --- SDR-RTL --------------------------------------------------------
+
 SDR_GAIN = 50               # tuner gain in dB
 SDR_BANDWIDTH = 0           # tuner bandwidth
 
 # --- Airspy R2 ------------------------------------------------------
 
+INVALID = 1
+LNA_GAIN    = 14           # tuner gain, 0 .. 15 (1. stage)
+MIXER_GAIN  = 10           # mixer gain, 0 .. 15 (2. stage)
+VGA_GAIN    = 10           # general gain 0.. 15 (just before ADC)
+RF_BIAS     = 1            # bias-tee, 0 .. 1
 
-
-# --- variables for data buffer ---------------------
+# --- variables for data buffer -------------------------------------
 
 MAXBUFSIZE = 16             # max. number of buffer slots for samples
 BUFFER = deque([], maxlen=MAXBUFSIZE) 
@@ -153,10 +161,6 @@ async def streamLive():
                 #print('sdr closed')
 
     if RECEIVER == AIRSPY_R2:
-        LNA_GAIN    = 14
-        MIXER_GAIN  = 10
-        VGA_GAIN    = 10
-        RF_BIAS     = 1        
         sdr = airspy.Airspy()
         sdr.set_rf_bias(RF_BIAS)
         sdr.set_sample_type(airspy.AIRSPY_SAMPLE_FLOAT32_IQ)
@@ -175,17 +179,19 @@ async def streamLive():
         
         try:
             while MEAS_RUNNING:
-                samples = sdr.latest_block
+                samples = sdr.get_samples(NGPS)
+                if samples is INVALID:
+                    raise ValueError("dropped Samples")
                 if samples is not None:
-                    pushToBuffer(samples)
+                    pushToBuffer(samples*100)
                     if loop.time()>end_time:                
                         MEAS_RUNNING = False                    
                         print('Timeout')
                 else:
                     await asyncio.sleep(ASYNCIO_SLEEP_TIME)                                    
                     
-        except:    
-            print('Exception from sdr stream')
+        except Exception as e:    
+            print(e)
             MEAS_RUNNING = False
             
         finally:
@@ -193,7 +199,7 @@ async def streamLive():
             print('sdr stopped')
             sdr.close()
             sdrClosed = True
-       
+                   
 
 # ----------- Streaming saved data (2 or 4 byte IQ) -----------
 
