@@ -896,12 +896,12 @@ class SatOrbit():
     # see cpOflCorrection in gpseval.py
     # cpl is list of tuples (streamNo, codePhase)
     def evalCodePhase(self,cpl,relCorr=True):
-        minGap = 1000                            # in units of N_CYC*1ms
-        maxGap = 10000                           # arbitrary; might be extended
-                                                 # max cp drift is 6.6/s
+        minGap = 1000/2048*CODE_SAMPLES          # in units of N_CYC*1ms
+        maxGap = 10000/2048*CODE_SAMPLES         # arbitrary; might be extended
+                                                 # max cp drift is 6.6/s 
         minFitNo = N_CYC // 2                    # min no of entries for fit
         maxFitNo = 100
-        diffTol = 200                            # tolerance; depends on maxGap
+        diffTol = 200/2048*CODE_SAMPLES          # tolerance; depends on maxGap
 
         result = []
         if len(cpl) > 0:

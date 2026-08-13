@@ -10,8 +10,9 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, and 4: gpslib.py 
 
 MEAS_TIME = 6000           # (1) in s; gpsrecv is closed after this period
-LIVE_MEAS = True          # (1) True for real-time navigation 
-BIN_DATA = 'airspy_2MS5_080826_2328.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
+LIVE_MEAS = False          # (1) True for real-time navigation
+BIN_DATA = 'airspy_10MS_080826_2320.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
+#BIN_DATA = 'airspy_2MS5_080826_2328.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
 START_STREAM = 0           # (1) in units of stream length (NGPS bytes);
                            # may be used to skip beginning of BIN_DATA
 SAVE_TRACK = False         # (2) save track of fixed positions as gpx file 
@@ -71,7 +72,7 @@ SWEEP_CORR_AVG = 4          # (1) similar to CORR_AVG; speeds up calculation if
 
 MIN_FREQ = -5000.0          # (1,4) in Hz; lowest possible doppler frequency
 MAX_FREQ = +5000.0          # (1,4) in Hz; highest possible doppler frequncy
-STEP_FREQ = 200             # (1,4) in Hz; step size for searching satellite's 
+STEP_FREQ = 200             # (1,4) in Hz; step size for searching satellite's
                             # doppler frequencies
                             
 # ------- UDP settings ------------------------------------------
@@ -116,13 +117,13 @@ POS_SIZE = 1.0             # (2) size of marker for single position on track
 # ---- system parameters ---------------------------------------------
 # The parameters below should only be changed very cautiously.
 
-RTL_SDR = 0                 # (1) set CODE_SAMPLES = 2028
+RTL_SDR = 0                 # (1) set CODE_SAMPLES = 2048
 AIRSPY_R2 = 1               # (1) set CODE_SAMPLES to 2500 or 10000
 RECEIVER = AIRSPY_R2        # (1) used receiver
-CODE_SAMPLES = 2500         # (1,2,4) length of interpolated C/A codes;
+CODE_SAMPLES = 10000         # (1,2,4) length of interpolated C/A codes;
                             # only powers of 2 due to FFT; do not change! 
 SAMPLE_RATE = 1000*CODE_SAMPLES  # (1,2,4) samples per second
-N_CYC = 16                   # (1,2,4) currently possible are (32,16,8);
+N_CYC = 32                   # (1,2,4) currently possible are (32,16,8);
                             # 8 needs fast processor & many cores
                             # adjust IT_SWEEP, IT_SWEEP_ALL accordingly
 NGPS = N_CYC*CODE_SAMPLES   # (1,2,4) number of samples for each reading

@@ -372,14 +372,19 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
 # ------- evaluate code phase ----------------------------
 
 # Overflow and phase error detection of code phases
-# max code phase drift is 6.6/sec; 
-# typ. sd is 0.05-0.10; drift over 32 ms < 6.6/32 = 0.206
+# max code phase drift is 6.6/sec for CODE_SAMPLES = 2048; 
+# typ. sd is 0.05-0.10 (RTL-SDR); drift over 32 ms < 6.6*32ms/1s = 0.206;
+# 
 def cpOflCorrection(satNo,cplst,errStream):
     global SAT_LOG
 
-    diffTol = 200                # tolerance for neighboured code phase values
+    diffTol = CODE_SAMPLES // 10 # tolerance for neighboured code phase values 
+                                 # (overflow detection)
     maxDiffNo = N_CYC // 4       # allowed gap between stream numbers for code
                                  # phases of succeeding lists
+    maxDrift = 6.6/2048*CODE_SAMPLES *N_CYC/1000 # maximum drift between streams
+    noiseOffset = 1/2048*CODE_SAMPLES       # accounts for noise contribution
+
     cpl = cplst.copy()
     ovfl = 0
     pno,pcp = cpl[0]
@@ -391,9 +396,10 @@ def cpOflCorrection(satNo,cplst,errStream):
         if np.isclose(abs(diff),CODE_SAMPLES,rtol=1E-5,atol=diffTol):
             cp += np.sign(diff)*CODE_SAMPLES
             ovfl += np.sign(diff)
-        if abs(cp-pcp) > (1+(no-pno-1)*0.2):
-            SAT_LOG[satNo].append('%d [%d]: cpMaxDev(1) error:%1.2f - '\
-                           'possible phase error' % (no,no-pno,abs(cp-pcp)))
+        if abs(cp-pcp) > (noiseOffset+(no-pno-1)*maxDrift):
+            if satNo in SAT_LOG:  # dict possibly not yet created (in getSatOrbit)
+                SAT_LOG[satNo].append('%d [%d]: cpMaxDev(1) error:%1.2f - '\
+                               'possible phase error' % (no,no-pno,abs(cp-pcp)))
             # phase error happens somewhere in the range (pno,no]
             for j in range(no-pno):
                 errStream[no-j] = errStream[no-j]+1 if no-j in errStream else 1
@@ -407,9 +413,10 @@ def cpOflCorrection(satNo,cplst,errStream):
             diff = pcp - cp
             if np.isclose(abs(diff),CODE_SAMPLES,rtol=1E-5,atol=diffTol):
                 cp += np.sign(diff)*CODE_SAMPLES
-            if abs(cp-pcp) > (1+(no-pno-1)*0.2):
-                SAT_LOG[satNo].append('%d [%d]: cpMaxDev(2) error:%1.2f - '\
-                            'possible phase error' % (no,no-pno,abs(cp-pcp)))
+            if abs(cp-pcp) > (noiseOffset+(no-pno-1)*maxDrift):
+                if satNo in SAT_LOG:
+                    SAT_LOG[satNo].append('%d [%d]: cpMaxDev(2) error:%1.2f - '\
+                                'possible phase error' % (no,no-pno,abs(cp-pcp)))
                 for j in range(no-pno):
                     errStream[no-j] \
                         = errStream[no-j]+1 if no-j in errStream else 1
@@ -448,8 +455,9 @@ def prepCodePhase(coPhLst,noPhaseErr):
         keySNO = max(errStream, key=errStream.get)
         satErr = max(errStream.values())
         for satNo in SAT_LOG:
-            SAT_LOG[satNo].append('%d: phase error(%d) - new time ref'\
-                                  % (keySNO,satErr))
+            if satNo in SAT_LOG:
+                SAT_LOG[satNo].append('%d: phase error(%d) - new time ref'\
+                                      % (keySNO,satErr))
             # notifies sats to discard all frames before stream keySNO
             cpl[satNo] = [(keySNO,None)]
         noPhaseErr += 1
