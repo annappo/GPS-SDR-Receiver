@@ -8,7 +8,8 @@ from collections import deque
 import numpy as np
 
 DLL_DIR = r"C:\Airspy"                     # folder for libraries on Windows
-SAMPLE_QUEUE_SIZE = 1000
+SAMPLE_QUEUE_SIZE = 10                     # one entry has 65536 samples
+                                           # of type numpy.complex64 
 
 # ---------------------------------------------------------------------------
 # Load libraries 
@@ -189,13 +190,23 @@ class Airspy:
     def _on_samples(self, transfer_ptr):
         try:
             transfer = transfer_ptr.contents
-            n = transfer.sample_count
-            dropped = int(transfer.dropped_samples)
-            self.total_dropped_samples += dropped   # nur zur Diagnose/Anzeige
+            n = transfer.sample_count                  # is 65536 (from airspy.c)!
+            dropped = int(transfer.dropped_samples)    # is m * 65536
+            sample_type = transfer.sample_type
+            self.total_dropped_samples += dropped   
 
-            raw = (ctypes.c_float * (n * 2)).from_address(transfer.samples)
-            iq = np.frombuffer(raw, dtype=np.float32).copy()
-            iq = iq[0::2] + 1j * iq[1::2]
+            if sample_type == AIRSPY_SAMPLE_FLOAT32_IQ:
+                raw = (ctypes.c_float * (n * 2)).from_address(transfer.samples)
+                iq = np.frombuffer(raw, dtype=np.float32).copy()
+                iq = iq.view(np.complex64)                # no copy
+                #iq = iq[0::2] + 1j * iq[1::2]                
+            elif sample_type == AIRSPY_SAMPLE_INT16_IQ:
+                raw = (ctypes.c_int16 * (n * 2)).from_address(transfer.samples)
+                iq = np.frombuffer(raw, dtype=np.int16).copy()
+                iq = iq.astype(np.float32).view(np.complex64)  # no copy
+                #iq = iq[0::2] + 1j * iq[1::2]
+            else: 
+                raise ValueError("sample type not supported")
 
             item = (iq, dropped)
             try:
@@ -217,31 +228,27 @@ class Airspy:
 
     def get_samples(self, sampleNo):
         """
-        Liefert immer genau `sampleNo` Zeiteinheiten aus dem Datenstrom
-        (bei fester Samplerate also eine feste Zeitspanne), in einer von
-        drei moeglichen Formen:
-
-            np.ndarray (complex64, Laenge sampleNo)
-                -> sampleNo lueckenlos gueltige IQ-Samples, kein Drop
-                   innerhalb dieses Fensters.
-
-            INVALID (Konstante, Wert 1)
-                -> innerhalb dieses Fensters ist mindestens ein Drop
-                   aufgetreten. Es wurden trotzdem exakt sampleNo
-                   Zeiteinheiten (dropped + eventuell noch vorhandene
-                   valide Reste) aus dem Datenstrom entfernt, damit die
-                   Zeitbasis fuer die naechsten Aufrufe exakt bleibt.
-                   Die validen Werte werden dabei NICHT kopiert (keine
-                   unnoetige Arbeit fuer Daten, die ohnehin verworfen
-                   werden).
-
+        Always returns exactly `sampleNo` time units from the data stream
+        (i.e., a fixed time interval for a fixed sample rate), in one of
+        three possible formats:
+            np.ndarray (complex64, length sampleNo)
+                   sampleNo consecutive valid IQ samples, no drops
+                   within this window.
+            INVALID (constant, value 1)
+                   At least one drop has occurred within this window. 
+                   Nevertheless, exactly `sampleNo` time units (dropped 
+                   samples + any remaining valid samples) were removed 
+                   from the data stream so that the time base remains exact 
+                   for subsequent calls. The valid values are NOT copied in 
+                   this process (no unnecessary work for data that will be 
+                   discarded anyway).
             None
-                -> es liegen noch nicht genug Daten (weder Werte noch
-                   gemeldete Drops) vor, um sampleNo Zeiteinheiten zu
-                   fuellen. Spaeter erneut aufrufen.
+                   There is not yet enough data (neither values nor
+                   reported drops) to fill sampleNo time units.
         """
-        # Genug Rohdaten/Drop-Meldungen nachladen, bis wir mindestens
-        # sampleNo Zeiteinheiten ueberblicken (Drops zaehlen mit).
+
+        # load raw data/dropped data until we have the required sampleNo
+        # (length in time)
         try:
             while self._pending_len + self._pending_dropped < sampleNo:
                 iq, dropped = self.q.get_nowait()
@@ -256,23 +263,22 @@ class Airspy:
 
         remaining = sampleNo
         invalid = False
-        out = None      # wird nur bei Bedarf allokiert (nicht im INVALID-Fall)
+        out = None      
         filled = 0
 
         while remaining > 0:
             block, dropped = self._pending[0]
 
             if dropped:
-                # Erst der Drop-Anteil dieses Blocks wird verrechnet -
-                # er "passiert" zeitlich vor den validen Daten des Blocks.
+                # dropped data are before valid data
                 invalid = True
                 take_drop = dropped if dropped < remaining else remaining
                 remaining -= take_drop
                 self._pending_dropped -= take_drop
                 self._pending[0][1] = dropped - take_drop
                 if self._pending[0][1] > 0:
-                    break   # exit while loop; Drop reicht ueber dieses Fenster hinaus -> fertig
-                continue    # Drop dieses Blocks komplett verrechnet, weiter mit seinen validen Daten
+                    break   # exit while loop; dropped data larger then sampleNo
+                continue    # next iteration in while loop
 
             take = len(block) if len(block) < remaining else remaining
             if not invalid:
@@ -292,7 +298,6 @@ class Airspy:
     
     
     def latest_block(self):
-        """Liefert nur den zuletzt empfangenen Block, verwirft ältere."""
         block = None
         try:
             while True:
