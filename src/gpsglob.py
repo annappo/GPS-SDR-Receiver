@@ -16,8 +16,8 @@ BIN_DATA = 'airspy_10MS_080826_2320.iq16'  # (1) filename for IQ data if LIVE_ME
 START_STREAM = 0           # (1) in units of stream length (NGPS bytes);
                            # may be used to skip beginning of BIN_DATA
 SAVE_TRACK = False         # (2) save track of fixed positions as gpx file 
-SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
-                           # code phases, subframes, satellite infos, 
+SAVE_EVAL_RES = True      # (2) save results of gpseval in JSON files:
+                           # code phases, subframes, satellite infos,
                            # and position fixes                           
 SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file;
                            # filename is f'{SAVE_DATE}_gpsResult.pickle)'
@@ -39,10 +39,11 @@ MIN_SAT = 4                # (2) minimum number of satellites for positioning
 MAX_SAT = 11               # (1) limits number of used satellites, e.g. if 
                            # computer is slow 
 SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
-IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
+IT_SWEEP = 30              # (1) for search of single satellite in SatStream()
 IT_SWEEP_ALL = 10          # (1) for global search of satellites
                            # both IT values should be ok even for older 
-                           # computers; limit avoids (harmless) data skips
+                           # computers; lower values avoid (harmless) data skips;
+                           # depend on CODE_SAMPLE and SWEEP_CORR_AVG!
                            
 # ------- positioning ---------------------------------------------
 
@@ -56,7 +57,7 @@ HEIGHT = 0                 # (2) in m; GPS height (not mean sea level);
                            # (2) both values can be set also in UI 
 HEIGHT_DEV = 10            # (2) in m; standard deviation of HEIGHT
 LSF_MAX_IT = 15            # (2) max number of iteration for LSF
-MAX_RESIDUAL = 1.0E-07     # (2) min deviation for LSF
+MAX_RESIDUAL = 1.0E-07     # (2) max deviation for LSF
 LSF_WEIGHT = True          # (2) use weight function in LSF 
 
 # -------- C/A code correlation ----------------------------------
