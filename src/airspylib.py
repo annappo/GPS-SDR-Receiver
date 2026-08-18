@@ -7,9 +7,7 @@ import traceback
 from collections import deque
 import numpy as np
 
-DLL_DIR = r"C:\Airspy"                     # folder for libraries on Windows
-SAMPLE_QUEUE_SIZE = 10                     # one entry has 65536 samples
-                                           # of type numpy.complex64 
+from gpsglob import DLL_DIR, SAMPLE_QUEUE_SIZE
 
 # ---------------------------------------------------------------------------
 # Load libraries 

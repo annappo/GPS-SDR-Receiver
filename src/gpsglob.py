@@ -7,7 +7,7 @@ from os.path import dirname,abspath,join,normpath
 
 # ========== global variables ===============================
 # are imported by 
-# 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, and 4: gpslib.py 
+# 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: airspylib.py
 
 MEAS_TIME = 6000           # (1) in s; gpsrecv is closed after this period
 LIVE_MEAS = False          # (1) True for real-time navigation
@@ -115,14 +115,20 @@ PLOT_SCALE = 500           # (2) in m; scale of graph for track;
                            # (2) plot initially set to -PLOT_SCALE..+PLOT_SCALE
 POS_SIZE = 1.0             # (2) size of marker for single position on track
 
-# ---- system parameters ---------------------------------------------
-# The parameters below should only be changed very cautiously.
+# ---- devices -------------------------------------------------------
 
 RTL_SDR = 0                 # (1) set CODE_SAMPLES = 2048
 AIRSPY_R2 = 1               # (1) set CODE_SAMPLES to 2500 or 10000
 RECEIVER = AIRSPY_R2        # (1) used receiver
+
+DLL_DIR = r"C:\Airspy"      # (5) folder for airspy libraries on Windows
+SAMPLE_QUEUE_SIZE = 100     # (5) one entry has 65536 samples (numpy.complex64)
+                                           
+# ---- system parameters ---------------------------------------------
+# The parameters below should only be changed very cautiously.
+
 CODE_SAMPLES = 10000         # (1,2,4) length of interpolated C/A codes;
-                            # only powers of 2 due to FFT; do not change! 
+                            # only powers of 2 due to FFT; do not change!
 SAMPLE_RATE = 1000*CODE_SAMPLES  # (1,2,4) samples per second
 N_CYC = 32                   # (1,2,4) currently possible are (32,16,8);
                             # 8 needs fast processor & many cores
