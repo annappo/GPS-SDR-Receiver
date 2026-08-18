@@ -183,7 +183,7 @@ async def streamLive():
                 if samples is INVALID:
                     raise ValueError("dropped Samples")
                 if samples is not None:
-                    pushToBuffer(samples*100)
+                    pushToBuffer(samples)
                     if loop.time()>end_time:                
                         MEAS_RUNNING = False                    
                         print('Timeout')
