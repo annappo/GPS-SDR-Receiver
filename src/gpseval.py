@@ -501,7 +501,7 @@ def processData():
         
     sockUDP.setblocking(0)
 
-    allSkipData,noPhaseErr,nof = 0,0,0
+    swpTime,allSkipData,noPhaseErr,nof = 0,0,0,0
     geoSecTrack = []                        # gpx is not reset with RESET_STATS
     gstStart = 0                            # first location to show on map
     try:
@@ -558,6 +558,7 @@ def processData():
                 idFrames  = list(filter(lambda item: 'ID' in item,frameLst))
                 if len(idFrames) > 0 or nof % 6 == 0:    # once in 6 sec
                     nof = 0                              # for synchronisation
+                    swpTime += 6
                     gpsUI.printSatData(frameLst,actSats,errLst,swpLst)
                     errLst,swpLst = {},{}
                 
@@ -600,8 +601,10 @@ def processData():
             gpsUI.setPrintScale(meanSec,zoom)
             if trigShowMap:
                 gpsUI.showMap(geoSecTrack[gstStart:])
-            if trigSweep and addr is not None:
+            if (trigSweep and addr is not None) or \
+            (swpTime>=SWEEP_ALL_DT and SWEEP_ALL_DT>0):
                 sockUDP.sendto(b'SWEEP',(addr[0],UDP_PORT_2))
+                swpTime = 0
             if trigStop:
                 LOAD_PICKLE = False
                 if addr is not None:

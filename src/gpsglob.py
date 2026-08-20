@@ -9,12 +9,13 @@ from os.path import dirname,abspath,join,normpath
 # are imported by 
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: airspylib.py
 
-MEAS_TIME = 6000           # (1) in s; gpsrecv is closed after this period
+MEAS_TIME = 6000           # (1) in sec; gpsrecv is closed after this period
 LIVE_MEAS = False          # (1) True for real-time navigation
 BIN_DATA = 'airspy_10MS_080826_2320.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
 #BIN_DATA = 'airspy_2MS5_080826_2328.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
 START_STREAM = 32          # (1) in units of stream length (NGPS bytes);
                            # used to skip the initial data streams
+SWEEP_ALL_DT = 0           # (2) in sec; period for searching new sats, 0 = never
 SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
 SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
                            # code phases, subframes, satellite infos,
