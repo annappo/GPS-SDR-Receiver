@@ -500,18 +500,19 @@ def satCalc(actSatSet,pool,poolWorker,data,smpTime):
 # ------ select satellites -----------------------------------
 
 
-def getNewSats(actSatSet,foundSats,cpQLst):
+def getNewSats(actSatSet,illSatSet,foundSats,cpQLst):
     # select currently active sats with sufficient correlation signal
     goodSatSet = set()
     for satNo in cpQLst:
         cpQ,cpL = cpQLst[satNo]
-        if cpQ > 0 or cpL > 0:
+        if (cpQ > 0 or cpL > 0):
             goodSatSet.add(satNo)
-    # remove these from foundSats and select max number of new sats with 
+    goodSatSet -= illSatSet
+    # remove these from foundSats and select max number of new sats with
     # largest correlation signal
-    fs = list(filter(lambda item: item[1] not in goodSatSet,foundSats))
-    maxfs = MAX_SAT - len(goodSatSet)        
-    foundSatSet = goodSatSet | {item[1] for item in fs[:maxfs]}   
+    fs = list(filter(lambda item: item[1] not in goodSatSet|illSatSet,foundSats))
+    maxfs = MAX_SAT - len(goodSatSet)
+    foundSatSet = goodSatSet | {item[1] for item in fs[:maxfs]}
 
     commonSats = actSatSet & foundSatSet   # intersection 
     delSatSet = actSatSet - commonSats     # to be deleted
@@ -536,6 +537,7 @@ async def processData():
 
     pool,poolNo,poolWorker = initMultiProcPool(MAX_SAT)
     actSatSet = set()
+    illSatSet = set()
     
     coPhLst,cpQLst = {},{}    
     skippedData = 0
@@ -560,7 +562,7 @@ async def processData():
                         # sorted list of (corrMax,satNo,freq,delay)
                         reportFoundSats(foundSats)  
                         delSatSet,newSatSet \
-                            = getNewSats(actSatSet,foundSats,cpQLst)
+                            = getNewSats(actSatSet,illSatSet,foundSats,cpQLst)
                         if len(delSatSet) > 0:
                             poolWorker,actSatSet \
                                 = delPoolStreams(pool,poolNo,poolWorker,
@@ -583,6 +585,9 @@ async def processData():
                                 coPhLst[satNo].append((streamNo,coPh))
                             else:
                                 coPhLst[satNo] = [(streamNo,coPh)]
+                        for dct in fLst:
+                            if 'satHealth' in dct and dct['satHealth']!=0:
+                                illSatSet.add(satNo)
                                                                         
                     # all frames once per sec (also from sweeps); 
                     # cpPh every cycle (N_CYC ms)

@@ -203,7 +203,12 @@ def evalData(frameLst,cpLst,errLst,swpLst):
     for sf in frameLst:
         satNo = sf['SAT']
         satOrbit = getSatOrbit(satNo)
-        sf['EPH'] = 'Ok' if satOrbit.data.ephemOk else ''
+        if satOrbit.data.ephemOk:
+            sf['EPH'] = 'Ok'
+        elif satOrbit.status==4:
+            sf['EPH'] = 'ill'
+        else:
+            sf['EPH'] = ''
         if 'SWP' in sf and sf['SWP']:
             swpLst[satNo] = 'sweep'
             
