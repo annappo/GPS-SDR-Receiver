@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import \
-    SHOW_MAP_HTML,MARKER_SIZE,MARKER_COL,TRACK_COL,\
+    DATA_PATH,SHOW_MAP_HTML,MARKER_SIZE,MARKER_COL,TRACK_COL,\
     TRACK_WEIGHT,TRACK2_COL,TRACK2_WEIGHT,SCALE_THRES
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -16,6 +16,9 @@ import webbrowser
 from  pathlib import Path
 import sys
 import folium
+import http.server
+import threading
+
 
 # a fixed color for each PRN number from 1 to 32 taken from CSS4_COLORS
 SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
@@ -86,6 +89,12 @@ class GpsUI():
         # bring window to foregrund; block is False for interactive mode on
         plt.ion()
         plt.show()
+        # local webserver for showing track in webbrowser
+        path = Path.cwd() / SHOW_MAP_HTML
+        self.html_path = path.resolve()
+        self.http_server = None
+        self.http_thread = None
+        self.startHttpServer()
 
     def initTrackPlot(self,plotScale,posSize):
         # plot for tracking positions
@@ -449,10 +458,43 @@ class GpsUI():
             opacity=1,
         ).add_to(m)
         m.save(SHOW_MAP_HTML)
-        path = Path.cwd() / SHOW_MAP_HTML
-        webbrowser.open('file://%s' % (path.as_posix()))
+        url = (
+            f"http://127.0.0.1:{self.http_port}/{self.html_path.name}"
+        )
+        webbrowser.open(url)
+        # previous code no longer accepted by OSM (firefox, no referer)
+        # path = Path.cwd() / SHOW_MAP_HTML
+        # webbrowser.open('file://%s' % (path.as_posix()))
         
-    
+        
+    def startHttpServer(self):
+        directory = str(self.html_path.parent)
+
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, directory=directory, **kwargs)
+
+        self.http_server = http.server.ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            Handler
+        )
+        self.http_thread = threading.Thread(
+            target=self.http_server.serve_forever,
+            daemon=True
+        )
+        self.http_thread.start()
+        self.http_port = self.http_server.server_address[1]
+
+
+    # called automatically by closing GUI
+    def closeEvent(self, event):
+        if self.http_server is not None:
+            self.http_server.shutdown()
+            self.http_server.server_close()
+            self.http_server = None
+        event.accept()
+        
+        
     # -------- callback functions for button events ----------------
     
     def onShowMap(self,event):
