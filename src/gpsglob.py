@@ -13,9 +13,9 @@ MEAS_TIME = 6000           # (1) in s; gpsrecv is closed after this period
 LIVE_MEAS = False          # (1) True for real-time navigation
 BIN_DATA = 'airspy_10MS_080826_2320.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
 #BIN_DATA = 'airspy_2MS5_080826_2328.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
-START_STREAM = 0           # (1) in units of stream length (NGPS bytes);
-                           # may be used to skip beginning of BIN_DATA
-SAVE_TRACK = False         # (2) save track of fixed positions as gpx file 
+START_STREAM = 32          # (1) in units of stream length (NGPS bytes);
+                           # used to skip the initial data streams
+SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
 SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
                            # code phases, subframes, satellite infos,
                            # and position fixes                           
@@ -29,7 +29,7 @@ SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
 REL_PATH = '../data'       # relative path from 'src' to data folder
                            # used for loading and saving data
 SRC_PATH = dirname(abspath(__file__))
-DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3) 
+DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
 
 # ------- device dependent parameters ---------------------------
 

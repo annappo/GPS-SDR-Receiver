@@ -175,15 +175,18 @@ async def streamLive():
         loop = asyncio.get_running_loop()
         start_time = loop.time()
         end_time = start_time+MEAS_TIME
+        streamNo = 0
         sdr.start_rx()
         
         try:
             while MEAS_RUNNING:
+                streamNo += 1
                 samples = sdr.get_samples(NGPS)
-                if samples is INVALID:
+                if samples is INVALID and streamNo<START_STREAM:
                     raise ValueError("dropped Samples")
                 if samples is not None:
-                    pushToBuffer(samples)
+                    if streamNo>=START_STREAM:
+                        pushToBuffer(samples)
                     if loop.time()>end_time:                
                         MEAS_RUNNING = False                    
                         print('Timeout')
