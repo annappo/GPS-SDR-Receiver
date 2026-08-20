@@ -3,7 +3,7 @@
 
 from gpsglob import \
     DATA_PATH,SHOW_MAP_HTML,MARKER_SIZE,MARKER_COL,TRACK_COL,\
-    TRACK_WEIGHT,TRACK2_COL,TRACK2_WEIGHT,SCALE_THRES
+    UDP_PORT,UDP_PORT_2,TRACK_WEIGHT,TRACK2_COL,TRACK2_WEIGHT,SCALE_THRES
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Button,CheckButtons,TextBox
@@ -18,6 +18,7 @@ import sys
 import folium
 import http.server
 import threading
+import socket
 
 
 # a fixed color for each PRN number from 1 to 32 taken from CSS4_COLORS
@@ -29,6 +30,25 @@ SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
               'tan']
 MIN_SAT_NO = 1
 MAX_SAT_NO = len(SAT_COL_LST) - 1
+
+
+def find_free_port():
+    port = 49152
+    
+    while port < 65535:
+        if port in {UDP_PORT,UDP_PORT_2}:
+            port += 1
+            continue
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                port += 1
+                continue
+        return port
+        
+    raise RuntimeError("No free port for Server available")
+    
 
 # ----- class GpsUI for user interface ----------------
 
@@ -469,21 +489,22 @@ class GpsUI():
         
     def startHttpServer(self):
         directory = str(self.html_path.parent)
-
+        port = find_free_port()
+        
         class Handler(http.server.SimpleHTTPRequestHandler):
-            def __init__(self, *args, **kwargs):
-                super().__init__(*args, directory=directory, **kwargs)
+                def __init__(self, *args, **kwargs):
+                    super().__init__(*args, directory=directory, **kwargs)
 
         self.http_server = http.server.ThreadingHTTPServer(
-            ("127.0.0.1", 0),
+            ("127.0.0.1", port),
             Handler
         )
+        self.http_port = port
         self.http_thread = threading.Thread(
             target=self.http_server.serve_forever,
             daemon=True
         )
         self.http_thread.start()
-        self.http_port = self.http_server.server_address[1]
 
 
     # called automatically by closing GUI

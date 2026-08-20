@@ -29,7 +29,7 @@ SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
 REL_PATH = '../data'       # relative path from 'src' to data folder
                            # used for loading and saving data
 SRC_PATH = dirname(abspath(__file__))
-DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2) 
+DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3) 
 
 # ------- device dependent parameters ---------------------------
 
@@ -81,9 +81,9 @@ STEP_FREQ = 200             # (1,4) in Hz; step size for searching satellite's
 UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
                            # default is local (127.0.0.1)
                            # might require firewall settings if not local
-UDP_PORT = 61431           # (1,2) port for sending to gpseval 
-UDP_PORT_2 = UDP_PORT + 1  # (1,2) port for sending to gpsrecv
-                           # ports in range 49152 to 65536 are free to use 
+UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
+UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
+                           # ports in range 49152 to 65536 are free to use
 UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages 
                            # 11 sats & N_CYC=32: max pickle size is ~14000 
                            # 11 sats & N_CYC=16: max pickle size is ~21000
