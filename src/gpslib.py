@@ -1302,7 +1302,7 @@ class SatStream():
             delay = mx
             codePhase = self.fitCodePhase(gpsCorr,mx)
 
-        return delay,codePhase,normMaxCorr
+        return delay,MY_FLOAT(codePhase),MY_FLOAT(normMaxCorr)
 
     # ---------------
 
@@ -1357,7 +1357,7 @@ class SatStream():
             max1 = corr1[delay]
         else:
             max1 = 0
-        return delay,max1,coPh,normMaxCorr
+        return delay,MY_FLOAT(max1),coPh,normMaxCorr
 
 
     def sweepFrequency(self,data,freq):
