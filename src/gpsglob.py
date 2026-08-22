@@ -31,15 +31,15 @@ SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
 SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file;
                            # filename is f'{SAVE_DATE}_gpsResult.pickle)'
 LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
-PICKLE_FILE = ''           # (2) data to use for evaluation 
 SEND_OVER_UDP = True       # (1) can be set False if SAVE_PICKLE = True
 SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be 
 LOAD_EPHEM = True          # used for following measurements; valid for ~2h  
 
 # ---- pathes and names for loading and saving data --------------------------
 
-EPHEM_FILE = 'gpsEphem.json' # (2) filename of saved ephemerides
 BIN_DATA = 'test.bin'      # (1) filename for IQ data if LIVE_MEAS=False
+PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
+EPHEM_FILE = 'gpsEphem.json' # (2) filename of saved ephemerides
 SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
                            # (1,2) used in filenames for saving results
 REL_PATH = '../data'       # relative path from 'src' to data folder
