@@ -57,7 +57,7 @@ floatVal = {'height','lat','lon','AMP','CRM','FRQ','Tgd','af2','af1','af0',
 string   = {'EPH'}
 
 
-# ------ doubled GPS cacodes -------------------
+# ------ doubled GPS cacodes ------------------------------
 
 def multiCacode(satNo,multiFactor):
     code = cacodes[satNo]
@@ -68,7 +68,7 @@ def multiCacode(satNo,multiFactor):
     x = np.arange(len(y),dtype=MY_FLOAT)
     return x, y
 
-# ------ Interpolation of cacode to 2048 points (CODE_SAMPLES) ----
+# ----- Interpolation of cacode to CODE_SAMPLES points ----
 
 def GPSCacode(satNo):
     multiFactor = CODE_SAMPLES // 1000        
@@ -77,7 +77,7 @@ def GPSCacode(satNo):
     yp = np.interp(xp,x,y)
     return yp
 
-# ------------------------------------------------
+# ---------------------------------------------------------
 
 def GPSCacodeRep(satNo,NCopies,delay):
     y0 = GPSCacode(satNo)
@@ -1384,14 +1384,15 @@ class SatStream():
     # ---------------
 
     # In the correlation a delay (integer code phase) was determined ranging
-    # from 0 to 2047. The C/A code repeat, which has the same length as the
-    # data stream, is rolled to the right by delay and then multiplied with
-    # the stream to decode the data. The start bit of the C/A code in the data
-    # array is at SMP_TIME+delay. In PREV_SAMPLES, it is at position SMP_TIME+
-    # delay-2048, if delay has not changed. To reduce the noise, the 2048
-    # values in the range of each C/A code are averaged and the mean values are
-    # saved in gpsData (array of length N_CYC). Incomplete data at the end
-    # having a length < len(C/A code) are saved in PREV_SAMPLE for next call.
+    # from 0 to CODE_SAMPLES-1. The C/A code repeat, which has the same length
+    # as the data stream, is rolled to the right by delay and then multiplied
+    # with the stream to decode the data. The start bit of the C/A code in the
+    # data array is at SMP_TIME+delay. In PREV_SAMPLES, it is at position
+    # SMP_TIME+delay-CODE_SAMPLES, if delay has not changed. To reduce the
+    # noise, the CODE_SAMPLES values in the range of each C/A code are averaged
+    # and the mean values are saved in gpsData (array of length N_CYC).
+    # Incomplete data at the end having a length < len(C/A code) are saved in
+    # PREV_SAMPLES for next call.
     def decodeData(self,data,delay):
         MIN_EDGE_AMP = 3*self.STD_DEV            # minimum amplitude change
                                                  # to pass as edge event
@@ -1408,7 +1409,7 @@ class SatStream():
 
         n0 = 0
         n1 = NPS + delay
-        # for first avg sometimes n1-n0 != 2048; n=NPS is at data[0]
+        # for first avg sometimes n1-n0 != CODE_SAMPLES; n=NPS is at data[0]
         if n1 == 0:
             n1 = CODE_SAMPLES
             ST = self.SMP_TIME

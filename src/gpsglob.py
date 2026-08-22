@@ -10,11 +10,10 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: airspylib.py
 
 MEAS_TIME = 6000           # (1) in sec; gpsrecv is closed after this period
-LIVE_MEAS = False          # (1) True for real-time navigation
-BIN_DATA = 'airspy_10MS_080826_2320.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
-#BIN_DATA = 'airspy_2MS5_080826_2328.iq16'  # (1) filename for IQ data if LIVE_MEAS=False
-START_STREAM = 32          # (1) in units of stream length (NGPS bytes);
-                           # used to skip the initial data streams
+LIVE_MEAS = True           # (1) True for real-time navigation
+BIN_DATA = 'test.bin'      # (1) filename for IQ data if LIVE_MEAS=False
+START_STREAM = 0           # (1) skip initial data streams
+                           # in units of stream length (NGPS bytes)
 SWEEP_ALL_DT = 0           # (2) in sec; period for searching new sats, 0 = never
 SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
 SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
@@ -25,12 +24,40 @@ SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file;
 LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
 PICKLE_FILE = ''           # (2) data to use for evaluation 
 SEND_OVER_UDP = True       # (1) can be set False if SAVE_PICKLE = True
+SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be 
+LOAD_EPHEM = True          # used for following measurements; valid for ~2h  
+EPHEM_FILE = 'gpsEphem.json' # (2) filename of saved ephemerides
+
+# ---- pathes loading and saving data --------------------------------
+
 SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")  
                            # (1,2) used in filenames for saving results
 REL_PATH = '../data'       # relative path from 'src' to data folder
-                           # used for loading and saving data
+                           # used for loading and saving data and ephemerides
 SRC_PATH = dirname(abspath(__file__))
 DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
+
+# ---- device RTL-SDR -------------------------------------------------
+
+RTL_SDR = 0                # (1) CODE_SAMPLES=2048; up to 2400 is possible
+SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
+
+# ---- device Airspy --------------------------------------------------
+
+AIRSPY_R2 = 1               # (1) CODE_SAMPLES only 2500 or 10000
+SAMPLE_QUEUE_SIZE = 100     # (5) one entry has 65536 samples (numpy.complex64)
+DLL_DIR = r"C:\Airspy"      # (5) folder for airspy libraries on Windows
+                                           
+# ---- system parameters ---------------------------------------------
+
+RECEIVER = RTL_SDR          # (1) used receiver
+CODE_SAMPLES = 2048         # (1,2,4) length of interpolated C/A codes (=1ms)
+                            # depends on receiver (see above)
+SAMPLE_RATE = 1000*CODE_SAMPLES  # (1,2,4) samples per second
+N_CYC = 32                   # (1,2,4) currently possible are (32,16,8);
+                            # 8 needs fast processor & many cores
+                            # adjust IT_SWEEP, IT_SWEEP_ALL accordingly
+NGPS = N_CYC*CODE_SAMPLES   # (1,2,4) number of samples for each reading
 
 # ------- device dependent parameters ---------------------------
 
@@ -39,7 +66,6 @@ MIN_SAT = 4                # (2) minimum number of satellites for positioning
                            # True in user interface (not recommended)
 MAX_SAT = 11               # (1) limits number of used satellites, e.g. if 
                            # computer is slow 
-SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
 IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
 IT_SWEEP_ALL = 10          # (1) for global search of satellites
                            # both IT values should be ok even for older 
@@ -77,28 +103,6 @@ MAX_FREQ = +5000.0          # (1,4) in Hz; highest possible doppler frequncy
 STEP_FREQ = 200             # (1,4) in Hz; step size for searching satellite's
                             # doppler frequencies
                             
-# ------- UDP settings ------------------------------------------
-
-UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
-                           # default is local (127.0.0.1)
-                           # might require firewall settings if not local
-UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
-UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
-                           # ports in range 49152 to 65536 are free to use
-UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages 
-                           # 11 sats & N_CYC=32: max pickle size is ~14000 
-                           # 11 sats & N_CYC=16: max pickle size is ~21000
-UDP_BUFSIZE_2 = 1024       # (1) buffer size for single commands
-UDP_ALL = ''               # (2) accept all IP addresses
-UDP_WAIT_TIME = 0.1        # (2) in seconds 
-
-# --------- ephemerides ------------------------------------------
-
-SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be 
-LOAD_EPHEM = True          # used for following measurements; valid for ~2h  
-EPHEM_FILE = 'gpsEphem.json'                          
-                           # (2) filename of saved ephemerides 
-
 # ------ user interface  -------------------------------------------
 
 SHOW_MAP_HTML = DATA_PATH + 'showMap.html'
@@ -116,27 +120,22 @@ PLOT_SCALE = 500           # (2) in m; scale of graph for track;
                            # (2) plot initially set to -PLOT_SCALE..+PLOT_SCALE
 POS_SIZE = 1.0             # (2) size of marker for single position on track
 
-# ---- devices -------------------------------------------------------
+# ------- UDP settings ------------------------------------------
 
-RTL_SDR = 0                 # (1) set CODE_SAMPLES = 2048
-AIRSPY_R2 = 1               # (1) set CODE_SAMPLES to 2500 or 10000
-RECEIVER = AIRSPY_R2        # (1) used receiver
+UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
+                           # default is local (127.0.0.1)
+                           # might require firewall settings if not local
+UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
+UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
+                           # ports in range 49152 to 65536 are free to use
+UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages 
+                           # 11 sats & N_CYC=32: max pickle size is ~14000 
+                           # 11 sats & N_CYC=16: max pickle size is ~21000
+UDP_BUFSIZE_2 = 1024       # (1) buffer size for single commands
+UDP_ALL = ''               # (2) accept all IP addresses
+UDP_WAIT_TIME = 0.1        # (2) in seconds 
 
-DLL_DIR = r"C:\Airspy"      # (5) folder for airspy libraries on Windows
-SAMPLE_QUEUE_SIZE = 100     # (5) one entry has 65536 samples (numpy.complex64)
-                                           
-# ---- system parameters ---------------------------------------------
-# The parameters below should only be changed very cautiously.
-
-CODE_SAMPLES = 10000         # (1,2,4) length of interpolated C/A codes;
-                            # only powers of 2 due to FFT; do not change!
-SAMPLE_RATE = 1000*CODE_SAMPLES  # (1,2,4) samples per second
-N_CYC = 32                   # (1,2,4) currently possible are (32,16,8);
-                            # 8 needs fast processor & many cores
-                            # adjust IT_SWEEP, IT_SWEEP_ALL accordingly
-NGPS = N_CYC*CODE_SAMPLES   # (1,2,4) number of samples for each reading
-
-# ======== floating point types used in arrays =======================
+# ------ floating point types used in arrays -------------------------
 # 32-bit types overall ~1.4 times faster than 64-bit
 
 MY_FLOAT = np.float32       # (1,2,4)
