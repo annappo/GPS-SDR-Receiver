@@ -10,19 +10,20 @@ from os.path import dirname,abspath,join,normpath
 # ========== supported devices ===============================================
 
 RTL_SDR    = 0                # (1) receiver RTL-SDR
-RTL_SDR_CS = (2048,2304,2400) # kHz; possible sample rates of RTL-SDR
+RTL_CS = (2048,2304,2400)     # kHz; possible sample rates of RTL-SDR
 AIRSPY_R2  = 1                # (1) receiver Airspy R2
-AIRSPY_R2_CS =(2500,10000)    # kHz; possible sample rates of Airspy R2
+AS_R2_CS =(2500,5000,10000)   # kHz; possible sample rates of Airspy R2
+                              # (5000 is realized by decimation)
 
 # ========== global variables ================================================
 
 RECEIVER = RTL_SDR         # (1) used receiver
 CODE_SAMPLES = 2048        # (1,2,4) sample rate in kHz
-N_CYC = 32                 # (1,2,4) in ms; time length of each sample stream
+N_CYC = 16                 # (1,2,4) in ms; time length of each sample stream
                            # currently possible are (32,16,8)
                            # 8 needs fast processor & many cores
-LIVE_MEAS = True           # (1) True: real-time navigation, False: BIN_DATA
-MEAS_TIME = 6000           # (1) in sec; gpsrecv is closed after this period
+LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
+MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 START_STREAM = 16          # (1) skip initial sample streams (units of N_CYC)
 SWEEP_ALL_DT = 0           # (2) in s; period for searching new sats, 0=never
 SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
@@ -37,13 +38,13 @@ LOAD_EPHEM = True          # used for following measurements; valid for ~2h
 
 # ---- pathes and names for loading and saving data --------------------------
 
-BIN_DATA = 'test.bin'      # (1) filename for IQ data if LIVE_MEAS=False
-PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
-EPHEM_FILE = 'gpsEphem.json' # (2) filename of saved ephemerides
-SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
-                           # (1,2) used in filenames for saving results
 REL_PATH = '../data'       # relative path from 'src' to data folder
                            # used for loading and saving data and ephemerides
+BIN_DATA = 'test.bin'      # (1) filename if LIVE_MEAS=False
+EPHEM_FILE = 'ephem.json'  # (2) filename of saved ephemerides
+PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
+SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
+                           # (1,2) used in filenames for saving results
 SRC_PATH = dirname(abspath(__file__))
 DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
 
@@ -54,6 +55,7 @@ SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
 # ---- Airspy parameters -----------------------------------------------------
 
 SAMPLE_QUEUE_SIZE = 100     # (5) an entry has 65536 samples (numpy.complex64)
+FIR_FILTER = False          # (1) frequency filter for decimation mode (CS=5000)
 DLL_DIR = r"C:\Airspy"      # (5) folder for airspy libraries on Windows
                                            
 # ---- system parameters -----------------------------------------------------
@@ -81,8 +83,8 @@ LSF_WEIGHT = True          # (2) use weight function in LSF
 MIN_SAT = 4                # (2) minimum number of satellites for positioning
                            # typically 4; 3 is possible if CONF_HEIGHT is set
                            # True in user interface (not recommended)
-MAX_SAT = 11               # (1) limits number of used satellites, e.g. if 
-                           # computer is slow 
+MAX_SAT = 9               # (1) limits number of used satellites, e.g. if
+                           # computer is slow
 IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
 IT_SWEEP_ALL = 10          # (1) for global search of satellites
                            # both IT values should be ok even for older 
@@ -141,6 +143,3 @@ FIG_SIZE = (9,7)           # (2) in inch; initial size of canvas
 PLOT_SCALE = 500           # (2) in m; scale of graph for track;
                            # (2) plot set to -PLOT_SCALE..+PLOT_SCALE
 POS_SIZE = 1.0             # (2) size of marker for single position on track
-
-
-
