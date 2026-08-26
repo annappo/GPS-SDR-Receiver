@@ -6,7 +6,7 @@ import numpy as np
 from os.path import dirname,abspath,join,normpath
 
 # variables are imported by
-# 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: airspylib.py
+# 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
 # ========== supported devices ===============================================
 
 RTL_SDR    = 0                # (1) receiver RTL-SDR

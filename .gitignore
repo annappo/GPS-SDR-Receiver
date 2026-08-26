@@ -4,5 +4,5 @@ __pycache__/
 *.json
 *.pickle
 showMap.html
-gpsEphem.json
+
 

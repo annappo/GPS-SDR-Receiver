@@ -10,7 +10,7 @@ import time
 import datetime
 import gpslib
 from rtlsdr import RtlSdr
-import airspylib as airspy
+import devlib as dev
 import multiprocessing as mp
 import json
 import pickle
@@ -262,9 +262,9 @@ async def streamLive():
             factor = 2
             if FIR_FILTER:
                 dec = FIRDecimator(2*SAMPLE_RATE, f_pass=1.5e6)
-        sdr = airspy.Airspy()
+        sdr = dev.Airspy()
         sdr.set_rf_bias(RF_BIAS)
-        sdr.set_sample_type(airspy.AIRSPY_SAMPLE_FLOAT32_IQ)
+        sdr.set_sample_type(dev.AIRSPY_SAMPLE_FLOAT32_IQ)
         sdr.set_samplerate(factor*SAMPLE_RATE)
         sdr.set_frequency(SDR_CENTERFREQ)
         sdr.set_lna_gain(LNA_GAIN)
