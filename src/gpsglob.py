@@ -18,7 +18,7 @@ AS_R2_CS =(2500,5000,10000)   # kHz; available sample rates of Airspy R2
 # ========== global variables ================================================
 
 RECEIVER = RTL_SDR         # (1) used device
-CODE_SAMPLES = 2048        # (1,2,4) sample rate in kHz (see above)
+SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
 N_CYC = 16                 # (1,2,4) available are 32, 16, or 8 (demanding)
                            # corresponds to length of each sample stream in ms
                            # rate of position fixings is ~1024/N_CYC per sec 
@@ -59,11 +59,6 @@ SAMPLE_QUEUE_SIZE = 100     # (5) an entry has 65536 samples (numpy.complex64)
 FIR_FILTER = False          # (1) frequency filter for decimation mode (CS=5000)
 DLL_DIR = r"C:\Airspy"      # (5) folder for airspy libraries on Windows
                                            
-# ---- system parameters -----------------------------------------------------
-
-SAMPLE_RATE = 1000*CODE_SAMPLES  # (1,2,4) samples per second
-NGPS = N_CYC*CODE_SAMPLES   # (1,2,4) number of samples for each reading
-
 # ------- positioning --------------------------------------------------------
 
 POS_AVG_IN_SEC = 1         # (2) in s; time for averaging mean position;
@@ -84,7 +79,7 @@ LSF_WEIGHT = True          # (2) use weight function in LSF
 MIN_SAT = 4                # (2) minimum number of satellites for positioning
                            # typically 4; 3 is possible if CONF_HEIGHT is set
                            # True in user interface (not recommended)
-MAX_SAT = 9               # (1) limits number of used satellites, e.g. if
+MAX_SAT = 11               # (1) limits number of used satellites, e.g. if
                            # computer is slow
 IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
 IT_SWEEP_ALL = 10          # (1) for global search of satellites
@@ -111,6 +106,7 @@ STEP_FREQ = 200             # (1,4) Hz; step size for searching
 
 UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
                            # default is local (127.0.0.1)
+                           # WSL: use IP of Windows computer
                            # might require firewall settings if not local
 UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
 UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
@@ -121,12 +117,6 @@ UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages
 UDP_BUFSIZE_2 = 1024       # (1) buffer size for single commands
 UDP_ALL = ''               # (2) accept all IP addresses
 UDP_WAIT_TIME = 0.1        # (2) in seconds 
-
-# ------ floating point types used in arrays ---------------------------------
-# 32-bit types overall ~1.4 times faster than 64-bit
-
-MY_FLOAT = np.float32       # (1,2,4)
-MY_COMPLEX = np.complex64   # (1,2,4)
 
 # ------ user interface  -----------------------------------------------------
 
@@ -144,3 +134,15 @@ FIG_SIZE = (9,7)           # (2) in inch; initial size of canvas
 PLOT_SCALE = 500           # (2) in m; scale of graph for track;
                            # (2) plot set to -PLOT_SCALE..+PLOT_SCALE
 POS_SIZE = 1.0             # (2) size of marker for single position on track
+
+# ------ floating point types used in arrays ---------------------------------
+# 32-bit types overall ~1.4 times faster than 64-bit
+
+MY_FLOAT = np.float32       # (1,2,4)
+MY_COMPLEX = np.complex64   # (1,2,4)
+
+# ---- for convenience -------------------------------------------------------
+
+SAMPLE_RATE = 1000*SMP_RATE_KHZ # (1,2,4) samples per second
+CODE_SAMPLES = SMP_RATE_KHZ     # (1,2,4) interpolated samples for C/A codes 
+NGPS = N_CYC*SMP_RATE_KHZ       # (1,2,4) number of samples for each reading
