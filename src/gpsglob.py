@@ -10,18 +10,18 @@ from os.path import dirname,abspath,join,normpath
 # ========== supported devices ===============================================
 
 RTL_SDR    = 0                # (1) receiver RTL-SDR
-RTL_CS = (2048,2304,2400)     # kHz; possible sample rates of RTL-SDR
+RTL_CS = (2048,2304,2400)     # kHz; available sample rates of RTL-SDR
 AIRSPY_R2  = 1                # (1) receiver Airspy R2
-AS_R2_CS =(2500,5000,10000)   # kHz; possible sample rates of Airspy R2
+AS_R2_CS =(2500,5000,10000)   # kHz; available sample rates of Airspy R2
                               # (5000 is realized by decimation)
 
 # ========== global variables ================================================
 
-RECEIVER = RTL_SDR         # (1) used receiver
-CODE_SAMPLES = 2048        # (1,2,4) sample rate in kHz
-N_CYC = 16                 # (1,2,4) in ms; time length of each sample stream
-                           # currently possible are (32,16,8)
-                           # 8 needs fast processor & many cores
+RECEIVER = RTL_SDR         # (1) used device
+CODE_SAMPLES = 2048        # (1,2,4) sample rate in kHz (see above)
+N_CYC = 16                 # (1,2,4) available are 32, 16, or 8 (demanding)
+                           # corresponds to length of each sample stream in ms
+                           # rate of position fixings is ~1024/N_CYC per sec 
 LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 START_STREAM = 16          # (1) skip initial sample streams (units of N_CYC)
@@ -40,7 +40,8 @@ LOAD_EPHEM = True          # used for following measurements; valid for ~2h
 
 REL_PATH = '../data'       # relative path from 'src' to data folder
                            # used for loading and saving data and ephemerides
-BIN_DATA = 'test.bin'      # (1) filename if LIVE_MEAS=False
+BIN_DATA = 'test.bin'      # (1) filename of IQ data (integer)
+                           # RTL_SDR: 2 x 8 bit; AIRSPY: 2 x 16 bit 
 EPHEM_FILE = 'ephem.json'  # (2) filename of saved ephemerides
 PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
 SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
