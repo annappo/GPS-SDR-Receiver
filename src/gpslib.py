@@ -7,6 +7,7 @@ from gpsglob import \
     SAMPLE_RATE,N_CYC,CODE_SAMPLES,NGPS
 import numpy as np
 from scipy.fft import fft, ifft
+from scipy.optimize import curve_fit
 import datetime
 import math
 from cacodes import cacodes
@@ -1266,6 +1267,37 @@ class SatStream():
     # ---------------
 
 
+    def triangle_func(self, x, amplitude, center, width, baseline):
+        # Calculate the normalized distance from the center
+        y = 1.0 - (2.0 * np.abs(x - center) / width)
+        #y = np.clip(y, 0, None)
+        return amplitude * y + baseline
+
+    # for fitting a triangular function to correlation peak;
+    # no improvement as compared to fitCodePhase()
+    def fitCodePhase2(self,gpsCorr,mx):
+        lgc = len(gpsCorr)
+        pts = 7
+        x = np.linspace(-pts,+pts,2*pts+1)
+        y = np.zeros(2*pts+1,dtype=np.float32)
+        y[pts] = gpsCorr[mx]
+        for i in range(1,pts+1):
+            y[pts+i] = gpsCorr[mx+i] if mx+i<lgc else gpsCorr[mx+i-lgc]
+            y[pts-i] = gpsCorr[mx-i] if mx-i>=0  else gpsCorr[mx-i+lgc]
+        
+        initial_guess = [gpsCorr[mx],0,2*pts,min(y[0],y[2*pts])]
+        popt, pcov = curve_fit(self.triangle_func,x,y,p0=initial_guess)
+        fit_amp,fit_center,fit_width,fit_baseline = popt
+        
+        fitmax = mx + fit_center
+        if fitmax < -0.5:
+            fitmax += CODE_SAMPLES
+        if fitmax > CODE_SAMPLES - 0.5:
+            fitmax -= CODE_SAMPLES
+        
+        return fitmax
+
+    # fit to correlation peak using only 3 points
     def fitCodePhase(self,gpsCorr,mx):
         # gpsCorr[mx] is correlation maximum
         lgc = len(gpsCorr)
@@ -1285,7 +1317,7 @@ class SatStream():
                   / (2*gpsCorr[mx]-gpsCorr[mb]-gpsCorr[ma])
 
         # mean of both fits gives best value (from tests)
-        # possible range is from -0.5 to 2047.5
+        # possible range is from -0.5 to CODE_SAMPLES-0.5
         fitMax = mx + 0.5*(tmx+pmx)
 
         return fitMax
