@@ -233,10 +233,13 @@ async def streamLive():
         loop = asyncio.get_running_loop()
         start_time = loop.time()
         end_time = start_time+MEAS_TIME
+        sno = 0
         try:
             async for samples in sdr.stream(num_samples_or_bytes=NGPS,
                                             format='samples'):
-                pushToBuffer(samples)
+                sno += 1
+                if sno >= START_STREAM:
+                    pushToBuffer(samples)
                 if loop.time()>end_time:                
                     MEAS_RUNNING = False                    
                     print('Timeout')
@@ -276,30 +279,32 @@ async def streamLive():
         loop = asyncio.get_running_loop()
         start_time = loop.time()
         end_time = start_time+MEAS_TIME
-        streamNo = 0
+        sno = 0
         sdr.start_rx()
         
         try:
             while MEAS_RUNNING:
-                streamNo += 1
+                sno += 1
                 samples = sdr.get_samples(factor*NGPS)
-                if samples is INVALID and streamNo<START_STREAM:
+                if samples is INVALID:
                     raise ValueError("dropped Samples")
+                    
                 if samples is not None:
-                    if streamNo>=START_STREAM:
+                    if sno>=START_STREAM:
                         if CODE_SAMPLES==5000:
                             if FIR_FILTER:
                                 samples = dec.process(samples)
                             else:
                                 samples = samples[0::2]
                         pushToBuffer(samples)
-                    if loop.time()>end_time:                
-                        MEAS_RUNNING = False                    
-                        print('Timeout')
                 else:
-                    await asyncio.sleep(ASYNCIO_SLEEP_TIME)                                    
+                    await asyncio.sleep(ASYNCIO_SLEEP_TIME)
                     
-        except Exception as e:    
+                if loop.time()>end_time:
+                    MEAS_RUNNING = False
+                    print('Timeout')
+
+        except Exception as e:
             print(e)
             MEAS_RUNNING = False
             
