@@ -53,7 +53,7 @@ def find_free_port():
 # ----- class GpsUI for user interface ----------------
 
 class GpsUI():
-    winTitle = 'GPS Tracking using RTL-SDR & Python'
+    winTitle = 'GPS Tracking using SDR-Receiver'
     satCol = SAT_COL_LST
     minSatNo = MIN_SAT_NO
     maxSatNo = MAX_SAT_NO
