@@ -52,7 +52,6 @@ SDR_BANDWIDTH = 0           # tuner bandwidth
 
 # --- Airspy R2 ------------------------------------------------------
 
-INVALID = 1
 LNA_GAIN    = 14           # tuner gain, 0 .. 15 (1. stage)
 MIXER_GAIN  = 10           # mixer gain, 0 .. 15 (2. stage)
 VGA_GAIN    = 10           # general gain 0.. 15 (just before ADC)
@@ -93,14 +92,18 @@ def pushToBuffer(data):
     global BUFFER
     global NBUF
     global BUFSKIP
-
-    if NBUF >= MAXBUFSIZE:
-        BUFFER.clear()
-        NBUF = 0
-        BUFSKIP += MAXBUFSIZE
+    
+    if data is dev.DROPPED:
+        BUFSKIP += 1
         
-    BUFFER.append(data)
-    NBUF += 1
+    else:
+        if NBUF >= MAXBUFSIZE:
+            BUFFER.clear()
+            NBUF = 0
+            BUFSKIP += MAXBUFSIZE
+            
+        BUFFER.append(data)
+        NBUF += 1
     
     
 def pullFromBuffer():
@@ -286,12 +289,11 @@ async def streamLive():
             while MEAS_RUNNING:
                 sno += 1
                 samples = sdr.get_samples(factor*NGPS)
-                if samples is INVALID:
-                    raise ValueError("dropped Samples")
-                    
+                #if samples is dev.DROPPED:
+                #    raise ValueError("dropped Samples")
                 if samples is not None:
                     if sno>=START_STREAM:
-                        if CODE_SAMPLES==5000:
+                        if CODE_SAMPLES==5000 and samples is not dev.DROPPED:
                             if FIR_FILTER:
                                 samples = dec.process(samples)
                             else:

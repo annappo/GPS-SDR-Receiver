@@ -58,7 +58,7 @@ AIRSPY_SAMPLE_INT16_REAL = 3
 AIRSPY_SAMPLE_UINT16_REAL = 4
 AIRSPY_SAMPLE_RAW = 5
 
-INVALID = 1                  # Rueckgabewert von Airspy.get_samples()
+DROPPED = 1                  # Rueckgabewert von Airspy.get_samples()
 
 class airspy_device(ctypes.Structure):
     pass
@@ -232,7 +232,7 @@ class Airspy:
             np.ndarray (complex64, length sampleNo)
                    sampleNo consecutive valid IQ samples, no drops
                    within this window.
-            INVALID (constant, value 1)
+            DROPPED (constant, value 1)
                    At least one drop has occurred within this window. 
                    Nevertheless, exactly `sampleNo` time units (dropped 
                    samples + any remaining valid samples) were removed 
@@ -292,7 +292,7 @@ class Airspy:
             else:
                 self._pending[0][0] = block[take:]
 
-        return INVALID if invalid else out
+        return DROPPED if invalid else out
     
     
     def latest_block(self):
