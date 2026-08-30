@@ -337,7 +337,7 @@ def meanSecPosition(recPosLst):
 def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     global OUTLIER_LIST
     
-    r = [item[1:] for item in recPosLst]        # max number is 1024/N_CYC
+    r = [item[1:] for item in recPosLst]        # max number is 1008/N_CYC
     newPosTime = recPosLst[0][0]                # POSIX time in sec
     if lastPosTime is None:
         lastPosTime = newPosTime
@@ -363,7 +363,7 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     if r != []:
         allPosLst += r
         lastPosTime = recPosLst[-1][0]
-        noPosAvg = POS_AVG_IN_SEC * (1024 // N_CYC)
+        noPosAvg = POS_AVG_IN_SEC * (1008 // N_CYC)
         avgPos = allPosLst[-noPosAvg:] if noPosAvg > 0 else allPosLst
         allMean = np.mean(avgPos,axis=0)
         allDev = np.std(avgPos,axis=0)

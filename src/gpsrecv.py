@@ -29,6 +29,7 @@ import platform
 MEAS_RUNNING = True         # all processes are stopped after setting False
 if MEAS_TIME == 0:
     MEAS_TIME = 7*24*3600   # 1 week :)
+N_CYC_LIST = (8,10,12,16,20,24,30,40) # list of available N_CYC
 ASYNCIO_SLEEP_TIME = 1.e-4  # value must be > 0 in POSIX
 SMP_TIME = np.int64(0)      # in units of 1/SAMPLE_RATE, ~0.5us; increased by
                             # number of samples NGPS with each stream; 
@@ -678,6 +679,9 @@ async def processData():
     foundSats = []
     msg = ''
     try:
+        if N_CYC not in N_CYC_LIST:
+            raise ValueError("Value of N_CYC is not available")
+            
         while MEAS_RUNNING:
 
             if NBUF >= 1:

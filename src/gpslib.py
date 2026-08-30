@@ -939,11 +939,11 @@ class SatOrbit():
         # (as integer) with delay = ST % CODE_SAMPLES. Currently code phases
         # typically arrive < 6s before the respective ST, since the validity of
         # a subframe can be checked only 6s after the preamble arrived.
-        # If the code phase steps over 2047 and thus jumps to 0 (or reverse
-        # from 0 to 2047) WITHIN a stream, this was corrected already before.
-        # If the reference ST is not changed, the subsequent lists of code
-        # phases must also be corrected regarding this overflow. This is done
-        # by comparison with the lastly gathered code phase lastCP. It is
+        # If the code phase steps over CODE_SAMPLES-1 and thus jumps to 0 (or
+        # reverse from 0 to CODE_SAMPLES-1) WITHIN a stream, this was corrected
+        # already before. If the reference ST is not changed, the subsequent lists
+        # of code phases must also be corrected regarding this overflow. This is
+        # done by comparison with the lastly gathered code phase lastCP. It is
         # expected that differences of neighbored code phases (even with
         # missing streams) are below diffTol.
 
@@ -985,22 +985,27 @@ class SatOrbit():
         cpl = list(zip(cpl_SNO,cpl_CP))
         self.cpLst += cpl
         self.lastSNO,self.lastCP = cpl[-1]
-        # start offset for given TOW in ms
-        offms = (TOW % 2**(N_CYC // 32)) * 16 if N_CYC > 16 else 0
+        # deprecated: start offset for given TOW in ms
+        # offms = (TOW % 2**(N_CYC // 32)) * 16 if N_CYC > 16 else 0
 
         # increase TOW (time) up to first stream given in list
         while (ST + 6*SAMPLE_RATE)//NGPS < cpl_SNO[0]:
             ST += 6*SAMPLE_RATE
             TOW += 1
-            offms = (offms + 16) % N_CYC
+            # offms = (offms + 16) % N_CYC
 
+        # offms is deprecated:
+        # general: deltaST = (offms + cycNo*N_CYC)*CODE_SAMPLES
+        # deltaST = offms*CODE_SAMPLES
+        # streamNo = (ST+deltaST)//NGPS
+        # position of code within stream 0 .. N_CYC-1
+        # codeNo = (ST+deltaST) // CODE_SAMPLES - streamNo*N_CYC
         CP = cpl_CP[0]
         cycNo = 0
-        # general: deltaST = (offms + cycNo*N_CYC)*CODE_SAMPLES
-        deltaST = offms*CODE_SAMPLES
-        streamNo = (ST+deltaST)//NGPS
-        # position of code within stream 0 .. N_CYC-1
-        codeNo = (ST+deltaST) // CODE_SAMPLES - streamNo*N_CYC
+        deltaST = 0
+        streamNo = ST // NGPS
+        codeNo = ST // CODE_SAMPLES - streamNo * N_CYC
+
         idx = 0
         while idx < len(cpl_SNO):
             if cpl_SNO[idx] < streamNo:       # should not happen
@@ -1031,8 +1036,10 @@ class SatOrbit():
                 TOW += 1
                 cycNo = 0
                 ST += 6*SAMPLE_RATE
-                offms = (offms + 16) % N_CYC
-                deltaST = offms*CODE_SAMPLES
+                deltaST = 0
+                # deprecated:
+                # offms = (offms + 16) % N_CYC
+                # deltaST = offms*CODE_SAMPLES
                 # REF_TIME is changed to avoid initial increment of ST;
                 # CP ist needed in case of errors
                 if streamNo < cpl_SNO[-1]:
@@ -1066,7 +1073,7 @@ class SatStream():
         self.SMP_TIME = 0
         self.FFT_CACODE = fft(GPSCacode(satNo))
         self.DELAY = delay
-        self.NO_SEC = 1024 // N_CYC              # no of streams in 1 sec
+        self.NO_SEC = 1008 // N_CYC              # no of streams in 1 sec
         self.NO_BEFORE_CALC = self.NO_SEC        # eval & send subframes
                                                  # once in a second
         self.CORR_MIN = corrMin

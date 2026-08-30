@@ -19,9 +19,9 @@ AS_R2_SR =(2500,5000,10000) # kHz; available sample rates of Airspy R2
 
 RECEIVER = RTL_SDR         # (1) used device
 SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
-N_CYC = 16                 # (1,2,4) available are 32, 16, or 8 (demanding)
+N_CYC = 16                 # (1,2,3,4) available are (8,10,12,16,20,24,30,40)
                            # corresponds to length of each sample stream in ms
-                           # rate of position fixings is ~1024/N_CYC per sec 
+                           # rate of position fixings is 1008//N_CYC per sec
 LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 START_STREAM = 16          # (1) skip initial sample streams (units of N_CYC)
@@ -41,7 +41,7 @@ LOAD_EPHEM = True          # used for following measurements; valid for ~2h
 REL_PATH = '../data'       # relative path from 'src' to data folder
                            # used for loading and saving data and ephemerides
 BIN_DATA = 'test.bin'      # (1) filename of IQ data (integer)
-                           # RTL_SDR: 2 x 8 bit; AIRSPY: 2 x 16 bit 
+                           # RTL_SDR: 2 x 8 bit; AIRSPY: 2 x 16 bit
 EPHEM_FILE = 'ephem.json'  # (2) filename of saved ephemerides
 PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
 SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
