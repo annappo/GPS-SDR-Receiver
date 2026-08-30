@@ -9,11 +9,11 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
 # ========== supported devices ===============================================
 
-RTL_SDR    = 0                # (1) receiver RTL-SDR
-RTL_CS = (2048,2304,2400)     # kHz; available sample rates of RTL-SDR
-AIRSPY_R2  = 1                # (1) receiver Airspy R2
-AS_R2_CS =(2500,5000,10000)   # kHz; available sample rates of Airspy R2
-                              # (5000 is realized by decimation)
+RTL_SDR    = 0              # (1) receiver RTL-SDR
+RTL_SR = (2048,2304,2400)   # kHz; available sample rates of RTL-SDR
+AIRSPY_R2  = 1              # (1) receiver Airspy R2
+AS_R2_SR =(2500,5000,10000) # kHz; available sample rates of Airspy R2
+                            # (5000 is realized by decimation)
 
 # ========== global variables ================================================
 
@@ -55,9 +55,11 @@ SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
 
 # ---- Airspy parameters -----------------------------------------------------
 
-SAMPLE_QUEUE_SIZE = 100     # (5) an entry has 65536 samples (numpy.complex64)
-FIR_FILTER = False          # (1) frequency filter for decimation mode (CS=5000)
-DLL_DIR = r"C:\Airspy"      # (5) folder for airspy libraries on Windows
+FIR_FILTER = False         # (1) frequency filter for decimation mode (CS=5000)
+LNA_GAIN   = 8             # (1) default 8;  tuner gain, 0 .. 15 (1. stage)
+MIXER_GAIN = 14            # (1) default 10; mixer gain, 0 .. 15 (2. stage)
+VGA_GAIN   = 14            # (1) default 10; general gain 0.. 15 (before ADC)
+DLL_DIR    = r"C:\Airspy"  # (5) folder for airspy libraries on Windows
                                            
 # ------- positioning --------------------------------------------------------
 
@@ -85,22 +87,21 @@ IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
 IT_SWEEP_ALL = 10          # (1) for global search of satellites
                            # both IT values should be ok even for older 
                            # computers; lower values avoid (harmless) data skips;
-                           # depend on CODE_SAMPLE and SWEEP_CORR_AVG!
+                           # depend on SMP_RATE_KHZ and SWEEP_CORR_AVG!
                            
 # -------- C/A code correlation ----------------------------------------------
 
-CORR_AVG = 8                # (1) passed to SatStream - max is N_CYC
-                            # average number of FFTs for C/A code correlation
-CORR_MIN = 8                # (1) required amplitude of correlation peak 
-                            # in units of standard deviations
-SWEEP_CORR_AVG = 4          # (1) similar to CORR_AVG; speeds up calculation
-                            # if smaller; precision iss less important here
-
+CORR_AVG = 8               # (1) passed to SatStream - max is N_CYC
+                           # average number of FFTs for C/A code correlation
+CORR_MIN = 8               # (1) required amplitude of correlation peak
+                           # in units of standard deviations
+SWEEP_CORR_AVG = 4         # (1) similar to CORR_AVG; speeds up calculation
+                           # if smaller; precision is less important here
 # ---------- sweep -----------------------------------------------------------
 
-MIN_FREQ = -5000.0          # (1,4) Hz; lowest doppler frequency
-MAX_FREQ = +5000.0          # (1,4) Hz; highest doppler frequency
-STEP_FREQ = 200             # (1,4) Hz; step size for searching
+MIN_FREQ = -5000.0         # (1,4) Hz; lowest doppler frequency
+MAX_FREQ = +5000.0         # (1,4) Hz; highest doppler frequency
+STEP_FREQ = 200            # (1,4) Hz; step size for searching
                             
 # ------- UDP settings -------------------------------------------------------
 
@@ -138,8 +139,8 @@ POS_SIZE = 1.0             # (2) size of marker for single position on track
 # ------ floating point types used in arrays ---------------------------------
 # 32-bit types overall ~1.4 times faster than 64-bit
 
-MY_FLOAT = np.float32       # (1,2,4)
-MY_COMPLEX = np.complex64   # (1,2,4)
+MY_FLOAT = np.float32      # (1,2,4)
+MY_COMPLEX = np.complex64  # (1,2,4)
 
 # ---- for convenience -------------------------------------------------------
 

@@ -46,15 +46,14 @@ RESULT_LIST = []            # only used if SAVE_PICKLE = True
 SDR_CENTERFREQ = 1575.42e6  # in Hz, L1 band of GPS
 
 # --- SDR-RTL --------------------------------------------------------
+# further parameter in gpsglob.py
 
 SDR_GAIN = 50               # tuner gain in dB
 SDR_BANDWIDTH = 0           # tuner bandwidth
 
 # --- Airspy R2 ------------------------------------------------------
+# further parameter in gpsglob.py
 
-LNA_GAIN    = 14           # tuner gain, 0 .. 15 (1. stage)
-MIXER_GAIN  = 10           # mixer gain, 0 .. 15 (2. stage)
-VGA_GAIN    = 10           # general gain 0.. 15 (just before ADC)
 RF_BIAS     = 1            # bias-tee, 0 .. 1
 
 # --- variables for data buffer -------------------------------------

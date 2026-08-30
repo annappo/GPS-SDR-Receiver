@@ -7,7 +7,7 @@ import traceback
 from collections import deque
 import numpy as np
 
-from gpsglob import DLL_DIR, SAMPLE_QUEUE_SIZE
+from gpsglob import DLL_DIR
 
 # ---------------------------------------------------------------------------
 # Load libraries 
@@ -50,7 +50,6 @@ if lib is None:
 # ---------------------------------------------------------------------------
 
 AIRSPY_SUCCESS = 0
-
 AIRSPY_SAMPLE_FLOAT32_IQ = 0
 AIRSPY_SAMPLE_FLOAT32_REAL = 1
 AIRSPY_SAMPLE_INT16_IQ = 2
@@ -58,6 +57,7 @@ AIRSPY_SAMPLE_INT16_REAL = 3
 AIRSPY_SAMPLE_UINT16_REAL = 4
 AIRSPY_SAMPLE_RAW = 5
 
+SAMPLE_QUEUE_SIZE = 100      # an entry has 65536 samples (numpy.complex64)
 DROPPED = 1                  # Rueckgabewert von Airspy.get_samples()
 
 class airspy_device(ctypes.Structure):
