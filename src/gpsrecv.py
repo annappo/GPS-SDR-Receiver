@@ -678,10 +678,14 @@ async def processData():
     satLst = SAT_ALL.copy()
     foundSats = []
     msg = ''
+    time.sleep(1)                         # wait for gpseval to start
     try:
         if N_CYC not in N_CYC_LIST:
             raise ValueError("Value of N_CYC is not available")
-            
+        if SEND_OVER_UDP:
+            # dummy message to send IP address to gpseval
+            sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
+
         while MEAS_RUNNING:
 
             if NBUF >= 1:

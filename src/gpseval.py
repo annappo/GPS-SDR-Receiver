@@ -531,14 +531,19 @@ def processData():
                     dataIdx += 1
                 else:
                     dataPck, addr = sockUDP.recvfrom(UDP_BUFSIZE_1)
+                    if dataPck == b'addr':
+                        raise ValueError('got address')
                     
             except IndexError:
                 # end of MEAS_DATA is reached, switch to UDP
                 LOAD_PICKLE = False
+            except ValueError:
+                pass
             except socket.error as e:
                 # EWOULDBLOCK is raised if no data are received (non-blocking)
                 if e.args[0] != errno.EWOULDBLOCK:
                     raise
+                    
             else:
                 # typically once per second; frameLst != []
                 skipData,frameLst,coPhLst = pickle.loads(dataPck)
@@ -601,9 +606,9 @@ def processData():
             gpsUI.setPrintScale(meanSec,zoom)
             if trigShowMap:
                 gpsUI.showMap(geoSecTrack[gstStart:])
-            if (trigSweep and addr is not None) or \
-            (swpTime>=SWEEP_ALL_DT and SWEEP_ALL_DT>0):
-                sockUDP.sendto(b'SWEEP',(addr[0],UDP_PORT_2))
+            if trigSweep or (swpTime>=SWEEP_ALL_DT and SWEEP_ALL_DT>0):
+                if addr is not None:
+                    sockUDP.sendto(b'SWEEP',(addr[0],UDP_PORT_2))
                 swpTime = 0
             if trigStop:
                 LOAD_PICKLE = False
