@@ -123,17 +123,20 @@ def loadMeasData(path,datafile):
 
 def saveResults(path,saveDate):
     try:
-        with open(f'{path}{saveDate}_gpsFrames.json','w') as file:
+        with open(f'{path}{saveDate}_Subframes.json','w') as file:
             json.dump(FRAME_LIST,file,indent=2,cls=MyEncoder)
                         
-        with open(f'{path}{saveDate}_gpsSatRes.json','w') as file:
+        with open(f'{path}{saveDate}_SatResults.json','w') as file:
             json.dump(SATRES_LIST,file,indent=2,cls=MyEncoder)
             
-        with open(f'{path}{saveDate}_gpsPos.json','w') as file:
+        with open(f'{path}{saveDate}_PosFixes.json','w') as file:
             json.dump(POS_LIST,file,indent=2,cls=MyEncoder)
             
-        with open(f'{path}{saveDate}_gpsCP.json','w') as file:
+        with open(f'{path}{saveDate}_CodePhases.json','w') as file:
             json.dump(COPH_LIST,file,indent=2,cls=MyEncoder)
+
+        with open(f'{path}{saveDate}_Outlier.json','w') as file:
+            json.dump(OUTLIER_LIST,file,indent=2,cls=MyEncoder)
     except:
         printException()
                             
