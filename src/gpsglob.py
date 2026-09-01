@@ -33,8 +33,8 @@ SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file;
                            # filename is f'{SAVE_DATE}_gpsResult.pickle)'
 LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
 SEND_OVER_UDP = True       # (1) can be set False if SAVE_PICKLE = True
-SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be 
-LOAD_EPHEM = True          # used for following measurements; valid for ~2h  
+SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be
+LOAD_EPHEM = True          # used for following measurements; valid for ~2h
 
 # ---- pathes and names for loading and saving data --------------------------
 
@@ -65,6 +65,7 @@ DLL_DIR    = r"C:\Airspy"  # (5) folder for airspy libraries on Windows
 
 POS_AVG_IN_SEC = 1         # (2) in s; time for averaging mean position;
                            # (2) 0 corresponds to continuous averaging
+EXCLUDE_SAT = (13,)        # (1) PRN list; exclude satellites (e.g. unhealthy)
 MIN_OUT_DIST = 500         # (2) in m;  for identifying outliers
 MAX_SPEED = 60             # (2) in m/s; 216 km/h; to determine outliers
 CONF_HEIGHT = False        # (2) if True HEIGHT is used as another boundary

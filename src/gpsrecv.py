@@ -29,7 +29,8 @@ import platform
 MEAS_RUNNING = True         # all processes are stopped after setting False
 if MEAS_TIME == 0:
     MEAS_TIME = 7*24*3600   # 1 week :)
-N_CYC_LIST = (8,10,12,16,20,24,30,40) # list of available N_CYC
+N_CYC_LIST = (8,10,12,16,20,24,30,40,48,50)
+                            # list of available N_CYC
 ASYNCIO_SLEEP_TIME = 1.e-4  # value must be > 0 in POSIX
 SMP_TIME = np.int64(0)      # in units of 1/SAMPLE_RATE, ~0.5us; increased by
                             # number of samples NGPS with each stream; 
@@ -671,7 +672,7 @@ async def processData():
 
     pool,poolNo,poolWorker = initMultiProcPool(MAX_SAT)
     actSatSet = set()
-    illSatSet = set()
+    illSatSet = {sat for sat in EXCLUDE_SAT}
     
     coPhLst,cpQLst = {},{}    
     skippedData = 0
