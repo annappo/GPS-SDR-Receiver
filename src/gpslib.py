@@ -985,27 +985,25 @@ class SatOrbit():
         cpl = list(zip(cpl_SNO,cpl_CP))
         self.cpLst += cpl
         self.lastSNO,self.lastCP = cpl[-1]
-        # deprecated: start offset for given TOW in ms
-        # offms = (TOW % 2**(N_CYC // 32)) * 16 if N_CYC > 16 else 0
 
         # increase TOW (time) up to first stream given in list
         while (ST + 6*SAMPLE_RATE)//NGPS < cpl_SNO[0]:
             ST += 6*SAMPLE_RATE
             TOW += 1
-            # offms = (offms + 16) % N_CYC
 
-        # offms is deprecated:
-        # general: deltaST = (offms + cycNo*N_CYC)*CODE_SAMPLES
-        # deltaST = offms*CODE_SAMPLES
-        # streamNo = (ST+deltaST)//NGPS
-        # position of code within stream 0 .. N_CYC-1
-        # codeNo = (ST+deltaST) // CODE_SAMPLES - streamNo*N_CYC
+        # initialize variables for the following while-loop
         CP = cpl_CP[0]
         cycNo = 0
         deltaST = 0
-        streamNo = ST // NGPS
+        streamNo = (ST + deltaST) // NGPS
+        # codeNo is position of code within stream 0 .. N_CYC-1
         codeNo = ST // CODE_SAMPLES - streamNo * N_CYC
 
+        # The list of (streamNo,codePhase) is now evaluated:
+        # the satellite positions are calculated at transmission
+        # times (TOW, DT=n*N_CYC in ms) using streamNo. The related
+        # receiving times (smpTime) are calculated from the measured
+        # codePhases and several corrections.
         idx = 0
         while idx < len(cpl_SNO):
             if cpl_SNO[idx] < streamNo:       # should not happen
@@ -1037,9 +1035,6 @@ class SatOrbit():
                 cycNo = 0
                 ST += 6*SAMPLE_RATE
                 deltaST = 0
-                # deprecated:
-                # offms = (offms + 16) % N_CYC
-                # deltaST = offms*CODE_SAMPLES
                 # REF_TIME is changed to avoid initial increment of ST;
                 # CP ist needed in case of errors
                 if streamNo < cpl_SNO[-1]:
