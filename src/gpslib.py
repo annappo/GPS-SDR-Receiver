@@ -1093,7 +1093,8 @@ class SatStream():
         self.CALC_PLOT = False                   # calc plot data of amplitude
         self.GPSDATA = []                        # measured amplitude
         self.BITDATA = []                        # amplitude from evaluation
-
+        self.BIT_JITTER = 16                     # ms; allowed time jitter for
+                                                 # bit evaluation from edges
     # ---------------
 
     def erasePrevData(self):
@@ -1509,8 +1510,8 @@ class SatStream():
             for i in range(2,n):
                 t2,st2 = self.EDGES[i]
                 m,r = np.divmod(t2-t1,20)        # bit has length of 20ms
-                if r > 17:
-                    m += 1
+                if r >= self.BIT_JITTER:         # noise can induce jitter
+                    m += 1                       # in evaluation of edges
                 if m > 0:
                     bits += [lastSign]*m
                     bitsSmpTime += [st1]         # save sample time of edge
