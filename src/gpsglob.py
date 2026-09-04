@@ -9,24 +9,23 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
 # ========== supported devices ===============================================
 
-RTL_SDR    = 0              # (1) receiver RTL-SDR
-RTL_SR = (2048,2304,2400)   # kHz; available sample rates of RTL-SDR
-AIRSPY_R2  = 1              # (1) receiver Airspy R2
-AS_R2_SR =(2500,5000,10000) # kHz; available sample rates of Airspy R2
+RTL_SDR    = 0              # (1) possible sample rates: 2048,2304,2400
+AIRSPY_R2  = 1              # (1) possible sample rates: 2500,5000,10000
                             # (5000 is realized by decimation)
 
 # ========== global variables ================================================
 
 RECEIVER = RTL_SDR         # (1) used device
 SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
-N_CYC = 16                 # (1,2,3,4) available are (8,10,12,16,20,24,30,40)
-                           # corresponds to length of each sample stream in ms
-                           # rate of position fixings is 1008//N_CYC per sec
+NCA = 40                   # (1,2,3,4) number of C/A codes in each reading;
+                           # corresponds to length of sample stream in ms;
+                           # rate of position fixings is ~1000/NCA per sec;
+                           # available are (8,10,12,16,20,24,30,40,50)
 LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
-START_STREAM = 16          # (1) skip initial sample streams (units of N_CYC)
+START_STREAM = 25          # (1) skip initial sample streams 
 SWEEP_ALL_DT = 0           # (2) in s; period for searching new sats, 0=never
-SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
+SAVE_TRACK = True          # (2) save track of fixed positions as gpx file
 SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
                            # code phases, subframes, satellite infos, fixes
 SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file;
@@ -55,10 +54,10 @@ SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
 
 # ---- Airspy parameters -----------------------------------------------------
 
-FIR_FILTER = False         # (1) frequency filter for decimation mode (CS=5000)
+FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz)
 LNA_GAIN   = 8             # (1) default 8;  tuner gain, 0 .. 15 (1. stage)
-MIXER_GAIN = 14            # (1) default 10; mixer gain, 0 .. 15 (2. stage)
-VGA_GAIN   = 14            # (1) default 10; general gain 0.. 15 (before ADC)
+MIXER_GAIN = 14            # (1) default 14; mixer gain, 0 .. 15 (2. stage)
+VGA_GAIN   = 14            # (1) default 14; general gain 0.. 15 (before ADC)
 DLL_DIR    = r"C:\Airspy"  # (5) folder for airspy libraries on Windows
                                            
 # ------- positioning --------------------------------------------------------
@@ -92,7 +91,7 @@ IT_SWEEP_ALL = 10          # (1) for global search of satellites
                            
 # -------- C/A code correlation ----------------------------------------------
 
-CORR_AVG = 8               # (1) passed to SatStream - max is N_CYC
+CORR_AVG = 8               # (1) passed to SatStream - max is NCA
                            # average number of FFTs for C/A code correlation
 CORR_MIN = 8               # (1) required amplitude of correlation peak
                            # in units of standard deviations
@@ -114,8 +113,6 @@ UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
 UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
                            # ports in range 49152 to 65536 are free to use
 UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages 
-                           # 11 sats & N_CYC=32: max pickle size is ~14000 
-                           # 11 sats & N_CYC=16: max pickle size is ~21000
 UDP_BUFSIZE_2 = 1024       # (1) buffer size for single commands
 UDP_ALL = ''               # (2) accept all IP addresses
 UDP_WAIT_TIME = 0.1        # (2) in seconds 
@@ -147,4 +144,4 @@ MY_COMPLEX = np.complex64  # (1,2,4)
 
 SAMPLE_RATE = 1000*SMP_RATE_KHZ # (1,2,4) samples per second
 CODE_SAMPLES = SMP_RATE_KHZ     # (1,2,4) interpolated samples for C/A codes 
-NGPS = N_CYC*SMP_RATE_KHZ       # (1,2,4) number of samples for each reading
+NGPS = NCA*SMP_RATE_KHZ         # (1,2,4) number of samples for each reading

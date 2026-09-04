@@ -4,7 +4,7 @@
 from gpsglob import \
     MY_FLOAT,MY_COMPLEX,\
     MIN_FREQ,MAX_FREQ,STEP_FREQ,\
-    SAMPLE_RATE,N_CYC,CODE_SAMPLES,NGPS
+    SAMPLE_RATE,NCA,CODE_SAMPLES,NGPS
 import numpy as np
 from scipy.fft import fft, ifft
 from scipy.optimize import curve_fit
@@ -797,7 +797,7 @@ class SatData():
 # used to evaluate this data and to calculate the positions of the satellite for
 # corrected GPS times using the time table. Feeding the function evalCodePhase()
 # with a list of code phases for given stream numbers outputs a list of tuples
-# with satellite positions (x,y,z) at corrected satellite time (tow,n*N_CYC*1ms)
+# with satellite positions (x,y,z) at corrected satellite time (tow,n*NCA*1ms)
 # and corrected receiving time ST.
 
 class SatOrbit():
@@ -826,8 +826,8 @@ class SatOrbit():
         self.REF_TIME = None          # active time reference
         self.REF_EPHEM = None         # active ephemeris
         self.PHASE_ERR = []           # stream numbers with phase error
-        self.SCPLst = []              # list of cp curve slopes per N_CYC*1ms
-        self.maxSCPLst = 1024//N_CYC  # max length of SCPLst for averaging
+        self.SCPLst = []              # list of cp curve slopes per NCA*1ms
+        self.maxSCPLst = 1024//NCA    # max length of SCPLst for averaging
         self.minSCPLst = 4            # min length for averaging
 
     @property
@@ -869,7 +869,7 @@ class SatOrbit():
                                                    # a linear fit from the data
             fit = np.poly1d(p)
             cophStd = np.std(cophLst-fit(tcpLst))
-            self.SCPLst.append(p[0]/N_CYC)         # scale slope to change/ms
+            self.SCPLst.append(p[0]/NCA)           # scale slope to change/ms
             if len(self.SCPLst) > self.maxSCPLst:
                 del self.SCPLst[0]
         else:
@@ -897,10 +897,10 @@ class SatOrbit():
     # see cpOflCorrection in gpseval.py
     # cpl is list of tuples (streamNo, codePhase)
     def evalCodePhase(self,cpl,relCorr=True):
-        minGap = 1000/2048*CODE_SAMPLES          # in units of N_CYC*1ms
+        minGap = 1000/2048*CODE_SAMPLES          # in units of NCA*1ms
         maxGap = 10000/2048*CODE_SAMPLES         # arbitrary; might be extended
                                                  # max cp drift is 6.6/s 
-        minFitNo = N_CYC // 2                    # min no of entries for fit
+        minFitNo = NCA // 2                      # min no of entries for fit
         maxFitNo = 100
         diffTol = 200/2048*CODE_SAMPLES          # tolerance; depends on maxGap
 
@@ -935,7 +935,7 @@ class SatOrbit():
         ST_SNO = ST // NGPS                      # stream number
 
         # ST contains three pieces of information: stream number sno=ST//NGPS,
-        # position within stream p=ST//CODE_SAMPLES-sno*N_CYC, and code phase
+        # position within stream p=ST//CODE_SAMPLES-sno*NCA, and code phase
         # (as integer) with delay = ST % CODE_SAMPLES. Currently code phases
         # typically arrive < 6s before the respective ST, since the validity of
         # a subframe can be checked only 6s after the preamble arrived.
@@ -996,12 +996,12 @@ class SatOrbit():
         cycNo = 0
         deltaST = 0
         streamNo = (ST + deltaST) // NGPS
-        # codeNo is position of code within stream 0 .. N_CYC-1
-        codeNo = ST // CODE_SAMPLES - streamNo * N_CYC
+        # codeNo is position of code within stream 0 .. NCA-1
+        codeNo = ST // CODE_SAMPLES - streamNo * NCA
 
         # The list of (streamNo,codePhase) is now evaluated:
         # the satellite positions are calculated at transmission
-        # times (TOW, DT=n*N_CYC in ms) using streamNo. The related
+        # times (TOW, DT=n*NCA in ms) using streamNo. The related
         # receiving times (smpTime) are calculated from the measured
         # codePhases and several corrections.
         idx = 0
@@ -1021,7 +1021,7 @@ class SatOrbit():
 
                 # correction due to position shift regarding
                 # CP measurement in center of stream
-                corrCP = (codeNo+CP//CODE_SAMPLES-N_CYC//2)*slopeCP
+                corrCP = (codeNo+CP//CODE_SAMPLES-NCA//2)*slopeCP
                 smpTime = (ST+deltaST+CP+corrCP)/SAMPLE_RATE + d_st  # in s
                 result.append((self._satNo,TOW,x,y,z,
                                smpTime,weekNum,cycNo,cophStd))
@@ -1068,13 +1068,13 @@ class SatStream():
         self.SMP_TIME = 0
         self.FFT_CACODE = fft(GPSCacode(satNo))
         self.DELAY = delay
-        self.NO_SEC = 1008 // N_CYC              # no of streams in 1 sec
+        self.NO_SEC = 1008 // NCA                # no of streams in 1 sec
         self.NO_BEFORE_CALC = self.NO_SEC        # eval & send subframes
                                                  # once in a second
         self.CORR_MIN = corrMin
-        self.CORR_AVG = min(corrAvg,N_CYC)
+        self.CORR_AVG = min(corrAvg,NCA)
         self.SWEEP_CORR_AVG = sweepCorrAvg
-        self.CACODE_REP = GPSCacodeRep(satNo,N_CYC,0)
+        self.CACODE_REP = GPSCacodeRep(satNo,NCA,0)
         self.STD_DEV = 0.005                     # overwritten by 1st stream
         self.AMPLITUDE = 0.0
         self.MAX_CORR = 0.0
@@ -1186,7 +1186,7 @@ class SatStream():
             if delay >= 0:                       # True if correlation > min
                 self.DELAY = delay
 
-            # gpsData (amplitude) has N_CYC complex data points (1 per ms)
+            # gpsData (amplitude) has NCA complex data points (1 per ms)
             gpsData = self.decodeData(data,self.DELAY)
             self.STD_DEV = np.std(np.abs(gpsData))
             self.AMPLITUDE = np.mean(np.abs(gpsData))/self.STD_DEV
@@ -1425,7 +1425,7 @@ class SatStream():
     # data array is at SMP_TIME+delay. In PREV_SAMPLES, it is at position
     # SMP_TIME+delay-CODE_SAMPLES, if delay has not changed. To reduce the
     # noise, the CODE_SAMPLES values in the range of each C/A code are averaged
-    # and the mean values are saved in gpsData (array of length N_CYC).
+    # and the mean values are saved in gpsData (array of length NCA).
     # Incomplete data at the end having a length < len(C/A code) are saved in
     # PREV_SAMPLES for next call.
     def decodeData(self,data,delay):
@@ -1620,7 +1620,7 @@ class SatStream():
     # Produce a non-periodic pulse train in steps of 1ms from the data
     # in EDGES. if no error occured it follows the course of amplitude
     # in gpsData, however, without noise. n is the requested length of data
-    # (typically n = N_CYC) and it is assumed that the current MS_TIME is
+    # (typically n = NCA) and it is assumed that the current MS_TIME is
     # the last point in the amplitude array. The data is used in a plot for
     # comparision with the measured data.
     def bitPlotData(self,n):

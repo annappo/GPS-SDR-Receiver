@@ -201,7 +201,7 @@ def evalData(frameLst,cpLst,errLst,swpLst):
     satResLst = []
     gpsTime = 0
     # A frame list is generated once per second and then contains a subframe
-    # for each sat. For sweeps frameLst is generated every N_CYC millisec 
+    # for each sat. For sweeps frameLst is generated every NCA millisec 
     # and does NOT contain all sats.
     for sf in frameLst:
         satNo = sf['SAT']
@@ -235,7 +235,7 @@ def evalData(frameLst,cpLst,errLst,swpLst):
             if gpsTime == 0:
                 tow,weeknum,cycNo = result[0][1],result[0][6],result[0][7]
                 gpsTime = gpslib.gpsTime(tow,weeknum) \
-                          + datetime.timedelta(seconds=cycNo*N_CYC/1000)
+                          + datetime.timedelta(seconds=cycNo*NCA/1000)
                                     
     return satResLst,errLst,swpLst,actSats,gpsTime
   
@@ -248,7 +248,7 @@ def ecefPositions(satResLst,ecefPosStat):
 #   x,y,z  : satellite position (ECEF)
 #   st+d_st: corrected sample time (local time)
 #   weekNum: week number
-#   cycNo  : time lag to tow; cycNo*N_CYC in ms (+offset)
+#   cycNo  : time lag to tow; cycNo*NCA in ms (+offset)
 #   cophStd: standard deviation of code phase
 # ----- Output ----------------------------------------
 # SAT_RES[satNo] is list of
@@ -309,7 +309,7 @@ def ecefPositions(satResLst,ecefPosStat):
                 if residuals[-1] <= MAX_RESIDUAL:
                    # fit was succesful; save in list SAT_RES
                     gpsTime = gpslib.gpsTime(tow,weeknum) \
-                              + datetime.timedelta(seconds=cycNo*N_CYC/1000)
+                              + datetime.timedelta(seconds=cycNo*NCA/1000)
                     recPosition[0] = gpsTime.timestamp()  # POSIX-Time in sec
                     recPosLst.append(recPosition)
                     for i in range(nSat):
@@ -340,7 +340,7 @@ def meanSecPosition(recPosLst):
 def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     global OUTLIER_LIST
     
-    r = [item[1:] for item in recPosLst]        # max number is 1008/N_CYC
+    r = [item[1:] for item in recPosLst]        # max number is 1008/NCA
     newPosTime = recPosLst[0][0]                # POSIX time in sec
     if lastPosTime is None:
         lastPosTime = newPosTime
@@ -366,7 +366,7 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     if r != []:
         allPosLst += r
         lastPosTime = recPosLst[-1][0]
-        noPosAvg = POS_AVG_IN_SEC * (1008 // N_CYC)
+        noPosAvg = POS_AVG_IN_SEC * (1008 // NCA)
         avgPos = allPosLst[-noPosAvg:] if noPosAvg > 0 else allPosLst
         allMean = np.mean(avgPos,axis=0)
         allDev = np.std(avgPos,axis=0)
@@ -388,9 +388,9 @@ def cpOflCorrection(satNo,cplst,errStream):
 
     diffTol = CODE_SAMPLES // 10 # tolerance for neighboured code phase values 
                                  # (overflow detection)
-    maxDiffNo = N_CYC // 4       # allowed gap between stream numbers for code
+    maxDiffNo = NCA // 4       # allowed gap between stream numbers for code
                                  # phases of succeeding lists
-    maxDrift = 6.6/2048*CODE_SAMPLES *N_CYC/1000 # maximum drift between streams
+    maxDrift = 6.6/2048*CODE_SAMPLES *NCA/1000 # maximum drift between streams
     noiseOffset = 1/2048*CODE_SAMPLES       # accounts for noise contribution
 
     cpl = cplst.copy()
@@ -452,7 +452,7 @@ def prepCodePhase(coPhLst,noPhaseErr):
     global SAT_LOG
 
     minSatErr = 3
-    minEntries = N_CYC // 4
+    minEntries = NCA // 4
     cpl,errStream = {},{}
     for satNo in coPhLst:
         if len(coPhLst[satNo]) >= minEntries:

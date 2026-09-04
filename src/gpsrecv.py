@@ -27,10 +27,14 @@ import platform
 # Only variables in gpsglob.py are intended for customization.
 
 MEAS_RUNNING = True         # all processes are stopped after setting False
+
 if MEAS_TIME == 0:
-    MEAS_TIME = 7*24*3600   # 1 week :)
-N_CYC_LIST = (8,10,12,16,20,24,30,40,48,50)
-                            # list of available N_CYC
+    MEAS_TIME = 1E6         # in sec
+    
+NCA_LIST = (8,10,12,16,20,24,30,40,48,50) # list of available NCA
+SR_RTL   = (2048,2304,2400)  # kHz; sample rates of RTL-SDR
+SR_AS_R2 = (2500,5000,10000) # kHz; sample rates of Airspy R2
+                            
 ASYNCIO_SLEEP_TIME = 1.e-4  # value must be > 0 in POSIX
 SMP_TIME = np.int64(0)      # in units of 1/SAMPLE_RATE, ~0.5us; increased by
                             # number of samples NGPS with each stream; 
@@ -455,7 +459,7 @@ def demodDoppler(data,dopplerFreq,dopplerPhase,N):
 
 def sweepAllSats(data,freq,satLst,satFound,itSweep=2):   
     sweepReady = False
-    avg = min(SWEEP_CORR_AVG,N_CYC)
+    avg = min(SWEEP_CORR_AVG,NCA)
     N = avg*CODE_SAMPLES
     
     phase = 0
@@ -681,8 +685,8 @@ async def processData():
     msg = ''
     time.sleep(1)                         # wait for gpseval to start
     try:
-        if N_CYC not in N_CYC_LIST:
-            raise ValueError("Value of N_CYC is not available")
+        if NCA not in NCA_LIST:
+            raise ValueError("Value of NCA is not available")
         if SEND_OVER_UDP:
             # dummy message to send IP address to gpseval
             sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
@@ -732,7 +736,7 @@ async def processData():
                                 illSatSet.add(satNo)
                                                                         
                     # all frames once per sec (also from sweeps); 
-                    # cpPh every cycle (N_CYC ms)
+                    # cpPh every cycle (NCA ms)
                     if len(frameLst)>0:
                         res = pickle.dumps((skippedData,frameLst,coPhLst))
                         if SAVE_PICKLE:
