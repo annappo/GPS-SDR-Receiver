@@ -6,6 +6,7 @@ from src.gpsglob import \
 if LOAD_PICKLE or SEND_OVER_UDP:
     gpseval = os.path.join(SRC_PATH,'gpseval.py')
     sub_eval = subprocess.Popen(['python',gpseval])
+    print()
     print(f'GPS evaluation started (PID {sub_eval.pid})')
 
 if not LOAD_PICKLE and (SAVE_PICKLE or SEND_OVER_UDP):
