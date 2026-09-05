@@ -39,14 +39,12 @@ LOAD_EPHEM = True          # used for following measurements; valid for ~2h
 
 REL_PATH = '../data'       # relative path from 'src' to data folder
                            # used for loading and saving data and ephemerides
-BIN_DATA = 'test.bin'      # (1) filename of IQ data (integer)
+BIN_DATA = 'rtlsdr.iq8'    # (1) filename of IQ data (integer)
                            # RTL_SDR: 2 x 8 bit; AIRSPY: 2 x 16 bit
 EPHEM_FILE = 'ephem.json'  # (2) filename of saved ephemerides
 PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
 SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
                            # (1,2) used in filenames for saving results
-SRC_PATH = dirname(abspath(__file__))
-DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
 
 # ---- RTL-SDR parameters ----------------------------------------------------
 
@@ -145,3 +143,5 @@ MY_COMPLEX = np.complex64  # (1,2,4)
 SAMPLE_RATE = 1000*SMP_RATE_KHZ # (1,2,4) samples per second
 CODE_SAMPLES = SMP_RATE_KHZ     # (1,2,4) interpolated samples for C/A codes 
 NGPS = NCA*SMP_RATE_KHZ         # (1,2,4) number of samples for each reading
+SRC_PATH = dirname(abspath(__file__))
+DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
