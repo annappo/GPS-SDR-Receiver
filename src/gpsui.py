@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import \
-    NCA,DATA_PATH,SHOW_MAP_HTML,MARKER_SIZE,MARKER_COL,TRACK_COL,\
+    NCA,DATA_PATH,MARKER_SIZE,MARKER_COL,TRACK_COL,\
     UDP_PORT,UDP_PORT_2,TRACK_WEIGHT,TRACK2_COL,TRACK2_WEIGHT,SCALE_THRES
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -30,6 +30,8 @@ SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
               'tan']
 MIN_SAT_NO = 1
 MAX_SAT_NO = len(SAT_COL_LST) - 1
+
+SHOW_MAP_HTML = DATA_PATH + 'showMap.html'
 
 
 def find_free_port():

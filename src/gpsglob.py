@@ -117,8 +117,6 @@ UDP_WAIT_TIME = 0.1        # (2) in seconds
 
 # ------ user interface  -----------------------------------------------------
 
-SHOW_MAP_HTML = DATA_PATH + 'showMap.html'
-                           # (3) path and filename for saved map & track
 TRACK_COL = 'red'          # (3) color of track on map
 TRACK_WEIGHT = 3           # (3) line thickness on map
 MARKER_SIZE = 10           # (3) size of marker for last position on map
