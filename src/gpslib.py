@@ -1050,6 +1050,8 @@ class SatStream():
     DF_GAIN1 = 10                                # PLL gain before phaseLock
     DF_GAIN2 = 1                                 # PLL gain after phaseLock
     MIN_CORR_Q = -0.9                            # threshold for sweep trigger
+    INVALID_BIT = -1                             # marker in GPSBITS_ST for invalid bit
+    MIN_EDGES = 10                               # min length in EDGES before evaluation
 
     def __init__(self,satNo,freq,itSweep=10,corrMin=8,\
                  corrAvg=8,sweepCorrAvg=4,delay=0):
@@ -1093,8 +1095,7 @@ class SatStream():
         self.CALC_PLOT = False                   # calc plot data of amplitude
         self.GPSDATA = []                        # measured amplitude
         self.BITDATA = []                        # amplitude from evaluation
-        self.BIT_JITTER = 16                     # ms; allowed time jitter for
-                                                 # bit evaluation from edges
+
     # ---------------
 
     def erasePrevData(self):
@@ -1488,7 +1489,7 @@ class SatStream():
     def evalEdges(self):
         frameData = []
 
-        if len(self.EDGES) > 2:
+        if len(self.EDGES) > self.MIN_EDGES:
             bits,bitsSmpTime = self.logicalBits()
             self.GPSBITS = np.append(self.GPSBITS,bits)
             self.GPSBITS_ST = np.append(self.GPSBITS_ST,bitsSmpTime)
@@ -1502,26 +1503,41 @@ class SatStream():
     def logicalBits(self):
         bits = []
         bitsSmpTime = []
-        lastSign = self.EDGES[0]
-        n = len(self.EDGES)
-
-        if n > 2:
+        n = len(self.EDGES)                      # edges from 1..n-1
+        
+        if n > 3:                                # at least three edge values
+            edgeSign = self.EDGES[0]             # sign of first edge
             t1,st1 = self.EDGES[1]
-            for i in range(2,n):
+            i = 2
+            while i+1 < n:
                 t2,st2 = self.EDGES[i]
                 m,r = np.divmod(t2-t1,20)        # bit has length of 20ms
-                if r >= self.BIT_JITTER:         # noise can induce jitter
-                    m += 1                       # in evaluation of edges
-                if m > 0:
-                    bits += [lastSign]*m
+                if m>0 and r==0:
+                    bits += [edgeSign]*m
                     bitsSmpTime += [st1]         # save sample time of edge
                                                  # for use with preamble
                     bitsSmpTime += [0]*(m-1)     # fill array so that it
                                                  # has same length as bits
-                t1 = t2
-                st1 = st2
-                lastSign = -lastSign
-            self.EDGES = [lastSign,self.EDGES[-1]] # delete evaluated data
+                    edgeSign = -edgeSign
+                    t1,st1 = t2,st2
+                    i += 1
+                else:
+                    t3,st3 = self.EDGES[i+1]
+                    m,r = np.divmod(t3-t2,20)
+                    if m>0 and r==0:
+                        bits += [edgeSign]
+                        bitsSmpTime += [self.INVALID_BIT] # t2-t1 is invalid bit
+
+                        bits += [-edgeSign]*m    # t3-t2 is valid
+                        bitsSmpTime += [st2]
+                        bitsSmpTime += [0]*(m-1)
+                        
+                        t1,st1 = t3,st3         # same edge sign
+                        i += 2
+                    else:                       # both t2-t1 and t3-t2 are
+                        i += 2                  # invalid; ignore edges t2,t3
+                                    
+            self.EDGES = [edgeSign,(t1,st1)]+self.EDGES[i:n] # delete evaluated data
 
         bits = np.asarray(bits,dtype=np.int8)    # array of +1 and -1 values
         bitsSmpTime = np.asarray(bitsSmpTime,dtype=np.int64)
@@ -1558,7 +1574,9 @@ class SatStream():
             ok = True
             while ok and start+300 < len(gb):   # ok=True if start was changed
                 sf = Subframe()                 # at the end of the loop
-                if sf.Extract(gb[start:start+300]) == 0:
+                invalid = self.INVALID_BIT in gpsBitsSmpTime[start:start+300]
+                                                # ST=INVALID_BIT marks invalid bits
+                if not invalid and (sf.Extract(gb[start:start+300]) == 0):
                     ST = gpsBitsSmpTime[start]
                     if sf.ID == 1:
                         res = {'ID': sf.ID,
