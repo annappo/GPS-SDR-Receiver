@@ -1095,6 +1095,8 @@ class SatStream():
         self.CALC_PLOT = False                   # calc plot data of amplitude
         self.GPSDATA = []                        # measured amplitude
         self.BITDATA = []                        # amplitude from evaluation
+        self.PLL_DATA = np.asarray([],dtype=MY_COMPLEX)
+        self.MIN_PLL_DATA = 30 if NCA<24 else NCA  # min length of PLL_DATA
 
     # ---------------
 
@@ -1208,10 +1210,13 @@ class SatStream():
             if sweep:
                 self.initSweep()
             else:
-                dfreq,phaseshift,\
-                self.PHASE_LOCKED,phase = self.phaseLockedLoop(gpsData)
-                self.PHASE += phaseshift
-                self.FREQ  = self.confineRange(self.FREQ + dfreq)
+                self.PLL_DATA = np.concatenate([self.PLL_DATA,gpsData])
+                if len(self.PLL_DATA) >= self.MIN_PLL_DATA:
+                    dfreq,phaseshift,\
+                    self.PHASE_LOCKED,phase = self.phaseLockedLoop(self.PLL_DATA)
+                    self.PHASE += phaseshift
+                    self.FREQ  = self.confineRange(self.FREQ + dfreq)
+                    self.PLL_DATA = np.asarray([],dtype=MY_COMPLEX)
 
         return self.SWEEP,frameLst,codePhase,(self.CORR_Q,self.CORR_L)
 
