@@ -7,27 +7,33 @@ from os.path import dirname,abspath,join,normpath
 
 # variables are imported by
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
-# ========== supported devices ===============================================
+#
+# Check parameters in lines 14-62 before measurement
+# ========== supported devices (see device parameters) =======================
 
 RTL_SDR    = 0              # (1) possible sample rates: 2048,2304,2400
 AIRSPY_R2  = 1              # (1) possible sample rates: 2500,5000,10000
                             # (5000 is realized by decimation)
 
-# ========== global variables ================================================
+# ---- parameters for measurement --------------------------------------------
 
 RECEIVER = RTL_SDR         # (1) used device
 SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
-NCA = 40                   # (1,2,3,4) number of C/A codes in each reading;
+NCA = 30                   # (1,2,3,4) number of C/A codes in each reading;
                            # corresponds to length of sample stream in ms;
                            # rate of position fixings is ~1000/NCA per sec;
                            # available are (8,10,12,16,20,24,30,40,50)
 LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
-START_STREAM = 25          # (1) skip initial sample streams 
-SWEEP_ALL_DT = 0           # (2) in s; period for searching new sats, 0=never
-SAVE_TRACK = True          # (2) save track of fixed positions as gpx file
+START_STREAM = 10          # (1) skip initial sample streams
+SWEEP_ALL_DT = 300           # (2) in s; period for searching new sats, 0=never
+
+# ---- saving and loading data -----------------------------------------------
+
+SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
 SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
                            # code phases, subframes, satellite infos, fixes
+                           # filenames are f'{SAVE_DATE}_(data type).json)'
 SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file;
                            # filename is f'{SAVE_DATE}_gpsResult.pickle)'
 LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
@@ -35,28 +41,24 @@ SEND_OVER_UDP = True       # (1) can be set False if SAVE_PICKLE = True
 SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be
 LOAD_EPHEM = True          # used for following measurements; valid for ~2h
 
-# ---- pathes and names for loading and saving data --------------------------
+# ---- folder and files ------------------------------------------------------
 
 REL_PATH = '../data'       # relative path from 'src' to data folder
                            # used for loading and saving data and ephemerides
 BIN_DATA = 'rtlsdr.iq8'    # (1) filename of IQ data (integer)
                            # RTL_SDR: 2 x 8 bit; AIRSPY: 2 x 16 bit
-EPHEM_FILE = 'ephem.json'  # (2) filename of saved ephemerides
 PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
-SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S")
-                           # (1,2) used in filenames for saving results
 
-# ---- RTL-SDR parameters ----------------------------------------------------
+# ---- RTL-SDR ---------------------------------------------------------------
 
 SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
 
-# ---- Airspy parameters -----------------------------------------------------
+# ---- Airspy R2 -------------------------------------------------------------
 
 FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz)
 LNA_GAIN   = 8             # (1) default 8;  tuner gain, 0 .. 15 (1. stage)
 MIXER_GAIN = 14            # (1) default 14; mixer gain, 0 .. 15 (2. stage)
 VGA_GAIN   = 14            # (1) default 14; general gain 0.. 15 (before ADC)
-DLL_DIR    = r"C:\Airspy"  # (5) folder for airspy libraries on Windows
                                            
 # ------- positioning --------------------------------------------------------
 
@@ -73,12 +75,12 @@ HEIGHT_DEV = 5             # (2) in m; standard deviation of HEIGHT
 LSF_MAX_IT = 15            # (2) max number of iteration for LSF
 MAX_RESIDUAL = 1.0E-07     # (2) max deviation for LSF
 LSF_WEIGHT = True          # (2) use weight function in LSF
-
-# ------- device dependent parameters ----------------------------------------
-
 MIN_SAT = 4                # (2) minimum number of satellites for positioning
                            # typically 4; 3 is possible if CONF_HEIGHT is set
-                           # True in user interface (not recommended)
+                           # True in user interface (may produce larger errors)
+
+# ------- parameters depending on computer performance -----------------------
+
 MAX_SAT = 11               # (1) limits number of used satellites, e.g. if
                            # computer is slow
 IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
@@ -89,17 +91,11 @@ IT_SWEEP_ALL = 10          # (1) for global search of satellites
                            
 # -------- C/A code correlation ----------------------------------------------
 
-CORR_AVG = 8               # (1) passed to SatStream - max is NCA
+CORR_AVG = 8               # (1) max is NCA
                            # average number of FFTs for C/A code correlation
 CORR_MIN = 8               # (1) required amplitude of correlation peak
-                           # in units of standard deviations
-SWEEP_CORR_AVG = 4         # (1) similar to CORR_AVG; speeds up calculation
-                           # if smaller; precision is less important here
-# ---------- sweep -----------------------------------------------------------
-
-MIN_FREQ = -5000.0         # (1,4) Hz; lowest doppler frequency
-MAX_FREQ = +5000.0         # (1,4) Hz; highest doppler frequency
-STEP_FREQ = 200            # (1,4) Hz; step size for searching
+                           # (signal-to-noise)
+SWEEP_CORR_AVG = 4         # (1) similar to CORR_AVG for sat search
                             
 # ------- UDP settings -------------------------------------------------------
 
@@ -108,6 +104,7 @@ UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
                            # WSL: use IP of Windows computer
                            # might require firewall settings if not local
 UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
+                           # set to 49152–65535 if already assigned
 UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
                            # ports in range 49152 to 65536 are free to use
 UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages 
@@ -130,16 +127,21 @@ PLOT_SCALE = 500           # (2) in m; scale of graph for track;
                            # (2) plot set to -PLOT_SCALE..+PLOT_SCALE
 POS_SIZE = 1.0             # (2) size of marker for single position on track
 
-# ------ floating point types used in arrays ---------------------------------
-# 32-bit types overall ~1.4 times faster than 64-bit
+# ------ further system parameters  ------------------------------------------
 
-MY_FLOAT = np.float32      # (1,2,4)
-MY_COMPLEX = np.complex64  # (1,2,4)
-
-# ---- for convenience -------------------------------------------------------
-
+MY_FLOAT = np.float32           # (1,2,4) for arrays; faster than 64-bit
+MY_COMPLEX = np.complex64       # (1,2,4)
 SAMPLE_RATE = 1000*SMP_RATE_KHZ # (1,2,4) samples per second
 CODE_SAMPLES = SMP_RATE_KHZ     # (1,2,4) interpolated samples for C/A codes 
 NGPS = NCA*SMP_RATE_KHZ         # (1,2,4) number of samples for each reading
+
+MIN_FREQ = -5000.0              # (1,4) Hz; lowest doppler frequency
+MAX_FREQ = +5000.0              # (1,4) Hz; highest doppler frequency
+STEP_FREQ = 200                 # (1,4) Hz; step size for searching
+
+EPHEM_FILE = 'ephem.json'       # (2) filename of saved ephemerides
+DLL_DIR    = r"C:\Airspy"       # (5) folder for airspy libraries on Windows
 SRC_PATH = dirname(abspath(__file__))
 DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
+SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S") # (1,2) used in data files
+
