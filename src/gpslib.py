@@ -1052,6 +1052,8 @@ class SatStream():
     MIN_CORR_Q = -0.9                            # threshold for sweep trigger
     INVALID_BIT = -1                             # marker in GPSBITS_ST for invalid bit
     MIN_EDGES = 10                               # min length in EDGES before evaluation
+    MIN_EDGE_SN = 3                              # min amplitude for edge event as
+                                                 # signal-to-noise ratio
 
     def __init__(self,satNo,freq,itSweep=10,corrMin=8,\
                  corrAvg=8,sweepCorrAvg=4,delay=0):
@@ -1435,8 +1437,8 @@ class SatStream():
     # Incomplete data at the end having a length < len(C/A code) are saved in
     # PREV_SAMPLES for next call.
     def decodeData(self,data,delay):
-        MIN_EDGE_AMP = 3*self.STD_DEV            # minimum amplitude change
-                                                 # to pass as edge event
+        MIN_EDGE_AMP = self.MIN_EDGE_SN*self.STD_DEV  # minimum amplitude change
+                                                      # to pass as edge event
         # determine last sign in EDGES
         prevSign = (2*(len(self.EDGES) % 2) - 1) * self.EDGES[0]
 
