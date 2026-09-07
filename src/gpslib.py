@@ -1054,6 +1054,9 @@ class SatStream():
     MIN_EDGES = 10                               # min length in EDGES before evaluation
     MIN_EDGE_SN = 3                              # min amplitude for edge event as
                                                  # signal-to-noise ratio
+    AVG_PHASE_OFFSET = 4                         # average no for phase offset
+    MIN_DIFF_PHASE = 2.0                         # if phase jump > minDiff, add pi
+    THRES_LOCKED_PHASE = 0.1                     # threshold for locked state
 
     def __init__(self,satNo,freq,itSweep=10,corrMin=8,\
                  corrAvg=8,sweepCorrAvg=4,delay=0):
@@ -1088,6 +1091,7 @@ class SatStream():
         self.PREV_SIGNAL = 0                     # used in decodeData
         self.DF_NO = self.NO_SEC                 # no of entries in DF
         self.DF = [0]                            # drift of doppler frequeny
+        self.MAX_DF_DRIFT = 20/self.NO_SEC       # =20Hz/s; limit for frequency change
         self.CORR_Q = 0                          # -1..+1; mean of corr results
                                                  # of last 60 sec (CORRLST_NO)
         self.CORR_L = 0                          # ditto, but only last second
@@ -1225,22 +1229,17 @@ class SatStream():
 
     # ---------------
 
+    # Feedback control keeps the phase close to 0, so that the imaginary
+    # part of the amplitude is small. This is achieved by calculating
+    # the absolute phase change as a function of time from the complex
+    # amplitude. The phase is then used to correct the doppler frequency
+    # and to subtract the total phaseOffset. The tracking of frequency is
+    # facilitated by subtracting the almost constant frequency drift using
+    # an averaged value (meanDF). The max. drift is ~2.6Hz/s. An upper
+    # limit for the frequency correction df is set to maxDF=20Hz/s. This
+    # prevents unlocking in case of bad signals. Smaller values slow down
+    # the initial phase locking.
     def phaseLockedLoop(self,gpsData):
-        # Feedback control keeps the phase close to 0, so that the imaginary
-        # part of the amplitude is small. This is achieved by calculating
-        # the absolute phase change as a function of time from the complex
-        # amplitude. The phase is then used to correct the doppler frequency
-        # and to subtract the total phaseOffset. The tracking of frequency is
-        # facilitated by subtracting the almost constant frequency drift using
-        # an averaged value (meanDF). The max. drift is ~2.6Hz/s. An upper
-        # limit for the frequency correction df is set to maxDF=20Hz/s. This
-        # prevents unlocking in case of bad signals. Smaller values slow down
-        # the initial phase locking.
-        phOffAvg = 4                    # average no for phase offset
-        minDiff = 2.0                   # if phase jump > minDiff, add pi
-        lockedThres = 0.1               # threshold for locked state
-        maxDF = 20/self.NO_SEC          # =20Hz/s; limit for frequency change
-
         phaseIsLocked = self.PHASE_LOCKED
         n = len(gpsData)
         phase = np.arctan(gpsData.imag/gpsData.real)
@@ -1249,19 +1248,19 @@ class SatStream():
         realPhase = np.copy(phase)
         for i in range(1,n):            # rebuild absolute phase change
             delta = phase[i]-phase[i-1]
-            if abs(delta) > minDiff:
+            if abs(delta) > self.MIN_DIFF_PHASE:
                 dp -= np.sign(delta)
             realPhase[i] += dp*np.pi
 
-        phaseOffset = np.mean(realPhase[-phOffAvg:])
+        phaseOffset = np.mean(realPhase[-self.AVG_PHASE_OFFSET:])
         phaseDev = np.mean(realPhase)
 
         if phaseIsLocked:
             meanDF = np.mean(self.DF)
             fbDF = self.DF_GAIN2*phaseDev
             df = fbDF + meanDF
-            if abs(df) > maxDF:
-                df = np.sign(df)*maxDF
+            if abs(df) > self.MAX_DF_DRIFT:
+                df = np.sign(df)*self.MAX_DF_DRIFT
             if len(self.DF) >= self.DF_NO:
                 del self.DF[0]
             self.DF.append(df)
@@ -1269,7 +1268,7 @@ class SatStream():
             df = self.DF_GAIN1*phaseDev
             self.DF = [df]
 
-        if abs(phaseDev) < lockedThres:
+        if abs(phaseDev) < self.THRES_LOCKED_PHASE:
             phaseIsLocked = True
 
         return df, phaseOffset, phaseIsLocked, realPhase
