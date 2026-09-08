@@ -26,7 +26,7 @@ NCA = 30                   # (1,2,3,4) number of C/A codes in each reading;
 LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 START_STREAM = 10          # (1) skip initial sample streams
-SWEEP_ALL_DT = 300           # (2) in s; period for searching new sats, 0=never
+SWEEP_ALL_DT = 300         # (2) in s; period for searching new sats, 0=never
 
 # ---- saving and loading data -----------------------------------------------
 
@@ -52,13 +52,14 @@ PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
 # ---- RTL-SDR ---------------------------------------------------------------
 
 SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
+                           # typical values are between -2 and +2
 
 # ---- Airspy R2 -------------------------------------------------------------
 
 FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz)
-LNA_GAIN   = 8             # (1) default 8;  tuner gain, 0 .. 15 (1. stage)
-MIXER_GAIN = 14            # (1) default 14; mixer gain, 0 .. 15 (2. stage)
-VGA_GAIN   = 14            # (1) default 14; general gain 0.. 15 (before ADC)
+LNA_GAIN   = 14            # (1) default 14;  tuner gain, 0 .. 15 (1. stage)
+MIXER_GAIN = 12            # (1) default 12; mixer gain, 0 .. 15 (2. stage)
+VGA_GAIN   = 13            # (1) default 13; general gain 0.. 15 (before ADC)
                                            
 # ------- positioning --------------------------------------------------------
 
@@ -75,9 +76,9 @@ HEIGHT_DEV = 5             # (2) in m; standard deviation of HEIGHT
 LSF_MAX_IT = 15            # (2) max number of iteration for LSF
 MAX_RESIDUAL = 1.0E-07     # (2) max deviation for LSF
 LSF_WEIGHT = True          # (2) use weight function in LSF
-MIN_SAT = 4                # (2) minimum number of satellites for positioning
+MIN_SAT = 3                # (2) minimum number of satellites for positioning
                            # typically 4; 3 is possible if CONF_HEIGHT is set
-                           # True in user interface (may produce larger errors)
+                           # True in user interface (may produce large errors)
 
 # ------- parameters depending on computer performance -----------------------
 
@@ -104,9 +105,8 @@ UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
                            # WSL: use IP of Windows computer
                            # might require firewall settings if not local
 UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
-                           # set to 49152–65535 if already assigned
+                           # set to 49152 - 65536 if already assigned
 UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
-                           # ports in range 49152 to 65536 are free to use
 UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages 
 UDP_BUFSIZE_2 = 1024       # (1) buffer size for single commands
 UDP_ALL = ''               # (2) accept all IP addresses

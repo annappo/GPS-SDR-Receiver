@@ -1219,7 +1219,7 @@ class SatStream():
                 self.PLL_DATA = np.concatenate([self.PLL_DATA,gpsData])
                 if len(self.PLL_DATA) >= self.MIN_PLL_DATA:
                     dfreq,phaseshift,\
-                    self.PHASE_LOCKED,phase = self.phaseLockedLoop(self.PLL_DATA)
+                    phase = self.phaseLockedLoop(self.PLL_DATA)
                     self.PHASE += phaseshift
                     self.FREQ  = self.confineRange(self.FREQ + dfreq)
                     self.PLL_DATA = np.asarray([],dtype=MY_COMPLEX)
@@ -1240,7 +1240,6 @@ class SatStream():
     # prevents unlocking in case of bad signals. Smaller values slow down
     # the initial phase locking.
     def phaseLockedLoop(self,gpsData):
-        phaseIsLocked = self.PHASE_LOCKED
         n = len(gpsData)
         phase = np.arctan(gpsData.imag/gpsData.real)
 
@@ -1255,7 +1254,7 @@ class SatStream():
         phaseOffset = np.mean(realPhase[-self.AVG_PHASE_OFFSET:])
         phaseDev = np.mean(realPhase)
 
-        if phaseIsLocked:
+        if self.PHASE_LOCKED:
             meanDF = np.mean(self.DF)
             fbDF = self.DF_GAIN2*phaseDev
             df = fbDF + meanDF
@@ -1269,9 +1268,9 @@ class SatStream():
             self.DF = [df]
 
         if abs(phaseDev) < self.THRES_LOCKED_PHASE:
-            phaseIsLocked = True
+            self.PHASE_LOCKED = True
 
-        return df, phaseOffset, phaseIsLocked, realPhase
+        return df, phaseOffset, realPhase
 
 
     # ---------------
