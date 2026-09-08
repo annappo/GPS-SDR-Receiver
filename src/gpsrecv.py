@@ -507,8 +507,8 @@ def printException():
           .format(filename, lineno,line.strip(), exc_obj))
 
 
-def reportFoundSats(foundSats):
-    print('Found Satellites:')
+def reportFoundSats(foundSats,noCalls,dt):
+    print(f'Found Satellites ({dt*1000:1.2f} ms in {noCalls} calls):')
     for fs in foundSats:
         print(f'PRN {fs[1]:02d} Corr:{fs[0]:4.1f}  f={fs[2]:+7.1f}')
     print()
@@ -683,6 +683,8 @@ async def processData():
     satLst = SAT_ALL.copy()
     foundSats = []
     msg = ''
+    sweepCalls = 0
+
     time.sleep(1)                         # wait for gpseval to start
     try:
         if NCA not in NCA_LIST:
@@ -692,21 +694,23 @@ async def processData():
             sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
 
         while MEAS_RUNNING:
-
+            
             if NBUF >= 1:
                 data,skip = pullFromBuffer()
                 skippedData += skip*NGPS       # for report 
                 SMP_TIME += (1 + skip)*NGPS    # timestamp for data[0]
                 
-                if sweepAllFreq:                 
-
+                if sweepAllFreq:
+                    t0 = time.perf_counter()
+                    sweepCalls += 1
                     sweepReady,dopplerFreq,foundSats \
                         = sweepAllSats(data,dopplerFreq,satLst,
                                        foundSats,itSweep=IT_SWEEP_ALL)
                     if sweepReady:
-                        sweepAllFreq = False 
+                        t1 = time.perf_counter()
+                        sweepAllFreq = False
                         # sorted list of (corrMax,satNo,freq,delay)
-                        reportFoundSats(foundSats)  
+                        reportFoundSats(foundSats,sweepCalls,t1-t0)
                         delSatSet,newSatSet \
                             = getNewSats(actSatSet,illSatSet,foundSats,cpQLst)
                         if len(delSatSet) > 0:
@@ -759,6 +763,7 @@ async def processData():
 
                 if (msg == b'SWEEP'):
                     msg = ''
+                    sweepCalls = 0
                     sweepAllFreq = True
                     satLst = SAT_ALL.copy()
                     foundSats = []

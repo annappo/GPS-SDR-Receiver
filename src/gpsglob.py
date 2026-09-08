@@ -8,7 +8,7 @@ from os.path import dirname,abspath,join,normpath
 # variables are imported by
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
 #
-# Check parameters in lines 14-62 before measurement
+# Check parameters in lines 20-62 before measurement
 # ========== supported devices (see device parameters) =======================
 
 RTL_SDR    = 0              # (1) possible sample rates: 2048,2304,2400
@@ -65,7 +65,7 @@ VGA_GAIN   = 13            # (1) default 13; general gain 0.. 15 (before ADC)
 
 POS_AVG_IN_SEC = 1         # (2) in s; time for averaging mean position;
                            # (2) 0 corresponds to continuous averaging
-EXCLUDE_SAT = (13,)        # (1) PRN list; exclude satellites (e.g. unhealthy)
+EXCLUDE_SAT = ()           # (1) PRN list; exclude satellites (e.g. unhealthy)
 MIN_OUT_DIST = 500         # (2) in m;  for identifying outliers
 MAX_SPEED = 60             # (2) in m/s; 216 km/h; to determine outliers
 CONF_HEIGHT = False        # (2) if True HEIGHT is used as another boundary
@@ -86,7 +86,7 @@ MAX_SAT = 11               # (1) limits number of used satellites, e.g. if
                            # computer is slow
 IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
 IT_SWEEP_ALL = 10          # (1) for global search of satellites
-                           # both IT values should be ok even for older 
+                           # both IT values should be ok even for older
                            # computers; lower values avoid (harmless) data skips;
                            # depend on SMP_RATE_KHZ and SWEEP_CORR_AVG!
                            
