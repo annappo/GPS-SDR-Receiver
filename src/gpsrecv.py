@@ -43,8 +43,8 @@ SEC_TIME = np.linspace(1,NGPS,NGPS,endpoint=True,
                        dtype=MY_FLOAT)/SAMPLE_RATE 
                             # array of sample times in s;
                             # used in demodDoppler for frequency sweep
-SAT_ALL = list(range(2,33)) # currently active GPS satellites (PRN)
-RESULT_LIST = []            # only used if SAVE_PICKLE = True 
+SAT_ALL = list(range(1,33)) # currently active GPS satellites (PRN)
+RESULT_LIST = []            # only used if SAVE_PICKLE = True
 
 
 # --- SDR: general settings ------------------------------------------
@@ -802,8 +802,8 @@ if __name__ == "__main__":
             
     mp.set_start_method('spawn')   # default in POSIX is 'fork' 
 
-    FFT_CACODE = [0,0]             # position in list is PRN; 
-                                   # first PRN in SAT_ALL is 2
+    FFT_CACODE = [0]             # position in list is PRN;
+                                   # first PRN in SAT_ALL is 1
     for sat in SAT_ALL:            # FFTs for correlation in sweepFreqeuncy
         FFT_CACODE.append(fft(gpslib.GPSCacode(sat)))
         
