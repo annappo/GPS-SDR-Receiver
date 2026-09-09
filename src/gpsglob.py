@@ -126,10 +126,6 @@ SAMPLE_RATE = 1000*SMP_RATE_KHZ # (1,2,4) samples per second
 CODE_SAMPLES = SMP_RATE_KHZ     # (1,2,4) interpolated samples for C/A codes 
 NGPS = NCA*SMP_RATE_KHZ         # (1,2,4) number of samples for each reading
 
-MIN_FREQ = -5000.0              # (1,4) Hz; lowest doppler frequency
-MAX_FREQ = +5000.0              # (1,4) Hz; highest doppler frequency
-STEP_FREQ = 200                 # (1,4) Hz; step size for searching
-
 EPHEM_FILE = 'ephem.json'       # (2) filename of saved ephemerides
 DLL_DIR    = r"C:\Airspy"       # (5) folder for airspy libraries on Windows
 SRC_PATH = dirname(abspath(__file__))

@@ -51,6 +51,10 @@ SWEEP_ALL_IT = 20           # the same for global search of visible satellites
 SWEEP_ALL_DT = 0.7*NCA if NCA>12 else 0.5*NCA
                             # in ms; limits time for single sweep iteration
                             # to below time length of sample stream (NCA in ms)
+MIN_FREQ = -5000.0          # Hz; lowest doppler frequency
+MAX_FREQ = +5000.0          # Hz; highest doppler frequency
+STEP_FREQ = 200             # Hz; step size for searching
+
 
 # --- SDR: general settings ------------------------------------------
 

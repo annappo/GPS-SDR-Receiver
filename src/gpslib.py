@@ -3,7 +3,6 @@
 
 from gpsglob import \
     MY_FLOAT,MY_COMPLEX,\
-    MIN_FREQ,MAX_FREQ,STEP_FREQ,\
     SAMPLE_RATE,NCA,CODE_SAMPLES,NGPS
 import numpy as np
 from scipy.fft import fft, ifft
@@ -22,6 +21,9 @@ ROLLOVER = 2                    # for GPS time, next rollover is on Sun,
                                 # 21.11.2038 00:00  + leapseconds for UTC
 LEAPSEC = 18                    # in s; difference of GPS and UTC time
 
+MIN_FREQ = -5000.0              # Hz; lowest doppler frequency
+MAX_FREQ = +5000.0              # Hz; highest doppler frequency
+STEP_FREQ = 200                 # Hz; step size for searching
 
 # -- Sets of quantities in subframes or from calculations -----------------
 
