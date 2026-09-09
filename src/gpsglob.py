@@ -26,7 +26,7 @@ NCA = 30                   # (1,2,3,4) number of C/A codes in each reading;
 LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 START_STREAM = 10          # (1) skip initial sample streams
-SWEEP_ALL_DT = 300         # (2) in s; period for searching new sats, 0=never
+SWEEP_ALL_DT = 0           # (2) in s; period for searching new sats, 0=never
 
 # ---- saving and loading data -----------------------------------------------
 
@@ -79,16 +79,7 @@ LSF_WEIGHT = True          # (2) use weight function in LSF
 MIN_SAT = 3                # (2) minimum number of satellites for positioning
                            # typically 4; 3 is possible if CONF_HEIGHT is set
                            # True in user interface (may produce large errors)
-
-# ------- parameters depending on computer performance -----------------------
-
-MAX_SAT = 11               # (1) limits number of used satellites, e.g. if
-                           # computer is slow
-IT_SWEEP = 40              # (1) for search of single satellite in SatStream()
-IT_SWEEP_ALL = 10          # (1) for global search of satellites
-                           # both IT values should be ok even for older
-                           # computers; lower values avoid (harmless) data skips;
-                           # depend on SMP_RATE_KHZ and SWEEP_CORR_AVG!
+MAX_SAT = 11               # (1) limits number of used satellites
                            
 # -------- C/A code correlation ----------------------------------------------
 

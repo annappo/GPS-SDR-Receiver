@@ -45,7 +45,12 @@ SEC_TIME = np.linspace(1,NGPS,NGPS,endpoint=True,
                             # used in demodDoppler for frequency sweep
 SAT_ALL = list(range(1,33)) # currently active GPS satellites (PRN)
 RESULT_LIST = []            # only used if SAVE_PICKLE = True
-
+SWEEP_IT = 40               # max. sweep iterations for search of doppler freq
+                            # in single satellite in case the time limit fails
+SWEEP_ALL_IT = 20           # the same for global search of visible satellites
+SWEEP_ALL_DT = 0.7*NCA if NCA>12 else 0.5*NCA
+                            # in ms; limits time for single sweep iteration
+                            # to below time length of sample stream (NCA in ms)
 
 # --- SDR: general settings ------------------------------------------
 
@@ -464,8 +469,10 @@ def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
     
     phase = 0
     it = 0
-    while freq < MAX_FREQ and it < itSweep:
-        newData,_ = demodDoppler(data,freq,phase,N)    
+    dt = 0
+    t0 = time.perf_counter()
+    while freq < MAX_FREQ and (it < itSweep and dt < SWEEP_ALL_DT):
+        newData,_ = demodDoppler(data,freq,phase,N)
         df = 0
         for i in range(avg):
             dfm = fft(newData[i*CODE_SAMPLES:(i+1)*CODE_SAMPLES]) 
@@ -489,6 +496,7 @@ def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
             freq -= MAX_FREQ - MIN_FREQ
             
         it += 1
+        dt = (time.perf_counter() - t0)*1000      # in ms
         
     return sweepReady,freq,sorted(satFound,reverse=True)
    
@@ -507,8 +515,12 @@ def printException():
           .format(filename, lineno,line.strip(), exc_obj))
 
 
-def reportFoundSats(foundSats,noCalls,dt):
-    print(f'Found Satellites ({dt*1000:1.2f} ms in {noCalls} calls):')
+def reportFoundSats(foundSats,sweepDT):
+    sumDT = np.sum(sweepDT)*1000
+    maxDT = np.max(sweepDT)*1000
+    noCalls = len(sweepDT)
+    print(f'Found Satellites ({sumDT:1.1f} ms in {noCalls} calls, '\
+          f'max {maxDT:1.1f} ms):')
     for fs in foundSats:
         print(f'PRN {fs[1]:02d} Corr:{fs[0]:4.1f}  f={fs[2]:+7.1f}')
     print()
@@ -533,7 +545,7 @@ def runProc(inQ,outQ):
             
             satNo,freq,delay = msg[1]
             SATPROC = gpslib.SatStream(satNo,freq,delay=delay,
-                                       itSweep=IT_SWEEP,
+                                       itSweep=SWEEP_IT,
                                        corrMin=CORR_MIN,
                                        corrAvg=CORR_AVG,
                                        sweepCorrAvg=SWEEP_CORR_AVG)
@@ -683,7 +695,7 @@ async def processData():
     satLst = SAT_ALL.copy()
     foundSats = []
     msg = ''
-    sweepCalls = 0
+    sweepDT = []
 
     time.sleep(1)                         # wait for gpseval to start
     try:
@@ -702,15 +714,15 @@ async def processData():
                 
                 if sweepAllFreq:
                     t0 = time.perf_counter()
-                    sweepCalls += 1
                     sweepReady,dopplerFreq,foundSats \
                         = sweepAllSats(data,dopplerFreq,satLst,
-                                       foundSats,itSweep=IT_SWEEP_ALL)
+                                       foundSats,itSweep=SWEEP_ALL_IT)
+                    sweepDT.append(time.perf_counter() - t0)
+                    
                     if sweepReady:
-                        t1 = time.perf_counter()
                         sweepAllFreq = False
                         # sorted list of (corrMax,satNo,freq,delay)
-                        reportFoundSats(foundSats,sweepCalls,t1-t0)
+                        reportFoundSats(foundSats,sweepDT)
                         delSatSet,newSatSet \
                             = getNewSats(actSatSet,illSatSet,foundSats,cpQLst)
                         if len(delSatSet) > 0:
@@ -763,7 +775,7 @@ async def processData():
 
                 if (msg == b'SWEEP'):
                     msg = ''
-                    sweepCalls = 0
+                    sweepDT = []
                     sweepAllFreq = True
                     satLst = SAT_ALL.copy()
                     foundSats = []

@@ -8,6 +8,7 @@ from gpsglob import \
 import numpy as np
 from scipy.fft import fft, ifft
 from scipy.optimize import curve_fit
+import time
 import datetime
 import math
 from cacodes import cacodes
@@ -1058,7 +1059,7 @@ class SatStream():
     MIN_DIFF_PHASE = 2.0                         # if phase jump > minDiff, add pi
     THRES_LOCKED_PHASE = 0.1                     # threshold for locked state
 
-    def __init__(self,satNo,freq,itSweep=10,corrMin=8,\
+    def __init__(self,satNo,freq,itSweep=20,corrMin=8,\
                  corrAvg=8,sweepCorrAvg=4,delay=0):
         self.SAT_NO = satNo
         self.SEC_TIME = np.linspace(1,NGPS,NGPS,endpoint=True,\
@@ -1086,7 +1087,9 @@ class SatStream():
         self.AMPLITUDE = 0.0
         self.MAX_CORR = 0.0
         self.SWEEP = False
-        self.IT_SWEEP = itSweep
+        self.SWEEP_DT = 0.7*NCA                  # ms; limit sweep time to avoid
+                                                 # missing the next sample stream
+        self.IT_SWEEP = itSweep                  # limit max. sweep iterations
         self.PREV_STREAM_NO = 0
         self.PREV_SIGNAL = 0                     # used in decodeData
         self.DF_NO = self.NO_SEC                 # no of entries in DF
@@ -1406,12 +1409,16 @@ class SatStream():
         j = 0
         delay = -1
         coPh = -1
-        while delay < 0 and j < self.IT_SWEEP:
+        dt = 0
+        
+        t0 = time.perf_counter()
+        while delay < 0 and (j < self.IT_SWEEP and dt < self.SWEEP_DT):
             delay,maxCorr,coPh,normMaxCorr = self.getCorrMax(\
                                              data,self.SWEEP_CORR_AVG,freq)
             if delay < 0:
                 freq = freq+STEP_FREQ
             j += 1
+            dt = (time.perf_counter()-t0)*1000         # sweep time in ms
 
         if delay >= 0:
             sweepFreq = False
