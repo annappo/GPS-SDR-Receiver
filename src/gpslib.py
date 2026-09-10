@@ -21,10 +21,6 @@ ROLLOVER = 2                    # for GPS time, next rollover is on Sun,
                                 # 21.11.2038 00:00  + leapseconds for UTC
 LEAPSEC = 18                    # in s; difference of GPS and UTC time
 
-MIN_FREQ = -5000.0              # Hz; lowest doppler frequency
-MAX_FREQ = +5000.0              # Hz; highest doppler frequency
-STEP_FREQ = 200                 # Hz; step size for searching
-
 # -- Sets of quantities in subframes or from calculations -----------------
 
 # for information only, not used in code
@@ -1061,7 +1057,7 @@ class SatStream():
     MIN_DIFF_PHASE = 2.0                         # if phase jump > minDiff, add pi
     THRES_LOCKED_PHASE = 0.1                     # threshold for locked state
 
-    def __init__(self,satNo,freq,itSweep=20,corrMin=8,\
+    def __init__(self,satNo,freq=0,itSweep=20,corrMin=8,\
                  corrAvg=8,sweepCorrAvg=4,delay=0):
         self.SAT_NO = satNo
         self.SEC_TIME = np.linspace(1,NGPS,NGPS,endpoint=True,\
@@ -1069,7 +1065,10 @@ class SatStream():
         # first entry of EDGES is sign of edge, then (MS_TIME,SMP_TIME)
         self.EDGES = [0]
         self.PHASE_LOCKED = False
-        self.PHASE = 0.0
+        self.PHASE = 0.0                        # Hz; doppler frequency
+        self.MIN_FREQ = -5000.0                 # Hz; lowest doppler frequency
+        self.MAX_FREQ = +5000.0                 # Hz; highest doppler frequency
+        self.STEP_FREQ = 200                    # Hz; step size for searching
         self.FREQ = freq
         self.GPSBITS = np.array([],dtype=np.int8)     # bit array of +1 and -1
         self.GPSBITS_ST = np.array([],dtype=np.int64) # SMP_TIME of edges
@@ -1130,7 +1129,7 @@ class SatStream():
         self.setPhaseUnlocked()
         self.FREQ_SAVE = self.FREQ               # backup if sweep fails
         self.DF_SAVE = self.DF.copy()
-        self.FREQ = MIN_FREQ
+        self.FREQ = self.MIN_FREQ
         self.DF = [0]
         self.SWEEP = True
 
@@ -1418,14 +1417,14 @@ class SatStream():
             delay,maxCorr,coPh,normMaxCorr = self.getCorrMax(\
                                              data,self.SWEEP_CORR_AVG,freq)
             if delay < 0:
-                freq = freq+STEP_FREQ
+                freq = freq+self.STEP_FREQ
             j += 1
             dt = (time.perf_counter()-t0)*1000         # sweep time in ms
 
         if delay >= 0:
             sweepFreq = False
-        elif freq > MAX_FREQ:
-            freq = MIN_FREQ
+        elif freq > self.MAX_FREQ:
+            freq = self.MIN_FREQ
             sweepFreq = False
 
         return sweepFreq,freq,normMaxCorr,delay,coPh
@@ -1693,10 +1692,10 @@ class SatStream():
 
 
     def confineRange(self,freq):
-        if freq > MAX_FREQ:
-            freq = MAX_FREQ
-        elif freq < MIN_FREQ:
-            freq = MIN_FREQ
+        if freq > self.MAX_FREQ:
+            freq = self.MAX_FREQ
+        elif freq < self.MIN_FREQ:
+            freq = self.MIN_FREQ
         return freq
 
 

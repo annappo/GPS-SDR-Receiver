@@ -7,8 +7,6 @@ from os.path import dirname,abspath,join,normpath
 
 # variables are imported by
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
-#
-# Check parameters in lines 20-62 before measurement
 # ========== supported devices (see device parameters) =======================
 
 RTL_SDR    = 0              # (1) possible sample rates: 2048,2304,2400
@@ -27,6 +25,10 @@ LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 START_STREAM = 10          # (1) skip initial sample streams
 SWEEP_ALL_DT = 0           # (2) in s; period for searching new sats, 0=never
+MAX_SAT = 11               # (1) max number of satellites (less demanding)
+MIN_SAT = 3                # (2) min number of satellites for positioning;
+                           # typically 4, 3 is possible if CONF_HEIGHT=True
+EXCLUDE_SAT = ()           # (1) PRN list; exclude satellites (e.g. unhealthy)
 
 # ---- saving and loading data -----------------------------------------------
 
@@ -65,7 +67,6 @@ VGA_GAIN   = 13            # (1) default 13; general gain 0.. 15 (before ADC)
 
 POS_AVG_IN_SEC = 1         # (2) in s; time for averaging mean position;
                            # (2) 0 corresponds to continuous averaging
-EXCLUDE_SAT = ()           # (1) PRN list; exclude satellites (e.g. unhealthy)
 MIN_OUT_DIST = 500         # (2) in m;  for identifying outliers
 MAX_SPEED = 60             # (2) in m/s; 216 km/h; to determine outliers
 CONF_HEIGHT = False        # (2) if True HEIGHT is used as another boundary
@@ -76,10 +77,6 @@ HEIGHT_DEV = 5             # (2) in m; standard deviation of HEIGHT
 LSF_MAX_IT = 15            # (2) max number of iteration for LSF
 MAX_RESIDUAL = 1.0E-07     # (2) max deviation for LSF
 LSF_WEIGHT = True          # (2) use weight function in LSF
-MIN_SAT = 3                # (2) minimum number of satellites for positioning
-                           # typically 4; 3 is possible if CONF_HEIGHT is set
-                           # True in user interface (may produce large errors)
-MAX_SAT = 11               # (1) limits number of used satellites
                            
 # -------- C/A code correlation ----------------------------------------------
 
@@ -120,8 +117,6 @@ POS_SIZE = 1.0             # (2) size of marker for single position on track
 
 # ------ further system parameters  ------------------------------------------
 
-MY_FLOAT = np.float32           # (1,2,4) for arrays; faster than 64-bit
-MY_COMPLEX = np.complex64       # (1,2,4)
 SAMPLE_RATE = 1000*SMP_RATE_KHZ # (1,2,4) samples per second
 CODE_SAMPLES = SMP_RATE_KHZ     # (1,2,4) interpolated samples for C/A codes 
 NGPS = NCA*SMP_RATE_KHZ         # (1,2,4) number of samples for each reading
@@ -131,4 +126,7 @@ DLL_DIR    = r"C:\Airspy"       # (5) folder for airspy libraries on Windows
 SRC_PATH = dirname(abspath(__file__))
 DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
 SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S") # (1,2) used in data files
+
+MY_FLOAT = np.float32           # (1,2,4) for arrays; faster than 64-bit
+MY_COMPLEX = np.complex64       # (1,2,4)
 
