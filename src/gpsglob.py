@@ -15,8 +15,8 @@ AIRSPY_R2  = 1              # (1) possible sample rates: 2500,5000,10000
 
 # ---- parameters for measurement --------------------------------------------
 
-RECEIVER = RTL_SDR         # (1) used device
-SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
+RECEIVER = 1         # (1) used device
+SMP_RATE_KHZ = 2500        # (1,2,4) sample rate in kHz (see above)
 NCA = 30                   # (1,2,3,4) number of C/A codes in each reading;
                            # corresponds to length of sample stream in ms;
                            # rate of position fixings is ~1000/NCA per sec;
@@ -45,9 +45,9 @@ LOAD_EPHEM = True          # used for following measurements; valid for ~2h
 
 # ---- folder and files ------------------------------------------------------
 
-REL_PATH = '../data'       # relative path from 'src' to data folder
+REL_PATH = '../../Airspy'       # relative path from 'src' to data folder
                            # used for loading and saving data and ephemerides
-BIN_DATA = 'rtlsdr.iq8'    # (1) filename of IQ data (integer)
+BIN_DATA = 'airspy_2MS5_080826_2328.iq16' # (1) filename of IQ data (integer)
                            # RTL_SDR: 2 x 8 bit; AIRSPY: 2 x 16 bit
 PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
 

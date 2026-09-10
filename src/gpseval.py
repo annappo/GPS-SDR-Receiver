@@ -39,6 +39,7 @@ FAIL_LIST = []             # errors in fixing position;
                            # list of (tow,streamNo,cause);
                            # cause is either 'MAX_RESIDUAL' or 'EXCEPTION'
 EPHEMERIDES = {}           # orbit parameter of satellites
+SAT_ILL = set()            # set of unhealthy satellites; reported in ephemerides
 
 
 # -------- JSON Encoder for numpy ----------------------
@@ -206,10 +207,11 @@ def evalData(frameLst,cpLst,errLst,swpLst):
     for sf in frameLst:
         satNo = sf['SAT']
         satOrbit = getSatOrbit(satNo)
-        if satOrbit.data.ephemOk:
-            sf['EPH'] = 'Ok'
-        elif satOrbit.status==4:
+        if (satOrbit.status==satOrbit.healthErr) or (satNo in SAT_ILL):
             sf['EPH'] = 'ill'
+            SAT_ILL.add(satNo)
+        elif satOrbit.data.ephemOk:
+            sf['EPH'] = 'Ok'
         else:
             sf['EPH'] = ''
         if 'SWP' in sf and sf['SWP']:
