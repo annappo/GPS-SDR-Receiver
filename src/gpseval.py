@@ -18,31 +18,38 @@ import gpxpy
 import time
 
 
-# ======== global variables ========================================
+# ======== global variables ===================================================
 # Only variables in gpsglob.py are intended for customization.
 
-MEAS_RUNNING = True        # if False, all processes are stopped
+MEAS_RUNNING = True       # if False, all processes are stopped
 
-# --- global lists and dictionairies ----------
+EPHEM_FILE = 'ephem.json' # filename of saved ephemerides
 
-ORB_LIST = {}              # save instances of SatOrb()
-FRAME_LIST = []            # list of subframes
-COPH_LIST = {}             # original code phases from measurement
-SAT_LOG = {}               # log errors and applied corrections
-SAT_RES = {}               # range estimates for satellites;
-                           # list of (tow,streamNo,rangeEst,measDelay)
-SATRES_LIST = []           # list of positions from satellites; tuples contain
-                           # (sat_No,tow,x,y,z,st+d_st,weekNum,cycNo,cophStd)
-POS_LIST = []              # list of calculated ECEF positions (with outliers)
-OUTLIER_LIST = []          # list of outliers not used for positioning
-FAIL_LIST = []             # errors in fixing position;
-                           # list of (tow,streamNo,cause);
-                           # cause is either 'MAX_RESIDUAL' or 'EXCEPTION'
-EPHEMERIDES = {}           # orbit parameter of satellites
-SAT_ILL = set()            # set of unhealthy satellites; reported in ephemerides
+# --- global lists and dictionairies ------------------------------------------
 
+ORB_LIST = {}            # save instances of SatOrb()
+FRAME_LIST = []          # list of subframes
+COPH_LIST = {}           # original code phases from measurement
+SAT_LOG = {}             # log errors and applied corrections
+SAT_RES = {}             # range estimates for satellites;
+                         # list of (tow,streamNo,rangeEst,measDelay)
+SATRES_LIST = []         # list of positions from satellites; tuples contain
+                         # (sat_No,tow,x,y,z,st+d_st,weekNum,cycNo,cophStd)
+POS_LIST = []            # list of calculated ECEF positions (with outliers)
+OUTLIER_LIST = []        # list of outliers not used for positioning
+FAIL_LIST = []           # errors in fixing position;
+                         # list of (tow,streamNo,cause);
+                         # cause is either 'MAX_RESIDUAL' or 'EXCEPTION'
+EPHEMERIDES = {}         # orbit parameter of satellites
+SAT_ILL = set()          # set of unhealthy satellites; reported in ephemerides
 
-# -------- JSON Encoder for numpy ----------------------
+# --- least-squares-fit -------------------------------------------------------
+
+LSF_MAX_IT = 15          # max number of iteration for LSF
+MAX_RESIDUAL = 1.0E-07   # max deviation for LSF
+LSF_WEIGHT = True        # use weight function in LSF
+
+# -------- JSON Encoder for numpy ---------------------------------------------
 
 class MyEncoder(json.JSONEncoder):
     def default(self, obj):
@@ -56,7 +63,7 @@ class MyEncoder(json.JSONEncoder):
             return super(MyEncoder, self).default(obj)
 
 
-# ------ Save and load ephemerides of satellites -------
+# ------ Save and load ephemerides of satellites ------------------------------
 
 def saveEphemerides(path,ephemfile):
     global ORB_LIST
@@ -160,7 +167,7 @@ def saveGeoTrack(geoTrack,path,saveDate):
         printException() 
 
 
-# ------- Exception handling  -------------------
+# ------- Exception handling  -------------------------------------------------
 
 import linecache
 import sys
@@ -180,7 +187,7 @@ def printException():
     print(EXC)
     
         
-# ------- evaluate ---------------------------------
+# ------- evaluate ------------------------------------------------------------
 
 def getSatOrbit(satNo):
     global ORB_LIST
@@ -327,7 +334,7 @@ def ecefPositions(satResLst,ecefPosStat):
     return satPosLst,recPosLst,lsfFailLst
     
 
-# ------- calc mean position with 1s period ------------
+# ------- calc mean position with 1s period -----------------------------------
        
 def meanSecPosition(recPosLst):
     r = np.asarray([item[1:] for item in recPosLst])
@@ -336,7 +343,7 @@ def meanSecPosition(recPosLst):
     return meanSecPos
 
     
-# ------- statistics of positions (ECEF coordinates) ------
+# ------- statistics of positions (ECEF coordinates) --------------------------
 
 
 def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
@@ -379,7 +386,7 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     return allStat,allPosLst,recPosLst,lastPosTime
 
 
-# ------- evaluate code phase ----------------------------
+# ------- evaluate code phase -------------------------------------------------
 
 # Overflow and phase error detection of code phases
 # max code phase drift is 6.6/sec for CODE_SAMPLES = 2048; 
@@ -475,7 +482,7 @@ def prepCodePhase(coPhLst,noPhaseErr):
     return cpl,noPhaseErr
         
     
-# ------- main - process data  ----------------------------
+# ------- main - process data  ------------------------------------------------
 
 def processData():
     global MEAS_RUNNING
@@ -644,7 +651,7 @@ def processData():
         printException()
     
 
-# ------- main -------------------
+# ------- main ----------------------------------------------------------------
 
 if __name__=='__main__':
     if LOAD_PICKLE:

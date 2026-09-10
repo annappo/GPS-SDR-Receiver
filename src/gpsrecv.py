@@ -57,7 +57,6 @@ MIN_FREQ = -5000.0          # Hz; lowest doppler frequency
 MAX_FREQ = +5000.0          # Hz; highest doppler frequency
 STEP_FREQ = 200             # Hz; step size for searching
 
-
 # --- SDR: general settings ------------------------------------------
 
 SDR_CENTERFREQ = 1575.42e6  # in Hz, L1 band of GPS
@@ -72,6 +71,9 @@ SDR_BANDWIDTH = 0           # tuner bandwidth
 # further parameter in gpsglob.py
 
 RF_BIAS     = 1            # bias-tee, 0 .. 1
+LNA_GAIN   = 14            # default 14;  tuner gain, 0 .. 15 (1. stage)
+MIXER_GAIN = 12            # default 12; mixer gain, 0 .. 15 (2. stage)
+VGA_GAIN   = 13            # default 13; general gain 0.. 15 (before ADC)
 
 # --- variables for data buffer -------------------------------------
 
@@ -81,7 +83,6 @@ BUFFER = deque([], maxlen=MAXBUFSIZE)
 NBUF = 0                    # currently used buffer slots
 BUFSKIP = 0                 # counts number of skipped data streams
                             # due to buffer overflows 
-
 
 # -------- use of Ctrl-C & Ctrl-Break ------------------------------
 

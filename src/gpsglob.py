@@ -15,13 +15,13 @@ AIRSPY_R2  = 1              # (1) possible sample rates: 2500,5000,10000
 
 # ---- parameters for measurement --------------------------------------------
 
-RECEIVER = 1         # (1) used device
-SMP_RATE_KHZ = 2500        # (1,2,4) sample rate in kHz (see above)
+RECEIVER = RTL_SDR         # (1) used device
+SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
 NCA = 30                   # (1,2,3,4) number of C/A codes in each reading;
                            # corresponds to length of sample stream in ms;
                            # rate of position fixings is ~1000/NCA per sec;
                            # available are (8,10,12,16,20,24,30,40,50)
-LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
+LIVE_MEAS = False          # (1) True: real-time positioning, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 START_STREAM = 10          # (1) skip initial sample streams
 SWEEP_ALL_DT = 0           # (2) in s; period for searching new sats, 0=never
@@ -45,9 +45,9 @@ LOAD_EPHEM = True          # used for following measurements; valid for ~2h
 
 # ---- folder and files ------------------------------------------------------
 
-REL_PATH = '../../Airspy'       # relative path from 'src' to data folder
+REL_PATH = '../data'       # relative path from 'src' to data folder
                            # used for loading and saving data and ephemerides
-BIN_DATA = 'airspy_2MS5_080826_2328.iq16' # (1) filename of IQ data (integer)
+BIN_DATA = 'rtlsdr.iq8'    # (1) filename of IQ data (integer)
                            # RTL_SDR: 2 x 8 bit; AIRSPY: 2 x 16 bit
 PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
 
@@ -58,10 +58,8 @@ SDR_FREQCORR = 0           # (1) in ppm; frequency correction of rtl-sdr stick
 
 # ---- Airspy R2 -------------------------------------------------------------
 
-FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz)
-LNA_GAIN   = 14            # (1) default 14;  tuner gain, 0 .. 15 (1. stage)
-MIXER_GAIN = 12            # (1) default 12; mixer gain, 0 .. 15 (2. stage)
-VGA_GAIN   = 13            # (1) default 13; general gain 0.. 15 (before ADC)
+FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz);
+                           # filter reduces noise but needs processing power
                                            
 # ------- positioning --------------------------------------------------------
 
@@ -74,9 +72,6 @@ CONF_HEIGHT = False        # (2) if True HEIGHT is used as another boundary
 HEIGHT = 0                 # (2) in m; GPS height (not mean sea level);
                            # (2) both values can be set also in UI
 HEIGHT_DEV = 5             # (2) in m; standard deviation of HEIGHT
-LSF_MAX_IT = 15            # (2) max number of iteration for LSF
-MAX_RESIDUAL = 1.0E-07     # (2) max deviation for LSF
-LSF_WEIGHT = True          # (2) use weight function in LSF
                            
 # -------- C/A code correlation ----------------------------------------------
 
@@ -121,7 +116,6 @@ SAMPLE_RATE = 1000*SMP_RATE_KHZ # (1,2,4) samples per second
 CODE_SAMPLES = SMP_RATE_KHZ     # (1,2,4) interpolated samples for C/A codes 
 NGPS = NCA*SMP_RATE_KHZ         # (1,2,4) number of samples for each reading
 
-EPHEM_FILE = 'ephem.json'       # (2) filename of saved ephemerides
 DLL_DIR    = r"C:\Airspy"       # (5) folder for airspy libraries on Windows
 SRC_PATH = dirname(abspath(__file__))
 DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
@@ -129,4 +123,3 @@ SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S") # (1,2) used in data files
 
 MY_FLOAT = np.float32           # (1,2,4) for arrays; faster than 64-bit
 MY_COMPLEX = np.complex64       # (1,2,4)
-
