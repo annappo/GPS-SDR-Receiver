@@ -1084,9 +1084,12 @@ class SatStream():
         self.CORR_AVG = min(corrAvg,NCA)
         self.SWEEP_CORR_AVG = sweepCorrAvg
         self.CACODE_REP = GPSCacodeRep(satNo,NCA,0)
-        self.STD_DEV = 0.005                     # overwritten by 1st stream
-        self.AMPLITUDE = 0.0
-        self.MAX_CORR = 0.0
+        self.STD_DEV = 0.005                     # mean value over 1 sec 
+        self.AMPLITUDE = 0.0                     # ditto
+        self.MAX_CORR = 0.0                      # ditto
+        self.AMP_LST = []                        # for calculation of mean value 
+        self.STD_LST = []                        # ditto
+        self.MAX_CORR_LST = []                   # ditto
         self.SWEEP = False
         self.SWEEP_DT = 0.7*NCA                  # ms; limit sweep time to avoid
                                                  # missing the next sample stream
@@ -1095,7 +1098,7 @@ class SatStream():
         self.PREV_SIGNAL = 0                     # used in decodeData
         self.DF_NO = self.NO_SEC                 # no of entries in DF
         self.DF = [0]                            # drift of doppler frequeny
-        self.MAX_DF_DRIFT = 20/self.NO_SEC       # =20Hz/s; limit for frequency change
+        self.MAX_DF_DRIFT = 20/self.NO_SEC       # 20Hz/s; limit for freq change
         self.CORR_Q = 0                          # -1..+1; mean of corr results
                                                  # of last 60 sec (CORRLST_NO)
         self.CORR_L = 0                          # ditto, but only last second
@@ -1156,6 +1159,27 @@ class SatStream():
         return sweep
 
 
+    def meanMaxCorr(self,maxCorr):
+        self.MAX_CORR_LST.append(maxCorr)
+        if len(self.MAX_CORR_LST)>self.NO_SEC:
+            del self.MAX_CORR_LST[0]
+        
+        return np.mean(self.MAX_CORR_LST)
+
+
+    def meanAmplitude(self,data):
+        absData = np.abs(data)
+        self.AMP_LST.append(np.mean(absData))
+        self.STD_LST.append(np.std(absData))
+        if len(self.AMP_LST)>self.NO_SEC:
+            del self.AMP_LST[0]
+            del self.STD_LST[0]            
+        meanStdDev = np.mean(self.STD_LST)
+        meanAmp = np.mean(self.AMP_LST)/meanStdDev
+        
+        return meanAmp,meanStdDev
+
+
     def process(self,data,smpTime,sweep=False):
         self.SMP_TIME = smpTime
         streamNo = smpTime // NGPS
@@ -1200,10 +1224,9 @@ class SatStream():
                 self.DELAY = delay
 
             # gpsData (amplitude) has NCA complex data points (1 per ms)
-            gpsData = self.decodeData(data,self.DELAY)
-            self.STD_DEV = np.std(np.abs(gpsData))
-            self.AMPLITUDE = np.mean(np.abs(gpsData))/self.STD_DEV
-            self.MAX_CORR = normMaxCorr
+            gpsData = self.decodeData(data,self.DELAY)            
+            self.AMPLITUDE,self.STD_DEV = self.meanAmplitude(gpsData)            
+            self.MAX_CORR = self.meanMaxCorr(normMaxCorr)
 
             # Process and send data once in a second
             frameLst = []
