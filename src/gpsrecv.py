@@ -32,8 +32,10 @@ if MEAS_TIME == 0:
     MEAS_TIME = 1E6         # in sec
     
 NCA_LIST = (8,10,12,16,20,24,30,40,48,50) # list of available NCA
-SR_RTL   = (2048,2304,2400)  # kHz; sample rates of RTL-SDR
-SR_AS_R2 = (2500,5000,10000) # kHz; sample rates of Airspy R2
+RTL_SR   = (2048,2304,2400)  # kHz; sample rates of RTL-SDR
+ASR2_SR = (2500,5000,10000) # kHz; sample rates of Airspy R2
+
+ABR_RCV = {RTL_SDR:'RTL',AIRSPY_R2:'ASR2'} # abbreviations                             
                             
 ASYNCIO_SLEEP_TIME = 1.e-4  # value must be > 0 in POSIX
 SMP_TIME = np.int64(0)      # in units of 1/SAMPLE_RATE, ~0.5us; increased by
@@ -431,9 +433,9 @@ class MyEncoder(json.JSONEncoder):
 # ----------- Save Results --------------------------------           
             
 def saveResults(path,saveDate):
-    
     try:
-        with open(f'{path}{saveDate}_gpsResult.pickle','wb') as file:
+        with open(f'{path}{ABR_RCV[RECEIVER]}_{CODE_SAMPLES}_{NCA}_S{MAX_SAT}_'\
+                  f'{saveDate}.pickle','wb') as file:
             pickle.dump(RESULT_LIST,file)
             
     except BaseException as err:

@@ -25,9 +25,9 @@ LIVE_MEAS = False          # (1) True: real-time navigation, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 START_STREAM = 10          # (1) skip initial sample streams
 SWEEP_ALL_DT = 0           # (2) in s; period for searching new sats, 0=never
-MAX_SAT = 11               # (1) max number of satellites (less demanding)
 MIN_SAT = 3                # (2) min number of satellites for positioning;
                            # typically 4, 3 is possible if CONF_HEIGHT=True
+MAX_SAT = 11               # (1) max number of satellites (less demanding)
 EXCLUDE_SAT = ()           # (1) PRN list; exclude satellites (e.g. unhealthy)
 
 # ---- saving and loading data -----------------------------------------------
@@ -36,8 +36,8 @@ SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
 SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
                            # code phases, subframes, satellite infos, fixes
                            # filenames are f'{SAVE_DATE}_(data type).json)'
-SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file;
-                           # filename is f'{SAVE_DATE}_gpsResult.pickle)'
+SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file
+                           # filename is f'..._{SAVE_DATE}.pickle'
 LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
 SEND_OVER_UDP = True       # (1) can be set False if SAVE_PICKLE = True
 SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be
