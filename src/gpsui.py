@@ -59,13 +59,15 @@ class GpsUI():
     satCol = SAT_COL_LST
     minSatNo = MIN_SAT_NO
     maxSatNo = MAX_SAT_NO
-    satPosUpdate = 50          # units of 6s, max change in rad ~0.05
+    satPosUpdate = 50          # in units of 6s, max change ~0.05 rad
     
     def __init__(self,figSize,outDist,plotScale=200,autoScale=True,
                  posSize=3,height=0,confHeight=False):
         # variables for callback functions
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
+        self.satViewPos = [0.0,0.0,0.0]
+        self.MaxPosDiff = 100_000               # in m; for updating satViewPos
         self.plotCenter = None
         self.trackEvent = None
         self.trigStop = False
@@ -77,9 +79,7 @@ class GpsUI():
         self.txtHeight = str(height)
         self.confHeight = confHeight
 
-        self.satList = []                       # satellite list in polar plot
         self.legHnd = []                        # legend handle for polar plot
-        self.satTracks = {}                     # tracks in local coordinates
         self.satPosLst = {}                     # positions in ecef coordinates
         self.startTime = 0                      # time of first position fix
         self.mask = {}                          # saves refs of plot and events
@@ -333,33 +333,34 @@ class GpsUI():
 
     # satInfo is list of tuples (tow,satNo,(x,y,z))
     def printSatPos(self,satInfo,recPos):
-        css4 = mcolors.CSS4_COLORS
-        legChanged = False
-        plotChanged = False
+        posDiff = np.linalg.norm(np.array(recPos)-np.array(self.satViewPos)) 
+        newPlot = (posDiff > self.MaxPosDiff)
         for tow,satNo,satPos in satInfo:
-            if satNo in self.satList:
+            if satNo in self.satPosLst:
                 ptow = self.satPosLst[satNo][-1][0]
-                if tow-ptow > self.satPosUpdate:
-                    plotChanged = True
+                if abs(tow-ptow) > self.satPosUpdate:
+                    newPlot = True
                     self.satPosLst[satNo].append((tow,satPos))
-            elif len(self.satList) < self.vdMaxSat:
-                plotChanged = True
-                legChanged = True
-                self.satList.append(satNo)
+            elif len(self.satPosLst) < self.vdMaxSat:
+                newPlot = True
                 self.satPosLst[satNo] = [(tow,satPos)]
-                col = css4[self.satCol[satNo]]
-                line = mlines.Line2D([], [], color=col, lw=3,
-                                     label='PRN %02d' % (satNo))
-                self.legHnd.append(line)
-        
-        if plotChanged:
+                self.legendPlot(satNo)
+                
+        if newPlot:
+            self.satViewPos = recPos
             self.polarPlot(recPos)
-        if legChanged:
-            leg = self.axSat.get_legend()
-            if leg is not None:
-                leg.remove()
-            self.axSat.legend(handles=self.legHnd,loc=(1.15,-0.1),
-                              fontsize='small')
+            
+            
+    def legendPlot(self,satNo):
+        col = mcolors.CSS4_COLORS[self.satCol[satNo]]
+        line = mlines.Line2D([], [], color=col, lw=3,
+                             label='PRN %02d' % (satNo))
+        self.legHnd.append(line)
+        leg = self.axSat.get_legend()
+        if leg is not None:
+            leg.remove()
+        self.axSat.legend(handles=self.legHnd,loc=(1.15,-0.1),
+                          fontsize='small')        
                    
                    
     def polarPlot(self,recPos):
