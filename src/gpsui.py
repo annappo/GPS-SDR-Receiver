@@ -59,6 +59,7 @@ class GpsUI():
     satCol = SAT_COL_LST
     minSatNo = MIN_SAT_NO
     maxSatNo = MAX_SAT_NO
+    satPosUpdate = 50          # units of 6s, max change in rad ~0.05
     
     def __init__(self,figSize,outDist,plotScale=200,autoScale=True,
                  posSize=3,height=0,confHeight=False):
@@ -79,6 +80,7 @@ class GpsUI():
         self.satList = []                       # satellite list in polar plot
         self.legHnd = []                        # legend handle for polar plot
         self.satTracks = {}                     # tracks in local coordinates
+        self.satPosLst = {}                     # positions in ecef coordinates
         self.startTime = 0                      # time of first position fix
         self.mask = {}                          # saves refs of plot and events
         self.vdW,self.vdH = 750,150             # virtual text display W x H
@@ -329,42 +331,49 @@ class GpsUI():
             self.plotCenter = (self.geoMeanPosLat,self.geoMeanPosLon)                        
 
 
-    # satInfo is list of tuples (satNo,(x,y,z)) for a given tow
+    # satInfo is list of tuples (tow,satNo,(x,y,z))
     def printSatPos(self,satInfo,recPos):
         css4 = mcolors.CSS4_COLORS
         legChanged = False
-        for satNo,satPos in satInfo:
-            theta,phi = gpslib.ecefToAzimElev(recPos,satPos)
+        plotChanged = False
+        for tow,satNo,satPos in satInfo:
             if satNo in self.satList:
-                prevPhi,prevTheta = self.satTracks[satNo][-1]
-                if abs(prevPhi-phi)>0.4 or abs(prevTheta-theta)>0.1:
-                    # ~900 pts for full scale 360° or 90°
-                    self.satTracks[satNo].append((phi,theta))
-                    phiLst,thetaLst = zip(*self.satTracks[satNo])
-                    phiLst = np.asarray(phiLst)
-                    thetaLst = np.asarray(thetaLst)
-                    sat1L,sat2L = self.mask['sat'][satNo]
-                    sat1L.set_xdata(phiLst/180*np.pi)
-                    sat1L.set_ydata(90-thetaLst)
+                ptow = self.satPosLst[satNo][-1][0]
+                if tow-ptow > self.satPosUpdate:
+                    plotChanged = True
+                    self.satPosLst[satNo].append((tow,satPos))
             elif len(self.satList) < self.vdMaxSat:
+                plotChanged = True
                 legChanged = True
                 self.satList.append(satNo)
-                sat1L,sat2L = self.mask['sat'][satNo]
-                sat2L.set_xdata([phi/180*np.pi])
-                sat2L.set_ydata([90-theta])
-                self.satTracks[satNo] = [(phi,theta)]
+                self.satPosLst[satNo] = [(tow,satPos)]
                 col = css4[self.satCol[satNo]]
                 line = mlines.Line2D([], [], color=col, lw=3,
                                      label='PRN %02d' % (satNo))
                 self.legHnd.append(line)
         
+        if plotChanged:
+            self.polarPlot(recPos)
         if legChanged:
             leg = self.axSat.get_legend()
             if leg is not None:
                 leg.remove()
             self.axSat.legend(handles=self.legHnd,loc=(1.15,-0.1),
                               fontsize='small')
-                    
+                   
+                   
+    def polarPlot(self,recPos):
+        for satNo in self.satPosLst:
+            phiLst,thetaLst = [],[]
+            for _,satPos in self.satPosLst[satNo]:
+                theta,phi = gpslib.ecefToAzimElev(recPos,satPos)
+                phiLst.append(phi/180*np.pi)
+                thetaLst.append(90-theta)
+            sat1L,sat2L = self.mask['sat'][satNo]
+            sat1L.set_xdata(phiLst)
+            sat1L.set_ydata(thetaLst)
+            sat2L.set_xdata(phiLst[0:1])
+            sat2L.set_ydata(thetaLst[0:1])
 
 
     def printStat(self,ecefPosStat,geoMeanPos):

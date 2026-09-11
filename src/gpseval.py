@@ -301,7 +301,7 @@ def ecefPositions(satResLst,ecefPosStat):
                 timeStd[i] = bLst[i][8]        # cophStd
                 if tow != ptow:
                     # for sat position in plot; one entry per subframe
-                    satPosLst.append((bLst[i][0],bLst[i][2:5]))
+                    satPosLst.append((tow,bLst[i][0],bLst[i][2:5]))
             ptow = tow
             stdDev = timeStd if LSF_WEIGHT else None
             try:
