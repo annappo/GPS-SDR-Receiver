@@ -34,7 +34,7 @@ SAT_LOG = {}             # log errors and applied corrections
 SAT_RES = {}             # range estimates for satellites;
                          # list of (tow,streamNo,rangeEst,measDelay)
 SATRES_LIST = []         # list of positions from satellites; tuples contain
-                         # (sat_No,tow,x,y,z,st+d_st,weekNum,cycNo,cophStd)
+                         # (sat_No,tow,x,y,z,st+d_st,weekNum,dtms,cophStd)
 POS_LIST = []            # list of calculated ECEF positions (with outliers)
 OUTLIER_LIST = []        # list of outliers not used for positioning
 FAIL_LIST = []           # errors in fixing position;
@@ -237,14 +237,14 @@ def evalData(frameLst,cpLst,errLst,swpLst):
             errLst[satNo] = satOrbit.errmsg
 
         result = satOrbit.evalCodePhase(cpLst[satNo],relCorr=True) 
-        # list of tuples (sat_No,tow,x,y,z,st+d_st,weekNum,cycNo,cophStd)
+        # list of tuples (sat_No,tow,x,y,z,st+d_st,weekNum,dtms,cophStd)
         if len(result) > 0:
             satResLst += result
             actSats.add(satNo)
             if gpsTime == 0:
-                tow,weeknum,cycNo = result[0][1],result[0][6],result[0][7]
+                tow,weeknum,dtms = result[0][1],result[0][6],result[0][7]
                 gpsTime = gpslib.gpsTime(tow,weeknum) \
-                          + datetime.timedelta(seconds=cycNo*NCA/1000)
+                          + datetime.timedelta(seconds=dtms/1000)
                                     
     return satResLst,errLst,swpLst,actSats,gpsTime
   
@@ -257,12 +257,12 @@ def ecefPositions(satResLst,ecefPosStat):
 #   x,y,z  : satellite position (ECEF)
 #   st+d_st: corrected sample time (local time)
 #   weekNum: week number
-#   cycNo  : time lag to tow; cycNo*NCA in ms (+offset)
+#   dtms  : time lag to tow is n*NCA in ms
 #   cophStd: standard deviation of code phase
 # ----- Output ----------------------------------------
 # SAT_RES[satNo] is list of
 #   tow    : time of week
-#   cycNo  : time lag to tow
+#   dtms   : time lag to tow in ms
 #   range  : distance satellite to receiver
 #   delay  : measured propagation time of signal (in m)
 # recPosList is list of
@@ -277,15 +277,15 @@ def ecefPositions(satResLst,ecefPosStat):
     if ecefPosStat is not None:
         locStart[1:] = ecefPosStat[0]         # previous fix
     
-    # sort result list in order tow, cycNo, satNo
+    # sort result list in order tow, dtms, satNo
     satResLst.sort(key = lambda e: (e[1],e[7],e[0]))
     while r < len(satResLst):
-        # filter entries with equal (tow,cycNo)
+        # filter entries with equal (tow,dtms)
         bLst=[satResLst[r]]
-        tow,cycNo = satResLst[r][1],satResLst[r][7]
+        tow,dtms = satResLst[r][1],satResLst[r][7]
         r += 1
         while r < len(satResLst) and \
-        (satResLst[r][1],satResLst[r][7]) == (tow,cycNo):
+        (satResLst[r][1],satResLst[r][7]) == (tow,dtms):
             bLst.append(satResLst[r])
             r += 1
         nSat = len(bLst)
@@ -313,23 +313,23 @@ def ecefPositions(satResLst,ecefPosStat):
                                              height=HEIGHT,hDev=HEIGHT_DEV,
                                              stdDev=stdDev)
             except:
-                lsfFailLst.append((tow,cycNo,'EXCEPTION'))
+                lsfFailLst.append((tow,dtms,'EXCEPTION'))
             else:
                 if residuals[-1] <= MAX_RESIDUAL:
                    # fit was succesful; save in list SAT_RES
                     gpsTime = gpslib.gpsTime(tow,weeknum) \
-                              + datetime.timedelta(seconds=cycNo*NCA/1000)
+                              + datetime.timedelta(seconds=dtms/1000)
                     recPosition[0] = gpsTime.timestamp()  # POSIX-Time in sec
                     recPosLst.append(recPosition)
                     for i in range(nSat):
                         satNo = bLst[i][0]
                         if satNo not in SAT_RES:
                             SAT_RES[satNo] = []
-                        SAT_RES[satNo].append((tow,cycNo,rangeEst[i],
+                        SAT_RES[satNo].append((tow,dtms,rangeEst[i],
                                                measDelay[i]))
                 else:
                     # accuracy of fit not sufficient; save in fail list
-                    lsfFailLst.append((tow,cycNo,'MAX_RESIDUAL'))
+                    lsfFailLst.append((tow,dtms,'MAX_RESIDUAL'))
                                             
     return satPosLst,recPosLst,lsfFailLst
     

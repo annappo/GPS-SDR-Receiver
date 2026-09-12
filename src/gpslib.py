@@ -884,80 +884,24 @@ class SatOrbit():
         return cophStd,meanSlope
 
 
-    def clearCodePhaseRef(self):
-        self.lastSNO = 0
-        self.cpLst = []
-        self.SCPLst = []
-        self.REF_TIME = None
-        self.REF_EPHEM = None
-
-
-    # code phase list was already checked regarding phase errors and overflow;
-    # see cpOflCorrection in gpseval.py
-    # cpl is list of tuples (streamNo, codePhase)
-    def evalCodePhase(self,cpl,relCorr=True):
-        minGap = 1000/2048*CODE_SAMPLES          # in units of NCA*1ms
-        maxGap = 10000/2048*CODE_SAMPLES         # arbitrary; might be extended
-                                                 # max cp drift is 6.6/s 
+    def corrCPOfl(self,cpl_SNO,cpl_CP):
+        minGap = 0.5*CODE_SAMPLES
+        maxGap = 5.0*CODE_SAMPLES                # arbitrary; might be extended
+                                                 # max cp drift is 6.6/s
         minFitNo = NCA // 2                      # min no of entries for fit
         maxFitNo = 100
-        diffTol = 200/2048*CODE_SAMPLES          # tolerance; depends on maxGap
+        diffTol = 0.1*CODE_SAMPLES               # tolerance; depends on maxGap
+        
+        resetRef = True
 
-        result = []
-        if len(cpl) > 0:
-            if cpl[0][1] is None:                # phase error occured
-                self.PHASE_ERR.append(cpl[0][0]) # save error to exclude frames
-                self.data._timeData = []         # time ref invalid;
-                self.clearCodePhaseRef()         # reset (TOW,ST)
-                return result
-            cpl = list(filter(lambda item: item[0] > self.lastSNO,cpl))
-                                                 # exclude doubles
-        # replace REF_TIME by a new one
-        if self.REF_TIME is not None and self.data.ephemOk \
-        and self.data.ephemData['IODC'] != self.REF_EPHEM['IODC']:
-            self.clearCodePhaseRef()
-
-        # timeData != [] involves that data.ephemOk=True and
-        # that iodc has been checked for valid ephemeris
-        if self.REF_TIME is None and len(self.data._timeData) > 0:
-            self.REF_TIME = self.data._timeData[-1]  # (TOW,ST)
-            self.REF_EPHEM = self.data.ephemData.copy()
-
-        if len(cpl) == 0 or self.REF_TIME is None:
-            return result
-
-        weekNum = self.REF_EPHEM['weekNum']
-        TOW,ST = self.REF_TIME                   # from last valid subframe
-        ST_DEL = ST % CODE_SAMPLES               # integer next to code phase
-        ST = (ST // CODE_SAMPLES) * CODE_SAMPLES # get rid of delay to add later
-                                                 # interpolated code phase
-        ST_SNO = ST // NGPS                      # stream number
-
-        # ST contains three pieces of information: stream number sno=ST//NGPS,
-        # position within stream p=ST//CODE_SAMPLES-sno*NCA, and code phase
-        # (as integer) with delay = ST % CODE_SAMPLES. Currently code phases
-        # typically arrive < 6s before the respective ST, since the validity of
-        # a subframe can be checked only 6s after the preamble arrived.
-        # If the code phase steps over CODE_SAMPLES-1 and thus jumps to 0 (or
-        # reverse from 0 to CODE_SAMPLES-1) WITHIN a stream, this was corrected
-        # already before. If the reference ST is not changed, the subsequent lists
-        # of code phases must also be corrected regarding this overflow. This is
-        # done by comparison with the lastly gathered code phase lastCP. It is
-        # expected that differences of neighbored code phases (even with
-        # missing streams) are below diffTol.
-
-        if ST_SNO > self.lastSNO:
-            self.lastSNO = ST_SNO
-            self.lastCP = ST_DEL
-
-        cpl_SNO,cpl_CP = zip(*cpl)
-        cpl_CP = np.asarray(cpl_CP)
-
-        # check overflow by using a linear fit to previous cplst in case of a
-        # large gap of stream numbers
-        if  cpl_SNO[0]-self.lastSNO > maxGap:      # if gap too large for fit
-            self.clearCodePhaseRef()               # reset ref time
-            return result
+        # The check on code phase overflow in between streams is done by
+        # comparison with the lastly gathered code phase lastCP and by using
+        # a linear fit to previous cplst in case of a large gap of stream
+        # numbers. It is assumed that differences of neighbored code phases
+        # (even with missing streams) are below diffTol.
+        if  cpl_SNO[0]-self.lastSNO > maxGap:     # if gap too large for fit
+            return resetRef,[],[]                 # reset ref time
+            
         elif cpl_SNO[0]-self.lastSNO > minGap:
             if len(self.cpLst) >= minFitNo:
                 x,y = zip(*self.cpLst[-maxFitNo:]) # linear fit; max. curvature
@@ -965,75 +909,187 @@ class SatOrbit():
                 fit = np.poly1d(p)                 # mismatch of < diffTol
                 self.lastCP = fit(cpl_SNO[0])
             else:                                  # reset ref time if not
-                self.clearCodePhaseRef()           # enough points for fit
-                return result
+                return resetRef,[],[]              # enough points for fit
 
+        # first apply overflows of previous code phases
         lastOfl = self.lastCP // CODE_SAMPLES
         if lastOfl != 0:
             cpl_CP += lastOfl*CODE_SAMPLES
 
-        # an overflow occured if diff > diffTol, so correct it
+        # another overflow occured if diff > diffTol, so correct it
         diff = self.lastCP - cpl_CP[0]
         if np.isclose(abs(diff),CODE_SAMPLES,rtol=1E-5,atol=diffTol):
             cpl_CP += np.sign(diff)*CODE_SAMPLES
+            
+        return False,cpl_SNO,cpl_CP
 
-        # cophStd ist used as weight in least-squares fit
-        # slopeCP is used to correct CP regarding the position in stream
+
+    def clearCodePhaseRef(self):
+        self.lastSNO = 0
+        self.cpLst = []
+        self.SCPLst = []
+        self.REF_TIME = None
+        self.REF_EPHEM = None
+
+    
+    def evalCodePhase(self,cpl,relCorr=True):
+    # --- Input -----------------------------------------
+    #   cpl: list of (stream no, code phase)
+    # --- Output ----------------------------------------
+    #   List of
+    #   satNo   : satellite PRN
+    #   tow     : time of week (time at preamble n*6s)
+    #   dtms    : time lag to preamble is m*NCA in ms
+    #   (x,y,z) : ECEF coordinates of satellite
+    #   smpTime : sample time (receiver)
+    #   weekNum : week number
+    #   cophStd : code phase standard deviation
+    # ---------------------------------------------------
+    
+    # === Code Overview =================================
+    #   1) Check validity of cpl and reference time
+    #   2) read reference parameter
+    #   3) correct cpl regarding overflow
+    #   4) evaluate transmission and receiving times,
+    #      calculate satellite positions
+    # ===================================================
+
+        result = []
+
+        # --- check validity of cpl -------------------------------------------
+        
+        # reset time reference in case of phase error
+        if len(cpl) > 0:
+            if cpl[0][1] is None:                # phase error occured
+                self.PHASE_ERR.append(cpl[0][0]) # save error to exclude frames
+                self.data._timeData = []         # all time refs are invalid;
+                self.clearCodePhaseRef()         # reset (TOW,ST)
+                
+                return []
+
+        # set new REF_TIME and clear history in case of updated ephemeris
+        if self.REF_TIME is not None and self.data.ephemOk \
+        and self.data.ephemData['IODC'] != self.REF_EPHEM['IODC']:
+            self.clearCodePhaseRef()
+            
+        if self.REF_TIME is None and len(self.data._timeData) > 0:
+            self.REF_TIME = self.data._timeData[-1]  # (TOW,ST)
+            self.REF_EPHEM = self.data.ephemData.copy()
+
+        if len(cpl) == 0 or self.REF_TIME is None:
+        
+            return []
+
+
+        # --- read reference parameter ----------------------------------------
+                    
+        # REF_TIME links transmission time TOW of a subframe (preambel)
+        # to its receiving time ST.
+
+        weekNum = self.REF_EPHEM['weekNum']
+        TOW,ST = self.REF_TIME
+
+        # ST contains three pieces of information: stream number sno=ST//NGPS,
+        # position within stream p=ST//CODE_SAMPLES-sno*NCA, and code phase
+        # with delay = ST % CODE_SAMPLES.
+
+        ST_DEL = ST % CODE_SAMPLES               # integer next to code phase
+        ST = (ST // CODE_SAMPLES) * CODE_SAMPLES # get rid of delay to later
+                                                 # add interpolated code phase
+        ST_SNO = ST // NGPS                      # stream number
+
+        if ST_SNO > self.lastSNO:
+            self.lastSNO = ST_SNO                # reference should only be
+            self.lastCP = ST_DEL                 # applied to subsequent streams
+            
+        cpl = list(filter(lambda item: item[0] > self.lastSNO,cpl))
+        
+        if len(cpl) == 0:
+            return []
+
+
+        # --- correct code phases regarding overflow --------------------------
+        
+        cpl_SNO,cpl_CP = zip(*cpl)
+        cpl_CP = np.asarray(cpl_CP)
+
+        # If the code phase steps over CODE_SAMPLES-1 and thus jumps to 0 (or
+        # reverse from 0 to CODE_SAMPLES-1) WITHIN a stream, this was corrected
+        # already before. If the reference ST is not changed, the subsequent
+        # lists of code phases must also be corrected regarding this overflow.
+
+        resetRef,cpl_SNO,cpl_CP = self.corrCPOfl(cpl_SNO,cpl_CP)
+        
+        if resetRef:                             # a new time ref is needed if
+            self.clearCodePhaseRef()             # a reliable reconstruction is
+            return []                            # not possible
+            
+        # A fit to the code phase curve provides two pieces of information;
+        # slope: used below to correct phase regarding its position in stream
+        # standard deviation: used later as weight in LSF for position fixing
+        
         cophStd,slopeCP = self.getStdDev(cpl_SNO,cpl_CP)
 
+        # append corrected code phase list to previous results
+        
         cpl = list(zip(cpl_SNO,cpl_CP))
         self.cpLst += cpl
         self.lastSNO,self.lastCP = cpl[-1]
 
-        # increase TOW (time) up to first stream given in list
+
+        # --- evaluation ------------------------------------------------------
+
+        # increase TOW up to first stream given in list
         while (ST + 6*SAMPLE_RATE)//NGPS < cpl_SNO[0]:
             ST += 6*SAMPLE_RATE
             TOW += 1
 
         # initialize variables for the following while-loop
         CP = cpl_CP[0]
-        cycNo = 0
-        deltaST = 0
-        streamNo = (ST + deltaST) // NGPS
+        dtms = 0
+        streamNo = ST // NGPS
+        
         # codeNo is position of code within stream 0 .. NCA-1
         codeNo = ST // CODE_SAMPLES - streamNo * NCA
 
         # The list of (streamNo,codePhase) is now evaluated:
-        # the satellite positions are calculated at transmission
-        # times (TOW, DT=n*NCA in ms) using streamNo. The related
-        # receiving times (smpTime) are calculated from the measured
-        # codePhases and several corrections.
+        # By counting subsequent C/A codes, each with a duration of 1 ms,
+        # additional transmission times in steps of NCA ms are obtained
+        # (1 per stream). The goal is (1) to use the related code phases
+        # to precisely determine the receiving times of the C/A codes, (2)
+        # to correct them, and (3) to calculate the satellite positions for
+        # all given transmission times (TOW, DT=n*NCA in ms). The related
+        # receiving times (smpTime) are calculated from the measured code
+        # phases and several corrections.
+        
         idx = 0
         while idx < len(cpl_SNO):
             if cpl_SNO[idx] < streamNo:       # should not happen
                 idx += 1
             elif cpl_SNO[idx] > streamNo:
                 streamNo += 1
-                cycNo += 1
-                deltaST += NGPS
+                dtms += NCA
             else:
                 x,y,z,d_st = self.position.ecefCoord(
                              TOW,self.REF_EPHEM,
-                             DT=deltaST/SAMPLE_RATE,
+                             DT=dtms/1000,
                              relCorr=relCorr)
                 CP = cpl_CP[idx]
 
-                # correction due to position shift regarding
-                # CP measurement in center of stream
+                # correction of CP due to measurement in center of stream
                 corrCP = (codeNo+CP//CODE_SAMPLES-NCA//2)*slopeCP
-                smpTime = (ST+deltaST+CP+corrCP)/SAMPLE_RATE + d_st  # in s
-                result.append((self._satNo,TOW,x,y,z,
-                               smpTime,weekNum,cycNo,cophStd))
+                
+                smpTime = (ST+CP+corrCP)/SAMPLE_RATE +dtms/1000 + d_st  # in s
+                result.append((self._satNo,TOW,x,y,z,smpTime,weekNum,
+                               dtms,cophStd))
                 streamNo += 1
-                cycNo += 1
-                deltaST += NGPS
+                dtms += NCA
                 idx += 1
 
-            if deltaST >= 6*SAMPLE_RATE:
+            if dtms >= 6000:
                 TOW += 1
-                cycNo = 0
+                dtms = 0
                 ST += 6*SAMPLE_RATE
-                deltaST = 0
                 # REF_TIME is changed to avoid initial increment of ST;
                 # CP ist needed in case of errors
                 if streamNo < cpl_SNO[-1]:
