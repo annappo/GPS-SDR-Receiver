@@ -62,7 +62,7 @@ class GpsUI():
     satPosUpdate = 50          # in units of 6s, max change ~0.05 rad
     
     def __init__(self,figSize,outDist,plotScale=200,autoScale=True,
-                 posSize=3,height=0,confHeight=False):
+                 fontSize=10,posSize=3,height=0,confHeight=False):
         # variables for callback functions
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
@@ -90,6 +90,7 @@ class GpsUI():
         self.secTrack = None                    # for track in browser
 
         # figure and axes for plots
+        plt.rcParams.update({'font.size': fontSize})
         self.fig = plt.figure(figsize=figSize)
         spec = self.fig.add_gridspec(2,2)
         self.axTxt = self.fig.add_subplot(spec[0, :])

@@ -499,7 +499,8 @@ def processData():
 
     # initalize user interface
     gpsUI = gpsui.GpsUI(FIG_SIZE,MIN_OUT_DIST,plotScale=PLOT_SCALE,\
-                        posSize=POS_SIZE,height=HEIGHT,confHeight=CONF_HEIGHT)
+                        fontSize=FONT_SIZE,posSize=POS_SIZE,height=HEIGHT,\
+                        confHeight=CONF_HEIGHT)
 
     resetStats = True
     dataIdx = 0

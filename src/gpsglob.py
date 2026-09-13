@@ -103,8 +103,8 @@ MARKER_COL = 'blue'        # (3) color of marker on map
 TRACK2_COL = 'blue'        # (3) color of track 2 on map
 TRACK2_WEIGHT = 1          # (3) line 2 thickness on map
 SCALE_THRES = 1500         # (3) in m; threshold for scaling of graph in km
-
 FIG_SIZE = (9,7)           # (2) in inch; initial size of canvas
+FONT_SIZE = 10             # (2) size of font
 PLOT_SCALE = 500           # (2) in m; scale of graph for track;
                            # (2) plot set to -PLOT_SCALE..+PLOT_SCALE
 POS_SIZE = 1.0             # (2) size of marker for single position on track
