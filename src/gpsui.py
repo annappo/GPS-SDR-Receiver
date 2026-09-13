@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import \
-    NCA,DATA_PATH,MARKER_SIZE,MARKER_COL,TRACK_COL,\
+    NO_CODES,DATA_PATH,MARKER_SIZE,MARKER_COL,TRACK_COL,\
     UDP_PORT,UDP_PORT_2,TRACK_WEIGHT,TRACK2_COL,TRACK2_WEIGHT,SCALE_THRES
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -185,7 +185,8 @@ class GpsUI():
         meanPosLL = self.axTxt.text(xmp[1],self.vdL[8],'')
         self.mask['meanPos'] = (meanPosHL,meanPosLL)
         
-        self.axTxt.text(xmp[0],self.vdL[10],'Skipped data blocks (%dms)'%(NCA))
+        self.axTxt.text(xmp[0],self.vdL[10],
+                        'Skipped data blocks (%dms)'%(NO_CODES))
         self.axTxt.text(xmp[0],self.vdL[11],'Outliers (dr>%1.0f m)'%(outDist))
         self.axTxt.text(xmp[0],self.vdL[12],'LSF failures')
         self.axTxt.text(xmp[0],self.vdL[13],'Phase errors')

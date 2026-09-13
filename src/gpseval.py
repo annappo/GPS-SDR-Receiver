@@ -209,7 +209,7 @@ def evalData(frameLst,cpLst,errLst,swpLst):
     satResLst = []
     gpsTime = 0
     # A frame list is generated once per second and then contains a subframe
-    # for each sat. For sweeps frameLst is generated every NCA millisec 
+    # for each sat. For sweeps frameLst is generated every NO_CODES millisec 
     # and does NOT contain all sats.
     for sf in frameLst:
         satNo = sf['SAT']
@@ -257,7 +257,7 @@ def ecefPositions(satResLst,ecefPosStat):
 #   x,y,z  : satellite position (ECEF)
 #   st+d_st: corrected sample time (local time)
 #   weekNum: week number
-#   dtms  : time lag to tow is n*NCA in ms
+#   dtms  : time lag to tow is n*NO_CODES in ms
 #   cophStd: standard deviation of code phase
 # ----- Output ----------------------------------------
 # SAT_RES[satNo] is list of
@@ -349,7 +349,7 @@ def meanSecPosition(recPosLst):
 def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     global OUTLIER_LIST
     
-    r = [item[1:] for item in recPosLst]        # max number is 1008/NCA
+    r = [item[1:] for item in recPosLst]        # max number is 1008/NO_CODES
     newPosTime = recPosLst[0][0]                # POSIX time in sec
     if lastPosTime is None:
         lastPosTime = newPosTime
@@ -375,7 +375,7 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     if r != []:
         allPosLst += r
         lastPosTime = recPosLst[-1][0]
-        noPosAvg = POS_AVG_IN_SEC * (1008 // NCA)
+        noPosAvg = POS_AVG_IN_SEC * (1008 // NO_CODES)
         avgPos = allPosLst[-noPosAvg:] if noPosAvg > 0 else allPosLst
         allMean = np.mean(avgPos,axis=0)
         allDev = np.std(avgPos,axis=0)
@@ -389,18 +389,19 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
 # ------- evaluate code phase -------------------------------------------------
 
 # Overflow and phase error detection of code phases
-# max code phase drift is 6.6/sec for CODE_SAMPLES = 2048; 
+# max code phase drift is 6.6/sec for SMP_CODE = 2048; 
 # typ. sd is 0.05-0.10 (RTL-SDR); drift over 32 ms < 6.6*32ms/1s = 0.206;
 # 
 def cpOflCorrection(satNo,cplst,errStream):
     global SAT_LOG
 
-    diffTol = CODE_SAMPLES // 10 # tolerance for neighboured code phase values 
+    diffTol = SMP_CODE // 10     # tolerance for neighboured code phase values
                                  # (overflow detection)
-    maxDiffNo = NCA // 4       # allowed gap between stream numbers for code
+    maxDiffNo = NO_CODES // 4    # allowed gap between stream numbers for code
                                  # phases of succeeding lists
-    maxDrift = 6.6/2048*CODE_SAMPLES *NCA/1000 # maximum drift between streams
-    noiseOffset = 1/2048*CODE_SAMPLES       # accounts for noise contribution
+    maxDrift = 6.6/2048*SMP_CODE*NO_CODES/1000
+                                   # maximum drift between streams
+    noiseOffset = 1/2048*SMP_CODE  # accounts for noise contribution
 
     cpl = cplst.copy()
     ovfl = 0
@@ -408,10 +409,10 @@ def cpOflCorrection(satNo,cplst,errStream):
     # first, correct overflow within stream
     for i in range(1,len(cpl)):
         no,cp = cpl[i]
-        cp += ovfl*CODE_SAMPLES
+        cp += ovfl*SMP_CODE
         diff = pcp - cp
-        if np.isclose(abs(diff),CODE_SAMPLES,rtol=1E-5,atol=diffTol):
-            cp += np.sign(diff)*CODE_SAMPLES
+        if np.isclose(abs(diff),SMP_CODE,rtol=1E-5,atol=diffTol):
+            cp += np.sign(diff)*SMP_CODE
             ovfl += np.sign(diff)
         if abs(cp-pcp) > (noiseOffset+(no-pno-1)*maxDrift):
             if satNo in SAT_LOG:  # dict possibly not yet created (in getSatOrbit)
@@ -428,8 +429,8 @@ def cpOflCorrection(satNo,cplst,errStream):
         pno,pcp = COPH_LIST[satNo][-1]       # last entry of previous list
         if no - pno <= maxDiffNo:
             diff = pcp - cp
-            if np.isclose(abs(diff),CODE_SAMPLES,rtol=1E-5,atol=diffTol):
-                cp += np.sign(diff)*CODE_SAMPLES
+            if np.isclose(abs(diff),SMP_CODE,rtol=1E-5,atol=diffTol):
+                cp += np.sign(diff)*SMP_CODE
             if abs(cp-pcp) > (noiseOffset+(no-pno-1)*maxDrift):
                 if satNo in SAT_LOG:
                     SAT_LOG[satNo].append('%d [%d]: cpMaxDev(2) error:%1.2f - '\
@@ -461,7 +462,7 @@ def prepCodePhase(coPhLst,noPhaseErr):
     global SAT_LOG
 
     minSatErr = 3
-    minEntries = NCA // 4
+    minEntries = NO_CODES // 4
     cpl,errStream = {},{}
     for satNo in coPhLst:
         if len(coPhLst[satNo]) >= minEntries:
@@ -606,7 +607,7 @@ def processData():
                     meanSecTrack.append(meanSec)
                     gpsUI.printMeanSecTrack(meanSecTrack)
 
-                gpsUI.printErrors(allSkipData//NGPS,len(OUTLIER_LIST),
+                gpsUI.printErrors(allSkipData//SMP_STREAM,len(OUTLIER_LIST),
                                   len(FAIL_LIST),noPhaseErr)
 
                 for satNo in coPhLst:

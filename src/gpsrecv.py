@@ -31,18 +31,18 @@ MEAS_RUNNING = True         # all processes are stopped after setting False
 if MEAS_TIME == 0:
     MEAS_TIME = 1E6         # in sec
     
-NCA_LIST = (8,10,12,16,20,24,30,40,48,50) # list of available NCA
+NO_CODES_LST = (8,10,12,16,20,24,30,40,48,50) # list of available NO_CODES
 RTL_SR   = (2048,2304,2400)  # kHz; sample rates of RTL-SDR
 ASR2_SR = (2500,5000,10000) # kHz; sample rates of Airspy R2
 
 ABR_RCV = {RTL_SDR:'RTL',AIRSPY_R2:'ASR2'} # abbreviations                             
                             
 ASYNCIO_SLEEP_TIME = 1.e-4  # value must be > 0 in POSIX
-SMP_TIME = np.int64(0)      # in units of 1/SAMPLE_RATE, ~0.5us; increased by
-                            # number of samples NGPS with each stream; 
+SMP_TIME = np.int64(0)      # in units of 1/SMP_RATE, ~0.5us; increased by
+                            # number of samples SMP_STREAM with each stream; 
                             # timestamp for first value in data array
-SEC_TIME = np.linspace(1,NGPS,NGPS,endpoint=True,
-                       dtype=MY_FLOAT)/SAMPLE_RATE 
+SEC_TIME = np.linspace(1,SMP_STREAM,SMP_STREAM,endpoint=True,
+                       dtype=MY_FLOAT)/SMP_RATE 
                             # array of sample times in s;
                             # used in demodDoppler for frequency sweep
 SAT_ALL = list(range(1,33)) # currently active GPS satellites (PRN)
@@ -50,9 +50,9 @@ RESULT_LIST = []            # only used if SAVE_PICKLE = True
 SWEEP_IT = 40               # max. sweep iterations for search of doppler freq
                             # in single satellite in case the time limit fails
 SWEEP_ALL_IT = 20           # the same for global search of visible satellites
-SWEEP_ALL_DT = 0.7*NCA if NCA>12 else 0.5*NCA
-                            # in ms; limits time for single sweep iteration
-                            # to below time length of sample stream (NCA in ms)
+SWEEP_ALL_DT = 0.7*NO_CODES if NO_CODES>12 else 0.5*NO_CODES
+                            # in ms; limits time for single sweep iteration to
+                            # below length of sample stream (NO_CODES in ms)
 MIN_FREQ = -5000.0          # Hz; lowest doppler frequency
 MAX_FREQ = +5000.0          # Hz; highest doppler frequency
 STEP_FREQ = 200             # Hz; step size for searching
@@ -241,7 +241,7 @@ async def streamLive():
     if RECEIVER == RTL_SDR:
         sdr = RtlSdr()
         sdr.set_bias_tee(True)
-        sdr.sample_rate = SAMPLE_RATE
+        sdr.sample_rate = SMP_RATE
         if SDR_FREQCORR != 0:
             sdr.freq_correction = SDR_FREQCORR    
         sdr.center_freq = SDR_CENTERFREQ   
@@ -255,10 +255,10 @@ async def streamLive():
         end_time = start_time+MEAS_TIME
         sno = 0
         try:
-            async for samples in sdr.stream(num_samples_or_bytes=NGPS,
+            async for samples in sdr.stream(num_samples_or_bytes=SMP_STREAM,
                                             format='samples'):
                 sno += 1
-                if sno >= START_STREAM:
+                if sno > SKIP_STREAMS:
                     pushToBuffer(samples)
                 if loop.time()>end_time:                
                     MEAS_RUNNING = False                    
@@ -281,14 +281,14 @@ async def streamLive():
 
     if RECEIVER == AIRSPY_R2:
         factor = 1
-        if CODE_SAMPLES==5000:
+        if SMP_CODE==5000:
             factor = 2
             if FIR_FILTER:
-                dec = FIRDecimator(2*SAMPLE_RATE, f_pass=1.5e6)
+                dec = FIRDecimator(2*SMP_RATE, f_pass=1.5e6)
         sdr = dev.Airspy()
         sdr.set_rf_bias(RF_BIAS)
         sdr.set_sample_type(dev.AIRSPY_SAMPLE_FLOAT32_IQ)
-        sdr.set_samplerate(factor*SAMPLE_RATE)
+        sdr.set_samplerate(factor*SMP_RATE)
         sdr.set_frequency(SDR_CENTERFREQ)
         sdr.set_lna_gain(LNA_GAIN)
         sdr.set_mixer_gain(MIXER_GAIN)
@@ -305,12 +305,12 @@ async def streamLive():
         try:
             while MEAS_RUNNING:
                 sno += 1
-                samples = sdr.get_samples(factor*NGPS)
+                samples = sdr.get_samples(factor*SMP_STREAM)
                 #if samples is dev.DROPPED:
                 #    raise ValueError("dropped Samples")
                 if samples is not None:
-                    if sno>=START_STREAM:
-                        if CODE_SAMPLES==5000 and samples is not dev.DROPPED:
+                    if sno>SKIP_STREAMS:
+                        if SMP_CODE==5000 and samples is not dev.DROPPED:
                             if FIR_FILTER:
                                 samples = dec.process(samples)
                             else:
@@ -349,16 +349,18 @@ async def streamData(path,dataFile):
 
         if RECEIVER==RTL_SDR:
             with open(path+dataFile,'rb') as f1:
-                while k < START_STREAM:
-                    byteData = np.fromfile(f1,dtype=np.uint16,count=NGPS)
+                while k <= SKIP_STREAMS:
+                    byteData = np.fromfile(f1,dtype=np.uint16,
+                                           count=SMP_STREAM)
                     k += 1
                 while MEAS_RUNNING:
                     if NBUF < 1:
-                        byteData = np.fromfile(f1,dtype=np.uint16,count=NGPS)
-                        if len(byteData)==NGPS:
+                        byteData = np.fromfile(f1,dtype=np.uint16,
+                                               count=SMP_STREAM)
+                        if len(byteData)==SMP_STREAM:
                             im,re = np.divmod(byteData,256)
                             samples = np.asarray(
-                                    re+1j*im,dtype=np.complex64)/127.5 - (1+1j)
+                                    re+1j*im,dtype=np.complex64)/127.5-(1+1j)
                             pushToBuffer(samples)
                         else:
                             MEAS_RUNNING = False
@@ -370,23 +372,23 @@ async def streamData(path,dataFile):
                 
         if RECEIVER==AIRSPY_R2:
             factor = 1
-            if CODE_SAMPLES==5000:
+            if SMP_CODE==5000:
                 factor = 2
                 if FIR_FILTER:
-                    dec = FIRDecimator(2*SAMPLE_RATE, f_pass=1.5e6)
+                    dec = FIRDecimator(2*SMP_RATE, f_pass=1.5e6)
                 
             with open(path+dataFile,'rb') as f1:
-                while k < START_STREAM:
+                while k <= SKIP_STREAMS:
                     rawData = np.fromfile(f1,dtype=np.int16,
-                                        count=factor*2*NGPS)
+                                        count=factor*2*SMP_STREAM)
                     k += 1
                     
                 while MEAS_RUNNING:
                     if NBUF < 1:
                         rawData = np.fromfile(f1, dtype=np.int16,
-                                            count=factor*2*NGPS)
+                                            count=factor*2*SMP_STREAM)
                                             
-                        if len(rawData)==factor*2*NGPS:
+                        if len(rawData)==factor*2*SMP_STREAM:
                             if factor==1:
                                 samples = (rawData[0::2].astype(np.float32)
                                     + 1j * rawData[1::2].astype(np.float32))
@@ -435,8 +437,8 @@ class MyEncoder(json.JSONEncoder):
             
 def saveResults(path,saveDate):
     try:
-        with open(f'{path}{ABR_RCV[RECEIVER]}_{CODE_SAMPLES}_{NCA}_S{MAX_SAT}_'\
-                  f'{saveDate}.pickle','wb') as file:
+        with open(f'{path}{ABR_RCV[RECEIVER]}_{SMP_CODE}_'\
+                  f'{NO_CODES}_S{MAX_SAT}_{saveDate}.pickle','wb') as file:
             pickle.dump(RESULT_LIST,file)
             
     except BaseException as err:
@@ -471,8 +473,8 @@ def demodDoppler(data,dopplerFreq,dopplerPhase,N):
 
 def sweepAllSats(data,freq,satLst,satFound,itSweep=2):   
     sweepReady = False
-    avg = min(SWEEP_CORR_AVG,NCA)
-    N = avg*CODE_SAMPLES
+    avg = min(SWEEP_CORR_AVG,NO_CODES)
+    N = avg*SMP_CODE
     
     phase = 0
     it = 0
@@ -482,7 +484,7 @@ def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
         newData,_ = demodDoppler(data,freq,phase,N)
         df = 0
         for i in range(avg):
-            dfm = fft(newData[i*CODE_SAMPLES:(i+1)*CODE_SAMPLES]) 
+            dfm = fft(newData[i*SMP_CODE:(i+1)*SMP_CODE]) 
             df += dfm
         fftData = df/avg
 
@@ -706,8 +708,8 @@ async def processData():
 
     time.sleep(1)                         # wait for gpseval to start
     try:
-        if NCA not in NCA_LIST:
-            raise ValueError("Value of NCA is not available")
+        if NO_CODES not in NO_CODES_LST:
+            raise ValueError("Value of NO_CODES is not available")
         if SEND_OVER_UDP:
             # dummy message to send IP address to gpseval
             sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
@@ -716,8 +718,8 @@ async def processData():
             
             if NBUF >= 1:
                 data,skip = pullFromBuffer()
-                skippedData += skip*NGPS       # for report 
-                SMP_TIME += (1 + skip)*NGPS    # timestamp for data[0]
+                skippedData += skip*SMP_STREAM       # for report 
+                SMP_TIME += (1 + skip)*SMP_STREAM    # timestamp for data[0]
                 
                 if sweepAllFreq:
                     t0 = time.perf_counter()
@@ -745,7 +747,7 @@ async def processData():
                     resLst = satCalc(actSatSet,pool,poolWorker,data,SMP_TIME)
                                         
                     frameLst = []
-                    streamNo = SMP_TIME//NGPS
+                    streamNo = SMP_TIME//SMP_STREAM
                     for swFq,satNo,fLst,coPh,cpQ in resLst:
                         frameLst += fLst
                         cpQLst[satNo] = cpQ
@@ -759,7 +761,7 @@ async def processData():
                                 illSatSet.add(satNo)
                                                                         
                     # all frames once per sec (also from sweeps); 
-                    # cpPh every cycle (NCA ms)
+                    # cpPh every cycle (NO_CODES ms)
                     if len(frameLst)>0:
                         res = pickle.dumps((skippedData,frameLst,coPhLst))
                         if SAVE_PICKLE:
