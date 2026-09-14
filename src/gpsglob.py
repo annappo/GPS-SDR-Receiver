@@ -71,6 +71,8 @@ CONF_HEIGHT = False        # (2) if True, HEIGHT is used as another boundary
                            # condition for positioning
 HEIGHT = 0                 # (2) in m; GPS height (not mean sea level)
 HEIGHT_DEV = 5             # (2) in m; standard deviation of HEIGHT
+APPROX_LOC = (8, 49)       # (2) lon/lat in deg; approx. location of receiver;
+                           # allows to view satellites before fixing position
                            
 # -------- C/A code correlation ----------------------------------------------
 

@@ -207,6 +207,7 @@ def getSatOrbit(satNo):
 
 def evalData(frameLst,cpLst,errLst,swpLst):
     satResLst = []
+    satPosLst = []
     gpsTime = 0
     # A frame list is generated once per second and then contains a subframe
     # for each sat. For sweeps frameLst is generated every NO_CODES millisec 
@@ -236,20 +237,21 @@ def evalData(frameLst,cpLst,errLst,swpLst):
         if status > satOrbit.notReady:
             errLst[satNo] = satOrbit.errmsg
 
-        result = satOrbit.evalCodePhase(cpLst[satNo],relCorr=True) 
+        res = satOrbit.evalCodePhase(cpLst[satNo],relCorr=True)
         # list of tuples (sat_No,tow,x,y,z,st+d_st,weekNum,dtms,cophStd)
-        if len(result) > 0:
-            satResLst += result
+        if len(res) > 0:
+            satResLst += res
             actSats.add(satNo)
+            _,tow,x,y,z,_,weekNum,dtms,_ = res[0]
+            satPosLst += [[tow,satNo,(x,y,z)]]
             if gpsTime == 0:
-                tow,weeknum,dtms = result[0][1],result[0][6],result[0][7]
-                gpsTime = gpslib.gpsTime(tow,weeknum) \
+                gpsTime = gpslib.gpsTime(tow,weekNum) \
                           + datetime.timedelta(seconds=dtms/1000)
                                     
-    return satResLst,errLst,swpLst,actSats,gpsTime
+    return satPosLst,satResLst,errLst,swpLst,actSats,gpsTime
   
 
-def ecefPositions(satResLst,ecefPosStat):
+def ecefPositions(satResLst,ecefPosStat,ecefViewPos):
 # ----- Input ----------------------------------------
 # satResLst is list of
 #   sat_No : PRN of satellite
@@ -271,14 +273,16 @@ def ecefPositions(satResLst,ecefPosStat):
 # ------------------------------------------------------
     minSat = 3 if CONF_HEIGHT else 4
     calcSat = max(MIN_SAT,minSat)
-    recPosLst,lsfFailLst,satPosLst = [],[],[]
-    ptow,r = 0,0
+    recPosLst,lsfFailLst = [],[]
     locStart = [0,0,0,0]
-    if ecefPosStat is not None:
+    if ecefPosStat is None:
+        locStart[1:] = ecefViewPos            # approx. location
+    else:
         locStart[1:] = ecefPosStat[0]         # previous fix
     
     # sort result list in order tow, dtms, satNo
     satResLst.sort(key = lambda e: (e[1],e[7],e[0]))
+    r = 0
     while r < len(satResLst):
         # filter entries with equal (tow,dtms)
         bLst=[satResLst[r]]
@@ -299,10 +303,6 @@ def ecefPositions(satResLst,ecefPosStat):
                 satCoord[:,i]=bLst[i][2:5]     # (x,y,z)
                 timeDel[i] = bLst[i][5]        # sample time
                 timeStd[i] = bLst[i][8]        # cophStd
-                if tow != ptow:
-                    # for sat position in plot; one entry per subframe
-                    satPosLst.append((tow,bLst[i][0],bLst[i][2:5]))
-            ptow = tow
             stdDev = timeStd if LSF_WEIGHT else None
             try:
                 # output recPosition is (t0,x,y,z)
@@ -331,7 +331,7 @@ def ecefPositions(satResLst,ecefPosStat):
                     # accuracy of fit not sufficient; save in fail list
                     lsfFailLst.append((tow,dtms,'MAX_RESIDUAL'))
                                             
-    return satPosLst,recPosLst,lsfFailLst
+    return recPosLst,lsfFailLst
     
 
 # ------- calc mean position with 1s period -----------------------------------
@@ -501,7 +501,6 @@ def processData():
     gpsUI = gpsui.GpsUI(FIG_SIZE,MIN_OUT_DIST,plotScale=PLOT_SCALE,\
                         fontSize=FONT_SIZE,posSize=POS_SIZE,height=HEIGHT,\
                         confHeight=CONF_HEIGHT)
-
     resetStats = True
     dataIdx = 0
     addr = None
@@ -529,6 +528,7 @@ def processData():
                 allSkipData = 0
                 meanSec = (0,0)
                 locTrack,meanSecTrack = [(0,0)],[(0,0)]
+                ecefViewPos = gpslib.geoToEcef(APPROX_LOC[1],APPROX_LOC[0],0)
                 gpsUI.printMeanSecTrack(meanSecTrack)
                 gpsUI.printTrack(locTrack)
                 gstStart = len(geoSecTrack)
@@ -564,10 +564,9 @@ def processData():
                 allSkipData += skipData
                 
                 cpLst,noPhaseErr = prepCodePhase(coPhLst,noPhaseErr)
-                satResLst,errLst,swpLst,actSats,gpsTime \
+                satPosLst,satResLst,errLst,swpLst,actSats,gpsTime \
                     = evalData(frameLst,cpLst,errLst,swpLst)
-                satPosLst,recPosLst,failLst \
-                    = ecefPositions(satResLst,ecefPosStat)
+                recPosLst,failLst = ecefPositions(satResLst,ecefPosStat,ecefViewPos)
                 POS_LIST += recPosLst
                 FAIL_LIST += failLst
 
@@ -581,6 +580,9 @@ def processData():
                     gpsUI.printSatData(frameLst,actSats,errLst,swpLst)
                     errLst,swpLst = {},{}
                 
+                if len(satPosLst) > 0:
+                    gpsUI.printSatPos(satPosLst,ecefViewPos)
+
                 if len(recPosLst) > 0:
                     ecefPosStat,ecefAllPos,recPosLst,lastPosTime \
                         = ecefStatistics(ecefPosStat,ecefAllPos,
@@ -590,10 +592,10 @@ def processData():
                     if firstMeanPos is None:
                         firstMeanPos = ecefPosStat[0]
                         geoFirstPos = gpslib.ecefToGeo(firstMeanPos)
+                        ecefViewPos = firstMeanPos
                         
                     geoMeanPos = gpslib.ecefToGeo(ecefPosStat[0])
                     gpsUI.printStat(ecefPosStat,geoMeanPos)
-                    gpsUI.printSatPos(satPosLst,firstMeanPos)
 
                     for recPos in recPosLst:
                         geoPos = gpslib.ecefToGeo(recPos[1:])
