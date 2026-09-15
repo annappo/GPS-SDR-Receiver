@@ -500,7 +500,7 @@ def processData():
     # initalize user interface
     gpsUI = gpsui.GpsUI(FIG_SIZE,MIN_OUT_DIST,plotScale=PLOT_SCALE,\
                         fontSize=FONT_SIZE,posSize=POS_SIZE,height=HEIGHT,\
-                        confHeight=CONF_HEIGHT)
+                        confHeight=CONF_HEIGHT,viewPos=LOCATION_AREA)
     resetStats = True
     dataIdx = 0
     addr = None
@@ -528,7 +528,7 @@ def processData():
                 allSkipData = 0
                 meanSec = (0,0)
                 locTrack,meanSecTrack = [(0,0)],[(0,0)]
-                ecefViewPos = gpslib.geoToEcef(APPROX_LOC[1],APPROX_LOC[0],0)
+                ecefViewPos = gpslib.geoToEcef(LOCATION_AREA[0],LOCATION_AREA[1],0)
                 gpsUI.printMeanSecTrack(meanSecTrack)
                 gpsUI.printTrack(locTrack)
                 gstStart = len(geoSecTrack)

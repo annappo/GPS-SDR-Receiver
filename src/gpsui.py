@@ -62,12 +62,13 @@ class GpsUI():
     satPosUpdate = 50          # in units of 6s, max change ~0.05 rad
     
     def __init__(self,figSize,outDist,plotScale=200,autoScale=True,
-                 fontSize=10,posSize=3,height=0,confHeight=False):
+                 fontSize=10,posSize=3,height=0,confHeight=False,viewPos=[0,0]):
         # variables for callback functions
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
-        self.satViewPos = [0.0,0.0,0.0]
-        self.MaxPosDiff = 100_000               # in m; for updating satViewPos
+        self.geoViewPos = viewPos
+        self.ecefViewPos = [0,0,0]
+        self.MaxPosDiff = 100_000               # in m; for updating ecefViewPos
         self.plotCenter = None
         self.trackEvent = None
         self.trigStop = False
@@ -95,6 +96,8 @@ class GpsUI():
         spec = self.fig.add_gridspec(2,2)
         self.axTxt = self.fig.add_subplot(spec[0, :])
         self.axTxt.set_axis_off()
+        self.axTxt2 = self.fig.add_subplot(spec[:])
+        self.axTxt2.set_axis_off()
         self.axPos = self.fig.add_subplot(spec[1, 0])
         self.axSat = self.fig.add_subplot(spec[1, 1],projection='polar')
         self.fig.canvas.header_visible = False
@@ -203,7 +206,11 @@ class GpsUI():
 
     def initSatPlot(self):
         css4 = mcolors.CSS4_COLORS
-        # polar plot for satellites
+        lat,lon = self.geoViewPos
+        satLocL = self.axTxt2.text(0.60,-0.08,'View from Location '\
+                                   '%1.1f°N, %1.1f°E'%(lat,lon))
+        self.mask['satLoc'] = satLocL
+       # polar plot for satellites
         self.axSat.set_xticks(np.arange(0,2*np.pi,np.pi/4),
                               ['N','NE','E','SE','S','SW','W','NW'])
         self.axSat.set_theta_zero_location("N")
@@ -335,7 +342,7 @@ class GpsUI():
 
     # satInfo is list of tuples (tow,satNo,(x,y,z))
     def printSatPos(self,satInfo,recPos):
-        posDiff = np.linalg.norm(np.array(recPos)-np.array(self.satViewPos)) 
+        posDiff = np.linalg.norm(np.array(recPos)-np.array(self.ecefViewPos)) 
         newPlot = (posDiff > self.MaxPosDiff)
         for tow,satNo,satPos in satInfo:
             if satNo in self.satPosLst:
@@ -349,7 +356,9 @@ class GpsUI():
                 self.legendPlot(satNo)
                 
         if newPlot:
-            self.satViewPos = recPos
+            self.ecefViewPos = recPos
+            lat,lon,_ = gpslib.ecefToGeo(recPos)
+            self.geoViewPos=[lat,lon]
             self.polarPlot(recPos)
             
             
@@ -366,6 +375,8 @@ class GpsUI():
                    
                    
     def polarPlot(self,recPos):
+        lat,lon = self.geoViewPos
+        self.mask['satLoc'].set_text('View from Location: %1.1f°N, %1.1f°E'%(lat,lon))
         for satNo in self.satPosLst:
             phiLst,thetaLst = [],[]
             for _,satPos in self.satPosLst[satNo]:
@@ -393,7 +404,7 @@ class GpsUI():
                 self.mask['sdm'][i].set_text('')
             
         self.mask['meanPos'][0].set_text('%1.1f' % (height))
-        self.mask['meanPos'][1].set_text('%1.6f°E, %1.6f°N' % (lon,lat))
+        self.mask['meanPos'][1].set_text('%1.6f°N, %1.6f°E' % (lat,lon))
         
         self.geoMeanPosLat = lat
         self.geoMeanPosLon = lon
