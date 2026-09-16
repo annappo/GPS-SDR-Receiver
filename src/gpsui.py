@@ -4,6 +4,10 @@
 from gpsglob import \
     NO_CODES,DATA_PATH,MARKER_SIZE,MARKER_COL,TRACK_COL,\
     UDP_PORT,UDP_PORT_2,TRACK_WEIGHT,TRACK2_COL,TRACK2_WEIGHT,SCALE_THRES
+    
+import logging
+logging.getLogger("matplotlib").setLevel(logging.ERROR)
+    
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Button,CheckButtons,TextBox
