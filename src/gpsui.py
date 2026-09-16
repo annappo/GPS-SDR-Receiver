@@ -20,7 +20,6 @@ import http.server
 import threading
 import socket
 
-
 # a fixed color for each PRN number from 1 to 32 taken from CSS4_COLORS
 SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
               'darkred','black','orange','magenta','red','yellow','darkgreen',
@@ -126,10 +125,10 @@ class GpsUI():
 
     def initTrackPlot(self,plotScale,posSize):
         # plot for tracking positions
-        self.axPos.axis('equal')
         trackX = [0]
         trackY = [0]
         posL, = self.axPos.plot(trackX,trackY,'ob',ms = 0.1)
+        self.axPos.axis('equal')
         self.axPos.set_xlim(-plotScale,+plotScale)  # triggers on_xlim_change
         self.axPos.set_ylim(-plotScale,+plotScale)  # triggers on_ylim_change
         self.axPos.grid(ls = '--')
@@ -207,8 +206,8 @@ class GpsUI():
     def initSatPlot(self):
         css4 = mcolors.CSS4_COLORS
         lat,lon = self.geoViewPos
-        satLocL = self.axTxt2.text(0.60,-0.08,'View from Location '\
-                                   '%1.1f°N, %1.1f°E'%(lat,lon))
+        self.axTxt2.text(0.60,-0.08,'View from Location:')
+        satLocL = self.axTxt2.text(0.81,-0.08,'%1.1f°N, %1.1f°E'%(lat,lon))
         self.mask['satLoc'] = satLocL
        # polar plot for satellites
         self.axSat.set_xticks(np.arange(0,2*np.pi,np.pi/4),
@@ -336,8 +335,8 @@ class GpsUI():
             ymin = y0 - zoom*dy
             ymax = y0 + zoom*dy
             self.axPos.set_xlim(xmin,xmax)          # triggers on_xlim_change
-            self.axPos.set_ylim(ymin,ymax)          # triggers on_ylim_change            
-            self.plotCenter = (self.geoMeanPosLat,self.geoMeanPosLon)                        
+            self.axPos.set_ylim(ymin,ymax)          # triggers on_ylim_change
+            self.plotCenter = (self.geoMeanPosLat,self.geoMeanPosLon)
 
 
     # satInfo is list of tuples (tow,satNo,(x,y,z))
@@ -376,7 +375,7 @@ class GpsUI():
                    
     def polarPlot(self,recPos):
         lat,lon = self.geoViewPos
-        self.mask['satLoc'].set_text('View from Location: %1.1f°N, %1.1f°E'%(lat,lon))
+        self.mask['satLoc'].set_text('%1.1f°N, %1.1f°E'%(lat,lon))
         for satNo in self.satPosLst:
             phiLst,thetaLst = [],[]
             for _,satPos in self.satPosLst[satNo]:

@@ -57,7 +57,7 @@ floatVal = {'height','lat','lon','AMP','CRM','FRQ','Tgd','af2','af1','af0',
 string   = {'EPH'}
 
 
-# ------ doubled GPS cacodes ------------------------------
+# ----- Integer multiple interpolation of cacode -----------------
 
 def multiCacode(satNo,multiFactor):
     code = cacodes[satNo]
@@ -68,7 +68,7 @@ def multiCacode(satNo,multiFactor):
     x = np.arange(len(y),dtype=MY_FLOAT)
     return x, y
 
-# ----- Interpolation of cacode to SMP_CODE points -------
+# ----- Interpolation of cacode to SMP_CODE points --------------
 
 def GPSCacode(satNo):
     multiFactor = SMP_CODE // 1000        
@@ -77,7 +77,7 @@ def GPSCacode(satNo):
     yp = np.interp(xp,x,y)
     return yp
 
-# ---------------------------------------------------------
+# ---------------------------------------------------------------
 
 def GPSCacodeRep(satNo,NCopies,delay):
     y0 = GPSCacode(satNo)

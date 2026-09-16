@@ -538,7 +538,7 @@ def processData():
             trigStop,trigClose,trigSweep,trigShowMap,resetStats,zoom = events
             CONF_HEIGHT = confHeight
             HEIGHT = int(txtHeight)
-            loc = None
+            dataPck,loc = None,None
             try:
                 if LOAD_PICKLE:
                     dataPck = MEAS_DATA[dataIdx]
@@ -554,7 +554,7 @@ def processData():
             except ValueError:
                 pass
             except socket.error as e:
-                # EWOULDBLOCK is raised if no data are received (non-blocking)
+                # EWOULDBLOCK is raised if no data is received (non-blocking)
                 if e.args[0] != errno.EWOULDBLOCK:
                     raise
                     
@@ -636,7 +636,8 @@ def processData():
                 MEAS_RUNNING = False
                 
             gpsUI.updateCanvas()
-            time.sleep(UDP_WAIT_TIME)
+            if dataPck is None:
+                time.sleep(UDP_WAIT_TIME)
             
     except BaseException:
         printException()
