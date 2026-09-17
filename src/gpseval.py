@@ -373,10 +373,15 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
 
     # calculate mean position and standard deviation
     if r != []:
-        allPosLst += r
+        allPosLst += recPosLst
         lastPosTime = recPosLst[-1][0]
-        noPosAvg = POS_AVG_IN_SEC * (1008 // NO_CODES)
-        avgPos = allPosLst[-noPosAvg:] if noPosAvg > 0 else allPosLst
+        noPosAvg = POS_AVG_IN_SEC * (1008 // NO_CODES)  # max no for average
+        if noPosAvg == 0:
+            avgPos = [item[1:] for item in allPosLst]   # avg over all pos
+        else:
+            avgPos = [ap[1:] for ap in filter(lambda item:
+                  lastPosTime-item[0]<=POS_AVG_IN_SEC,allPosLst[-noPosAvg:])]
+                  
         allMean = np.mean(avgPos,axis=0)
         allDev = np.std(avgPos,axis=0)
         allN = len(avgPos)
