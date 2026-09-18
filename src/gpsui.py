@@ -237,43 +237,50 @@ class GpsUI():
 
     def initButtons(self,autoScale):
         # define buttons & events
-        axSweep = self.fig.add_axes([0.12, 0.95, 0.12, 0.04])
-        btSweep = Button(axSweep, 'Sweep')
+        T,H,G = 0.95, 0.04, 0.02
+        lFind,wFind = 0.03,0.12
+        lStats,wStats = lFind+wFind+G,0.12
+        lMap,wMap = lStats+wStats+G,0.12
+        lStop,wStop = 0.80,0.08
+        lClose,wClose = lStop+wStop+G,0.08
+        
+        axSweep = self.fig.add_axes([lFind,T,wFind,H])
+        btSweep = Button(axSweep, 'Find Satellites')
         btSweep.on_clicked(self.onBtSweep)
         self.mask['sweep'] = (axSweep,btSweep)
         
-        axRestart = self.fig.add_axes([0.54, 0.95, 0.16, 0.04])
-        btRestart = Button(axRestart, 'Clear Stats & Track')
+        axRestart = self.fig.add_axes([lStats,T,wStats,H])
+        btRestart = Button(axRestart, 'Reset Track')
         btRestart.on_clicked(self.onBtReset)
         self.mask['restart'] = (axRestart,btRestart)
         
-        axStop = self.fig.add_axes([0.87, 0.95, 0.12, 0.04])
-        btStop = Button(axStop, 'Stop')
-        btStop.on_clicked(self.onBtStop)
-        self.mask['stop'] = (axStop,btStop)
-    
-        axMap = self.fig.add_axes([0.87, 0.83, 0.12, 0.04])
-        btMap = Button(axMap, 'Show on Map')
+        axMap = self.fig.add_axes([lMap,T,wMap,H])
+        btMap = Button(axMap, 'Track on Map')
         btMap.on_clicked(self.onShowMap)
         self.mask['map'] = (axMap,btMap)
 
-        axConfH = self.fig.add_axes([0.85, 0.71, 0.12, 0.04])
+        axStop = self.fig.add_axes([lStop,T,wStop,H])
+        btStop = Button(axStop, 'Stop')
+        btStop.on_clicked(self.onBtStop)
+        self.mask['stop'] = (axStop,btStop)
+
+        axClose = self.fig.add_axes([lClose,T,wClose,H])
+        btClose = Button(axClose, 'Close')
+        btClose.on_clicked(self.onBtClose) 
+        self.mask['Close'] = (axClose,btClose)
+        
+        axConfH = self.fig.add_axes([0.87, 0.71, 0.12, H])
         axConfH.set_frame_on(False)
-        btConfH = CheckButtons(axConfH,['Confine Height'],[self.confHeight])
+        btConfH = CheckButtons(axConfH,['Height / m'],[self.confHeight])
         btConfH.on_clicked(self.onConfHeight)
         self.mask['confH'] = (axConfH,btConfH)
                 
-        axHeight = self.fig.add_axes([0.93, 0.67, 0.05, 0.04])
-        tbHeight = TextBox(axHeight, 'H = ', initial=self.txtHeight,
+        axHeight = self.fig.add_axes([0.91, 0.67, 0.07, H])
+        tbHeight = TextBox(axHeight, '', initial=self.txtHeight,
                            textalignment='left')
         tbHeight.on_submit(self.onTbHeight)
         self.mask['height'] = (axHeight,tbHeight)
 
-        axClose = self.fig.add_axes([0.87, 0.50, 0.12, 0.04])
-        btClose = Button(axClose, 'Close')
-        btClose.on_clicked(self.onBtClose) 
-        self.mask['Close'] = (axClose,btClose)
-    
         if autoScale:
             axZoomPlus = self.fig.add_axes([0.49, 0.16, 0.03, 0.04])
             btZoomPlus = Button(axZoomPlus, '+')
