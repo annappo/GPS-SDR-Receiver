@@ -23,6 +23,7 @@ import folium
 import http.server
 import threading
 import socket
+import pyperclip
 
 # a fixed color for each PRN number from 1 to 32 taken from CSS4_COLORS
 SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
@@ -187,7 +188,7 @@ class GpsUI():
         self.mask['sdm'] = (sdmXL,sdmYL,sdmZL)
 
         xmp = np.asarray([400,470,620])/self.vdW     # tabs for mean positions
-        self.axTxt.text(xmp[0],self.vdL[7],'MEAN HEIGHT/LAT/LON')
+        self.axTxt.text(xmp[0],self.vdL[7],'MEAN LAT/LON/HEIGHT')
         meanPosHL = self.axTxt.text(xmp[0],self.vdL[8],'')
         meanPosLL = self.axTxt.text(xmp[1],self.vdL[8],'')
         self.mask['meanPos'] = (meanPosHL,meanPosLL)
@@ -245,7 +246,7 @@ class GpsUI():
         lClose,wClose = lStop+wStop+G,0.08
         
         axSweep = self.fig.add_axes([lFind,T,wFind,H])
-        btSweep = Button(axSweep, 'Find Satellites')
+        btSweep = Button(axSweep,'Find Satellites')
         btSweep.on_clicked(self.onBtSweep)
         self.mask['sweep'] = (axSweep,btSweep)
         
@@ -268,6 +269,11 @@ class GpsUI():
         btClose = Button(axClose, 'Close')
         btClose.on_clicked(self.onBtClose) 
         self.mask['Close'] = (axClose,btClose)
+        
+        axCopy = self.fig.add_axes([0.505,0.685,0.02,0.03])
+        btCopy = Button(axCopy, '✎')
+        btCopy.on_clicked(self.onBtCopy) 
+        self.mask['Copy'] = (axCopy,btCopy)
         
         axConfH = self.fig.add_axes([0.87, 0.71, 0.12, H])
         axConfH.set_frame_on(False)
@@ -413,8 +419,10 @@ class GpsUI():
             else:
                 self.mask['sdm'][i].set_text('')
             
-        self.mask['meanPos'][0].set_text('%1.1f' % (height))
-        self.mask['meanPos'][1].set_text('%1.6f°N, %1.6f°E' % (lat,lon))
+        # self.mask['meanPos'][0].set_text('%1.1f' % (height))
+        # self.mask['meanPos'][1].set_text('%1.6f°N, %1.6f°E' % (lat,lon))
+        self.mask['meanPos'][0].set_text('%1.6f°N, %1.6f°E, %1.1fm'\
+                                         % (lat,lon,height))
         
         self.geoMeanPosLat = lat
         self.geoMeanPosLon = lon
@@ -565,6 +573,9 @@ class GpsUI():
     def onBtClose(self,event):
         self.trigClose = True
     
+    def onBtCopy(self,event):
+        pyperclip.copy('%1.6f, %1.6f'%(self.geoMeanPosLat,self.geoMeanPosLon))
+
     def onBtSweep(self,event):
         self.trigSweep = True
 
