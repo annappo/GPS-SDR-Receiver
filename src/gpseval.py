@@ -72,7 +72,8 @@ def saveEphemerides(path,ephemfile):
     ephem = {}
     # for human readability
     ephem['UTC-Time'] = date.strftime('%Y-%m-%d %H:%M:%S')
-    ephem['POSIX-Time'] = int(date.timestamp())
+    date_utc = date.replace(tzinfo=datetime.timezone.utc)
+    ephem['POSIX-Time'] = int(date_utc.timestamp())
 
     for satNo in ORB_LIST:
         satOrbit = ORB_LIST[satNo]
@@ -103,7 +104,8 @@ def loadEphemerides(path,ephemfile):
                 ephem[int(key)] = ephDict[key]
 
         # Ephemeris is typically valid for ~2 h
-        if currentTime.timestamp()-ephemTime > 2*3600:
+        ct_UTC = currentTime.replace(tzinfo=datetime.timezone.utc)
+        if ct_UTC.timestamp()-ephemTime > 2*3600:
             ephem = {}
     except FileNotFoundError:
         pass
@@ -319,7 +321,8 @@ def ecefPositions(satResLst,ecefPosStat,ecefViewPos):
                    # fit was succesful; save in list SAT_RES
                     gpsTime = gpslib.gpsTime(tow,weeknum) \
                               + datetime.timedelta(seconds=dtms/1000)
-                    recPosition[0] = gpsTime.timestamp()  # POSIX-Time in sec
+                    gt_utc = gpsTime.replace(tzinfo=datetime.timezone.utc)
+                    recPosition[0] = gt_utc.timestamp()  # POSIX-Time in sec
                     recPosLst.append(recPosition)
                     for i in range(nSat):
                         satNo = bLst[i][0]
