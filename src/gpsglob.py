@@ -60,7 +60,7 @@ SDR_FREQCORR = 0           # (1) in ppm; frequency correction of RTL-SDR
 
 FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz);
                            # filter reduces noise but needs processing power
-                                           
+
 # ------- positioning --------------------------------------------------------
 
 POS_AVG_IN_SEC = 1         # (2) in s; time for averaging mean position;
@@ -86,8 +86,7 @@ SWEEP_CORR_AVG = 4         # (1) similar to CORR_AVG; for sat search
 
 UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
                            # default is local (127.0.0.1);
-                           # WSL: use IP of Windows computer;
-                           # might require firewall settings if not local
+                           # WSL: use IP of Windows computer
 UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
                            # set to 49152 - 65536 if already assigned
 UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
@@ -98,18 +97,20 @@ UDP_WAIT_TIME = 0.1        # (2) in seconds
 
 # ------ user interface  -----------------------------------------------------
 
-TRACK_COL = 'red'          # (3) color of track on map
-TRACK_WEIGHT = 3           # (3) line thickness on map
-MARKER_SIZE = 10           # (3) size of marker for last position on map
-MARKER_COL = 'blue'        # (3) color of marker on map
-TRACK2_COL = 'blue'        # (3) color of track 2 on map
-TRACK2_WEIGHT = 1          # (3) line 2 thickness on map
+FIG_SIZE = (9,7)           # (3) in inch; initial size of canvas
+FONT_SIZE = 10             # (3) size of font
+PLOT_SCALE = 500           # (3) in m; scale of graph for track
 SCALE_THRES = 1500         # (3) in m; threshold for scaling of graph in km
-FIG_SIZE = (9,7)           # (2) in inch; initial size of canvas
-FONT_SIZE = 10             # (2) size of font
-PLOT_SCALE = 500           # (2) in m; scale of graph for track;
-                           # (2) plot set to -PLOT_SCALE..+PLOT_SCALE
-POS_SIZE = 1.0             # (2) size of marker for single position on track
+
+TRACK_MS = 1.0             # (3) marker size of track
+TRACK_LW = 0.1             # (3) line width of track
+TRACK_COL = 'red'          # (3) color of track (mean position, 1 sec)
+CLOUD_COL = 'blue'         # (3) color of point cloud (all positions)
+
+MAP_TRACK_LW = 3           # (3) line thickness on map
+MAP_TRACK_COL = 'red'      # (3) color of track on map
+MAP_LP_MS = 10             # (3) size of marker for last position on map
+MAP_LP_COL = 'blue'        # (3) color of marker for last position on map
 
 # ------ further system parameters  ------------------------------------------
 

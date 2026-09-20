@@ -20,6 +20,7 @@ OMEGA_EARTH = 7.292115147e-5    # rad/sec
 ROLLOVER = 2                    # for GPS time, next rollover is on Sun,
                                 # 21.11.2038 00:00  + leapseconds for UTC
 LEAPSEC = 18                    # in s; difference of GPS and UTC time
+                                # UTC + 18 sec = GPS
 
 # -- Sets of quantities in subframes or from calculations -----------------
 

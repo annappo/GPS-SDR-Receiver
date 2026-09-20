@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import \
-    NO_CODES,DATA_PATH,MARKER_SIZE,MARKER_COL,TRACK_COL,\
-    UDP_PORT,UDP_PORT_2,TRACK_WEIGHT,TRACK2_COL,TRACK2_WEIGHT,SCALE_THRES
+    NO_CODES,DATA_PATH,UDP_PORT,UDP_PORT_2,\
+    FIG_SIZE,FONT_SIZE,PLOT_SCALE,SCALE_THRES,\
+    TRACK_MS,TRACK_LW,TRACK_COL,CLOUD_COL,\
+    MAP_TRACK_LW,MAP_TRACK_COL,MAP_LP_MS,MAP_LP_COL
     
 import logging
 logging.getLogger("matplotlib").setLevel(logging.ERROR)
@@ -20,6 +22,7 @@ import webbrowser
 from  pathlib import Path
 import sys
 import folium
+from folium.plugins import HeatMap
 import http.server
 import threading
 import socket
@@ -33,9 +36,9 @@ SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
               'sienna','teal','wheat','pink','aquamarine','orangered','salmon',
               'tan']
 MIN_SAT_NO = 1
-MAX_SAT_NO = len(SAT_COL_LST) - 1
-
-SHOW_MAP_HTML = DATA_PATH + 'showMap.html'
+MAX_SAT_NO = len(SAT_COL_LST) - 1                  # limits of color array
+SHOW_MAP_HTML = DATA_PATH + 'showMap.html'         # default name for folium map
+CLOUD_MS = 0.1                                     # marker size of cloud points
 
 
 def find_free_port():
@@ -60,13 +63,10 @@ def find_free_port():
 
 class GpsUI():
     winTitle = 'GPS Tracking using SDR-Receiver'
-    satCol = SAT_COL_LST
-    minSatNo = MIN_SAT_NO
-    maxSatNo = MAX_SAT_NO
     satPosUpdate = 50          # in units of 6s, max change ~0.05 rad
     
-    def __init__(self,figSize,outDist,plotScale=200,autoScale=True,
-                 fontSize=10,posSize=3,height=0,confHeight=False,viewPos=[0,0]):
+    def __init__(self,outDist=100,autoScale=True,height=0,confHeight=False,
+                 viewPos=[0,0]):
         # variables for callback functions
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
@@ -83,6 +83,7 @@ class GpsUI():
         self.zoom = 1                           # 1, 0.5, or 2
         self.txtHeight = str(height)
         self.confHeight = confHeight
+        self.heatMap = False
 
         self.legHnd = []                        # legend handle for polar plot
         self.satPosLst = {}                     # positions in ecef coordinates
@@ -95,8 +96,8 @@ class GpsUI():
         self.secTrack = None                    # for track in browser
 
         # figure and axes for plots
-        plt.rcParams.update({'font.size': fontSize})
-        self.fig = plt.figure(figsize=figSize)
+        plt.rcParams.update({'font.size': FONT_SIZE})
+        self.fig = plt.figure(figsize=FIG_SIZE)
         spec = self.fig.add_gridspec(2,2)
         self.axTxt = self.fig.add_subplot(spec[0, :])
         self.axTxt.set_axis_off()
@@ -111,8 +112,9 @@ class GpsUI():
         self.initStatsText(outDist)
         self.axPos.callbacks.connect('xlim_changed',self.on_xlim_change)
         self.axPos.callbacks.connect('ylim_changed',self.on_ylim_change)
-        self.initTrackPlot(plotScale,posSize)        # range is 2*plotScale
-        self.mapZoom = self.calcMapZoom(2*plotScale) # for track on map
+        self.initTrackPlot(PLOT_SCALE,CLOUD_MS,CLOUD_COL,
+                           TRACK_MS,TRACK_LW,TRACK_COL)
+        self.mapZoom = self.calcMapZoom(2*PLOT_SCALE)  # for track on map
         self.initSatPlot()
         self.initButtons(autoScale)
         mpl.rcParams['keymap.save'] = ['ctrl+s']
@@ -128,17 +130,19 @@ class GpsUI():
         self.http_thread = None
         self.startHttpServer()
 
-    def initTrackPlot(self,plotScale,posSize):
+
+    def initTrackPlot(self,plotScale,trk1_ms,trk1_col,trk2_ms,trk2_lw,trk2_col):
         # plot for tracking positions
         trackX = [0]
         trackY = [0]
-        posL, = self.axPos.plot(trackX,trackY,'ob',ms = 0.1)
+        posL, = self.axPos.plot(trackX,trackY,'o',ms = trk1_ms,color=trk1_col)
         self.axPos.axis('equal')
         self.axPos.set_xlim(-plotScale,+plotScale)  # triggers on_xlim_change
         self.axPos.set_ylim(-plotScale,+plotScale)  # triggers on_ylim_change
         self.axPos.grid(ls = '--')
         self.mask['trk'] = posL
-        posL, = self.axPos.plot(trackX,trackY,'-or',ms=posSize,lw=0.1)
+        posL, = self.axPos.plot(trackX,trackY,'-o',ms=trk2_ms,lw=trk2_lw,
+                                color=trk2_col)
         self.mask['sectrk'] = posL
 
 
@@ -226,8 +230,8 @@ class GpsUI():
         phi = np.asarray([0,.1])
         theta = np.asarray([150,150])  # outside graph
         satL = [None]
-        for i in range(self.minSatNo,self.maxSatNo+1):
-            col = css4[self.satCol[i]]
+        for i in range(MIN_SAT_NO,MAX_SAT_NO+1):
+            col = css4[SAT_COL_LST[i]]
             sat1L, = self.axSat.plot(phi,theta,'-',color=col,lw=2,)
             sat2L, = self.axSat.plot(phi[0],theta[0],'o',color=col,ms=4)
             satL.append((sat1L,sat2L))
@@ -239,24 +243,31 @@ class GpsUI():
     def initButtons(self,autoScale):
         # define buttons & events
         T,H,G = 0.95, 0.04, 0.02
-        lFind,wFind = 0.03,0.12
-        lStats,wStats = lFind+wFind+G,0.12
-        lMap,wMap = lStats+wStats+G,0.12
+        lSweep,wSweep = 0.125,0.12
+        lStats,wStats = lSweep+wSweep+G,0.12
+        lMap,wMap,tMap = lSweep,0.12,0.47
+        lHeatM,wHeatM,tHeatM = lMap+wMap+0.01,0.10,tMap
         lStop,wStop = 0.80,0.08
         lClose,wClose = lStop+wStop+G,0.08
         
-        axSweep = self.fig.add_axes([lFind,T,wFind,H])
-        btSweep = Button(axSweep,'Find Satellites')
+        axSweep = self.fig.add_axes([lSweep,T,wSweep,H])
+        btSweep = Button(axSweep,'Sat search')
         btSweep.on_clicked(self.onBtSweep)
         self.mask['sweep'] = (axSweep,btSweep)
         
+        axHeatM = self.fig.add_axes([lHeatM,tHeatM,wHeatM,H])
+        axHeatM.set_frame_on(True)
+        btHeatM = CheckButtons(axHeatM,[' Line (1s)'],[not self.heatMap])
+        btHeatM.on_clicked(self.onHeatMap)
+        self.mask['HeatM'] = (axHeatM,btHeatM)
+
         axRestart = self.fig.add_axes([lStats,T,wStats,H])
         btRestart = Button(axRestart, 'Reset Track')
         btRestart.on_clicked(self.onBtReset)
         self.mask['restart'] = (axRestart,btRestart)
         
-        axMap = self.fig.add_axes([lMap,T,wMap,H])
-        btMap = Button(axMap, 'Track on Map')
+        axMap = self.fig.add_axes([lMap,tMap,wMap,H])
+        btMap = Button(axMap, 'Show on Map')
         btMap.on_clicked(self.onShowMap)
         self.mask['map'] = (axMap,btMap)
 
@@ -380,7 +391,7 @@ class GpsUI():
             
             
     def legendPlot(self,satNo):
-        col = mcolors.CSS4_COLORS[self.satCol[satNo]]
+        col = mcolors.CSS4_COLORS[SAT_COL_LST[satNo]]
         line = mlines.Line2D([], [], color=col, lw=3,
                              label='PRN %02d' % (satNo))
         self.legHnd.append(line)
@@ -420,8 +431,6 @@ class GpsUI():
             else:
                 self.mask['sdm'][i].set_text('')
             
-        # self.mask['meanPos'][0].set_text('%1.1f' % (height))
-        # self.mask['meanPos'][1].set_text('%1.6f°N, %1.6f°E' % (lat,lon))
         self.mask['meanPos'][0].set_text('%1.6f°N, %1.6f°E, %1.1fm'\
                                          % (lat,lon,height))
         
@@ -490,37 +499,56 @@ class GpsUI():
         return int(np.round(26 - np.log2(scale)))
         
     
-    def showMap(self,secTrack):
-        if self.plotCenter is None or secTrack is None or len(secTrack)==0:
+    def showMap(self,secTrack,allTrack):
+        trk1_vis = self.trkLines[0].get_visible()
+        trk2_vis = self.trkLines[1].get_visible()
+        ok_1 = trk1_vis or trk2_vis
+        ok_2 = secTrack is not None and (len(secTrack) > 0)
+        if not ok_1 or not ok_2 or self.plotCenter is None:
             return
-        meanLat,meanLon = self.plotCenter            
+        meanLat,meanLon = self.plotCenter
         m = folium.Map(location=[meanLat, meanLon],tiles='OpenStreetMap',
                        zoom_start=self.mapZoom,zoom_control=True,
                        control_scale=True)
-        coord = [[x,y] for x,y,_ in secTrack]
-        if self.trkLines[1].get_visible():
-            weight = TRACK_WEIGHT
-            color = TRACK_COL
-        else:
-            weight = TRACK2_WEIGHT
-            color = TRACK2_COL
-        folium.PolyLine(
-            locations=coord,
-            smooth_factor=1,
-            color=color,
-            weight=weight
-        ).add_to(m)
-        x,y = coord[-1]
-        folium.CircleMarker(
-            location=[x, y],
-            radius=MARKER_SIZE,
-            color=MARKER_COL,
-            fill_color =MARKER_COL,
-            weight=2,
-            fill=True,
-            fill_opacity=0.2,
-            opacity=1,
-        ).add_to(m)
+        if trk2_vis:
+            coord = [[x,y] for x,y,_ in secTrack]
+            if not self.heatMap:
+                folium.PolyLine(
+                    locations=coord,
+                    smooth_factor=1,
+                    color=MAP_TRACK_COL,
+                    weight=MAP_TRACK_LW
+                    #,dash_array[4,4,1,4]  ; dash line (length,gap,length,gap,...)
+                ).add_to(m)
+                x,y = coord[-1]
+                folium.CircleMarker(
+                    location=[x, y],
+                    radius=MAP_LP_MS,
+                    color=MAP_LP_COL,
+                    fill_color =MAP_LP_COL,
+                    weight=2,
+                    fill=True,
+                    fill_opacity=0.2,
+                    opacity=1,
+                ).add_to(m)
+            else:
+                HeatMap(
+                    coord,
+                    radius=3,       # Einflussradius jedes Punktes in Pixeln
+                    blur=3,         # Weichzeichnung
+                    min_opacity=0.1,
+                    max_zoom=18
+                ).add_to(m)
+        elif trk1_vis:
+            coord = [[x,y] for x,y,_ in allTrack]
+            HeatMap(
+                coord,
+                radius=3,
+                blur=3,
+                min_opacity=0.1,
+                max_zoom=18
+            ).add_to(m)
+
         m.save(SHOW_MAP_HTML)
         url = (
             f"http://127.0.0.1:{self.http_port}/{self.html_path.name}"
@@ -612,6 +640,9 @@ class GpsUI():
 
     def onConfHeight(self,event):        
         self.confHeight = not self.confHeight
+        
+    def onHeatMap(self,event):
+        self.heatMap = not self.heatMap
         
     def onZoomPlus(self,event):
         self.zoom = 0.5

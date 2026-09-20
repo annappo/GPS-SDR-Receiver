@@ -506,8 +506,7 @@ def processData():
     global HEIGHT
 
     # initalize user interface
-    gpsUI = gpsui.GpsUI(FIG_SIZE,MIN_OUT_DIST,plotScale=PLOT_SCALE,\
-                        fontSize=FONT_SIZE,posSize=POS_SIZE,height=HEIGHT,\
+    gpsUI = gpsui.GpsUI(outDist=MIN_OUT_DIST,height=HEIGHT,
                         confHeight=CONF_HEIGHT,viewPos=LOCATION_AREA)
     resetStats = True
     dataIdx = 0
