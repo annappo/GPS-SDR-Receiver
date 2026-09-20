@@ -272,15 +272,16 @@ class GpsUI():
         
         axCopy = self.fig.add_axes([0.505,0.685,0.02,0.03])
         btCopy = Button(axCopy, '✎')
-        btCopy.on_clicked(self.onBtCopy) 
+        btCopy.on_clicked(self.onBtCopy)
         self.mask['Copy'] = (axCopy,btCopy)
+        axCopy.set_visible(False)
         
         axConfH = self.fig.add_axes([0.87, 0.71, 0.12, H])
         axConfH.set_frame_on(False)
         btConfH = CheckButtons(axConfH,['Height / m'],[self.confHeight])
         btConfH.on_clicked(self.onConfHeight)
         self.mask['confH'] = (axConfH,btConfH)
-                
+
         axHeight = self.fig.add_axes([0.91, 0.67, 0.07, H])
         tbHeight = TextBox(axHeight, '', initial=self.txtHeight,
                            textalignment='left')
@@ -428,7 +429,7 @@ class GpsUI():
         self.geoMeanPosLon = lon
         if self.plotCenter is None:
             self.plotCenter=(lat,lon)
-            
+        self.mask['Copy'][0].set_visible(True)
     
     
     def printSatData(self,frameLst,actSats,errLst,swpLst):        
@@ -557,22 +558,22 @@ class GpsUI():
             self.http_server.server_close()
             self.http_server = None
         event.accept()
-        
-        
+
+
     # -------- callback functions for button events ----------------
-    
+
     def onShowMap(self,event):
         self.trigShowMap = True
-    
+
     def onCheckTrack(self,event):
         self.trackEvent = event
-    
+
     def onBtStop(self,event):
         self.trigStop = True
-    
+
     def onBtClose(self,event):
         self.trigClose = True
-    
+
     def onBtCopy(self,event):
         pyperclip.copy('%1.6f, %1.6f'%(self.geoMeanPosLat,self.geoMeanPosLon))
 
@@ -593,10 +594,15 @@ class GpsUI():
             self.zoom = 2
         elif event.key in ['m','M']:
             self.trigShowMap = True
-    
+
     def onBtReset(self,event):
-        self.resetStats = True    
-        
+        self.resetStats = True
+        self.mask['Copy'][0].set_visible(False)
+        self.mask['meanPos'][0].set_text('')
+        self.geoMeanPosLat = 0
+        self.geoMeanPosLon = 0
+
+
     def onTbHeight(self,txt):
         try:
             h = int(txt)
