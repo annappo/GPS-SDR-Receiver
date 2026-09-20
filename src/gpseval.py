@@ -524,6 +524,7 @@ def processData():
 
     swpTime,allSkipData,noPhaseErr,nof = 0,0,0,0
     geoSecTrack = []                        # gpx is not reset with RESET_STATS
+    geoPosTrack = []
     gstStart = 0                            # first location to show on map
     try:
         while MEAS_RUNNING:
@@ -540,6 +541,7 @@ def processData():
                 gpsUI.printMeanSecTrack(meanSecTrack)
                 gpsUI.printTrack(locTrack)
                 gstStart = len(geoSecTrack)
+                gptStart = len(geoPosTrack)
                 resetStats = False
 
             events,confHeight,txtHeight = gpsUI.getEvents()
@@ -607,6 +609,7 @@ def processData():
 
                     for recPos in recPosLst:
                         geoPos = gpslib.ecefToGeo(recPos[1:])
+                        geoPosTrack.append(geoPos)
                         loc = gpslib.locDistFromLatLon(geoFirstPos,geoPos)
                         locTrack.append(loc)
                     gpsUI.printTrack(locTrack)
@@ -629,7 +632,7 @@ def processData():
                                                         
             gpsUI.setPrintScale(meanSec,zoom)
             if trigShowMap:
-                gpsUI.showMap(geoSecTrack[gstStart:])
+                gpsUI.showMap(geoSecTrack[gstStart:],geoPosTrack[gptStart:])
             if trigSweep or (swpTime>=SWEEP_ALL_DT and SWEEP_ALL_DT>0):
                 if addr is not None:
                     sockUDP.sendto(b'SWEEP',(addr[0],UDP_PORT_2))
