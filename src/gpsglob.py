@@ -73,7 +73,7 @@ HEIGHT = 0                 # (2) in m; GPS height (not mean sea level)
 HEIGHT_DEV = 5             # (2) in m; standard deviation of HEIGHT
 LOCATION_AREA = (49, 8)    # (2) lat/lon in deg; approx. location (> 100 km);
                            # enables satellite view before position fixing
-                           
+
 # -------- C/A code correlation ----------------------------------------------
 
 CORR_AVG = 8               # (1) max is NO_CODES
@@ -81,7 +81,7 @@ CORR_AVG = 8               # (1) max is NO_CODES
 CORR_MIN = 8               # (1) required amplitude of correlation peak
                            # as signal-to-noise ratio
 SWEEP_CORR_AVG = 4         # (1) similar to CORR_AVG; for sat search
-                            
+
 # ------- UDP settings -------------------------------------------------------
 
 UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;

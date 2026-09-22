@@ -41,6 +41,8 @@ SHOW_MAP_HTML = DATA_PATH + 'showMap.html'         # default name for folium map
 CLOUD_MS = 0.1                                     # marker size of cloud points
 
 
+# ----- find free port for Webserver --------------------
+
 def find_free_port():
     port = 49152
     
@@ -75,6 +77,7 @@ class GpsUI():
         self.MaxPosDiff = 100_000               # in m; for updating ecefViewPos
         self.plotCenter = None
         self.trackEvent = None
+        self.trigStart = False
         self.trigStop = False
         self.trigClose = False
         self.trigSweep = False
@@ -129,20 +132,20 @@ class GpsUI():
         self.http_server = None
         self.http_thread = None
         self.startHttpServer()
-
-
-    def initTrackPlot(self,plotScale,trk1_ms,trk1_col,trk2_ms,trk2_lw,trk2_col):
+        
+        
+    def initTrackPlot(self,plotScale,trk1ms,trk1col,trk2ms,trk2lw,trk2col):
         # plot for tracking positions
         trackX = [0]
         trackY = [0]
-        posL, = self.axPos.plot(trackX,trackY,'o',ms = trk1_ms,color=trk1_col)
+        posL, = self.axPos.plot(trackX,trackY,'o',ms = trk1ms,color=trk1col)
         self.axPos.axis('equal')
         self.axPos.set_xlim(-plotScale,+plotScale)  # triggers on_xlim_change
         self.axPos.set_ylim(-plotScale,+plotScale)  # triggers on_ylim_change
         self.axPos.grid(ls = '--')
         self.mask['trk'] = posL
-        posL, = self.axPos.plot(trackX,trackY,'-o',ms=trk2_ms,lw=trk2_lw,
-                                color=trk2_col)
+        posL, = self.axPos.plot(trackX,trackY,'-o',ms=trk2ms,lw=trk2lw,
+                                color=trk2col)
         self.mask['sectrk'] = posL
 
 
@@ -151,7 +154,7 @@ class GpsUI():
         xs = np.asarray([0,50,100,150,220,280,310])/self.vdW   # tabs for data
 
         startL = self.axTxt.text(xs[0],self.vdL[0],'')
-        self.mask['start'] = startL
+        self.mask['startTime'] = startL
         timeL = self.axTxt.text(xs[4]+10/self.vdW,self.vdL[0],'')
         self.mask['time'] = timeL
 
@@ -247,7 +250,8 @@ class GpsUI():
         lStats,wStats = lSweep+wSweep+G,0.12
         lMap,wMap,tMap = lSweep,0.12,0.47
         lHeatM,wHeatM,tHeatM = lMap+wMap+0.01,0.10,tMap
-        lStop,wStop = 0.80,0.08
+        lStart,wStart = 0.70,0.08
+        lStop,wStop = lStart+wStart+G,0.08
         lClose,wClose = lStop+wStop+G,0.08
         
         axSweep = self.fig.add_axes([lSweep,T,wSweep,H])
@@ -270,6 +274,11 @@ class GpsUI():
         btMap = Button(axMap, 'Show on Map')
         btMap.on_clicked(self.onShowMap)
         self.mask['map'] = (axMap,btMap)
+
+        axStart = self.fig.add_axes([lStart,T,wStart,H])
+        btStart = Button(axStart, 'Start')
+        btStart.on_clicked(self.onBtStart)
+        self.mask['start'] = (axStart,btStart)
 
         axStop = self.fig.add_axes([lStop,T,wStop,H])
         btStop = Button(axStop, 'Stop')
@@ -327,9 +336,10 @@ class GpsUI():
                 not self.trkLines[index].get_visible())
             self.trackEvent = None
             
-        events = self.trigStop,self.trigClose,self.trigSweep,self.trigShowMap,\
-                 self.resetStats,self.zoom        
-        self.trigStop,self.trigClose,self.trigSweep = False,False,False
+        events = self.trigStart,self.trigStop,self.trigClose,self.trigSweep,\
+                 self.trigShowMap,self.resetStats,self.zoom
+        self.trigStart,self.trigStop,self.trigClose,self.trigSweep \
+                 = False,False,False,False
         self.trigShowMap,self.resetStats,self.zoom = False,False,1
 
         return events,self.confHeight,self.txtHeight
@@ -441,7 +451,7 @@ class GpsUI():
         self.mask['Copy'][0].set_visible(True)
     
     
-    def printSatData(self,frameLst,actSats,errLst,swpLst):        
+    def printSatData(self,frameLst,actSats,errLst,swpLst):
         frameLst.sort(key = lambda item:item['SAT'])    
         dataL = self.mask['data']
         for i,sf in enumerate(frameLst):
@@ -478,21 +488,46 @@ class GpsUI():
         
         if self.startTime == 0:
             self.startTime = gpsTime
-            self.mask['start'].set_text('%s,' % (self.startTime.strftime(
-                                        '%a, %d.%m.%y %H:%M:%S UTC')))        
+            self.mask['startTime'].set_text('%s,' % (self.startTime.strftime(
+                                            '%a, %d.%m.%y %H:%M:%S UTC')))
     
         measTime = gpsTime - self.startTime
         totSec = measTime.total_seconds()
         mh, remainder = divmod(totSec, 3600)
         mm, ms = divmod(remainder, 60)    
         self.mask['time'].set_text('DT: %02d:%02d:%02d' % (mh,mm,ms))
-        
-        
+
+ 
     def printErrors(self,skipData,outlier,lsfFails,noPhaseErr):
         self.mask['skip'].set_text(': %d' % (skipData))
         self.mask['outlier'].set_text(': %d' % (outlier))
         self.mask['lsfFail'].set_text(': %d' % (lsfFails))    
-        self.mask['phaseErr'].set_text(': %d' % (noPhaseErr))    
+        self.mask['phaseErr'].set_text(': %d' % (noPhaseErr))
+        
+        
+    def clearAll(self):
+        self.mask['est'].set_text('')
+        for i in range(3):
+            self.mask['mean'][i].set_text('')
+            self.mask['sd'][i].set_text('')
+            self.mask['sdm'][i].set_text('')
+        self.mask['meanPos'][0].set_text('')
+        self.mask['Copy'][0].set_visible(False)
+
+        keys = ['PRN','AMP','COR','FRQ','TOW','ID','EPH']
+        dataL = self.mask['data']
+        for i in range(self.vdMaxSat):
+            for key in keys:
+                dataL[i][key].set_text('')
+                
+        self.startTime = 0
+        self.mask['startTime'].set_text('')
+        self.mask['time'].set_text('')
+
+        self.mask['skip'].set_text(':')
+        self.mask['outlier'].set_text(':')
+        self.mask['lsfFail'].set_text(':')
+        self.mask['phaseErr'].set_text(':')
         
         
     def calcMapZoom(self,scale):        
@@ -518,7 +553,7 @@ class GpsUI():
                     smooth_factor=1,
                     color=MAP_TRACK_COL,
                     weight=MAP_TRACK_LW
-                    #,dash_array[4,4,1,4]  ; dash line (length,gap,length,gap,...)
+                    #,dash_array[4,4,1,4]; (length,gap,length,gap,..)
                 ).add_to(m)
                 x,y = coord[-1]
                 folium.CircleMarker(
@@ -534,8 +569,8 @@ class GpsUI():
             else:
                 HeatMap(
                     coord,
-                    radius=3,       # Einflussradius jedes Punktes in Pixeln
-                    blur=3,         # Weichzeichnung
+                    radius=3,
+                    blur=3,
                     min_opacity=0.1,
                     max_zoom=18
                 ).add_to(m)
@@ -596,6 +631,9 @@ class GpsUI():
     def onCheckTrack(self,event):
         self.trackEvent = event
 
+    def onBtStart(self,event):
+        self.trigStart = True
+
     def onBtStop(self,event):
         self.trigStop = True
 
@@ -610,8 +648,10 @@ class GpsUI():
 
     def onKeypress(self,event):
         sys.stdout.flush()
+        if event.key in ['f','F']:
+            self.trigSweep = True
         if event.key in ['s','S']:
-            self.trigSweep = True 
+            self.trigStart = True
         elif event.key in ['r','R']:
             self.resetStats = True
         elif event.key in ['q','Q']:
@@ -660,23 +700,17 @@ class GpsUI():
         faktor = 10**ex
         z = diff / faktor + 0.01
         if  z >= 8.0: 
-            digit = 0
-            scale = 2.0
+            digit,scale = 0,2.0
         elif z >= 4.0:
-            digit = 0
-            scale = 1.0
+            digit,scale = 0,1.0
         elif z >= 2.4:
-            digit = 1
-            scale = 0.5
+            digit,scale = 1,0.5
         elif z >= 2.0:
-            digit = 1
-            scale = 0.4 
+            digit,scale = 1,0.4
         elif z >= 1.5:
-            digit = 2
-            scale = 0.25
+            digit,scale = 2,0.25
         else: 
-            digit = 1
-            scale = 0.2            
+            digit,scale = 1,0.2
         scale *= faktor
         digit = digit - ex if digit >= ex else 0
         z = -0.01 if axmin < 0 else 0.99
@@ -720,5 +754,3 @@ class GpsUI():
             ytl = np.int32(yt) if dec == 0 else np.round(yt,dec)
             self.axPos.set_yticks(yt,ytl)
             self.axPos.set_ylabel('Distance (North) / m')
-        
-                

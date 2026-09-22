@@ -27,6 +27,7 @@ import platform
 # Only variables in gpsglob.py are intended for customization.
 
 MEAS_RUNNING = True         # all processes are stopped after setting False
+CLOSE_RECV = False          # if True, close application
 
 if MEAS_TIME == 0:
     MEAS_TIME = 1E6         # in sec
@@ -102,8 +103,25 @@ if OS == 'Windows':
 else:
     signal.signal(signal.SIGINT, stopMeas)
 
+# -------- start conditions--------------------------------------------------
 
-# -------- Buffer ----------------------------------
+def setStartConditions():
+    global MEAS_RUNNING
+    global SMP_TIME
+    global RESULT_LIST
+    global BUFFER
+    global NBUF
+    global BUFSKIP
+    
+    MEAS_RUNNING = True
+    SMP_TIME = np.int64(0)
+    RESULT_LIST = []
+    BUFFER.clear()
+    NBUF = 0
+    BUFSKIP = 0
+
+
+# -------- Buffer -----------------------------------------------------------
 
 def pushToBuffer(data):
     global BUFFER
@@ -165,7 +183,8 @@ def design_fir_lowpass(sample_rate, f_pass, f_stop, ripple_db=0.5, atten_db=60):
         w, H = sp.signal.freqz(h, worN=4000, fs=sample_rate)
         pass_mask = w <= f_pass
         stop_mask = w >= f_stop
-        max_pass_ripple_db = 20*np.log10(np.max(np.abs(np.abs(H[pass_mask]) - 1)) + 1e-16)
+        max_pass_ripple_db = 20*np.log10(np.max(np.abs(np.abs(H[pass_mask]) \
+                                         - 1)) + 1e-16)
         max_stop_db = 20*np.log10(np.max(np.abs(H[stop_mask])) + 1e-16)
         if max_pass_ripple_db <= ripple_db and max_stop_db <= -atten_db:
             return h
@@ -175,23 +194,27 @@ def design_fir_lowpass(sample_rate, f_pass, f_stop, ripple_db=0.5, atten_db=60):
 
 class FIRDecimator:
     """
-    Decimates a continuous complex baseband IQ data stream (e.g., complex64) by a 
-    factor of 2, using a linear-phase FIR filter for alias suppression.
-    Efficiency: Polyphase decomposition into two subfilters (half the number of taps,
-    half the rate) instead of “filter fully, then discard” -> approximately 2x less
-    computational effort. Streaming via lfilter with persistent zi state.
+    Decimates a continuous complex baseband IQ data stream (e.g., complex64) by 
+    a factor of 2, using a linear-phase FIR filter for alias suppression.
+    Efficiency: Polyphase decomposition into two subfilters (half the number of 
+    taps, half the rate) instead of “filter fully, then discard” -> approx. 2x
+    less computational effort. Streaming via lfilter with persistent zi state.
     """
 
-    def __init__(self, sample_rate, f_pass, f_stop=None, ripple_db=0.5, atten_db=60):
+    def __init__(self, sample_rate, f_pass,
+                 f_stop=None,
+                 ripple_db=0.5,
+                 atten_db=60):
         self.sample_rate = sample_rate
         if f_stop is None:
             f_stop = sample_rate / 4.0
         if f_stop > sample_rate / 4.0 + 1e-6:
-            raise ValueError("FIRDecimator: f_stop larger than sample_rate/4 (Aliasing).")
+            raise ValueError("FIRDecimator: f_stop larger than sample_rate/4.")
 
         h = design_fir_lowpass(sample_rate, f_pass, f_stop, ripple_db, atten_db)
         if len(h) % 2 == 0:
-            h = sp.signal.remez(len(h)+1, [0, f_pass, f_stop, sample_rate/2], [1, 0], fs=sample_rate)
+            h = sp.signal.remez(len(h)+1, [0, f_pass, f_stop, sample_rate/2],\
+                                          [1, 0], fs=sample_rate)
 
         self.h = h
         self.numtaps = len(h)
@@ -202,8 +225,10 @@ class FIRDecimator:
         self.h_even = h[0::2].astype(np.float64)
         self.h_odd = h[1::2].astype(np.float64)
 
-        self._zi_even = (sp.signal.lfilter_zi(self.h_even, [1.0]) * 0).astype(np.complex64)
-        self._zi_odd = (sp.signal.lfilter_zi(self.h_odd, [1.0]) * 0).astype(np.complex64)
+        self._zi_even = (sp.signal.lfilter_zi(self.h_even,
+                         [1.0]) * 0).astype(np.complex64)
+        self._zi_odd = (sp.signal.lfilter_zi(self.h_odd, \
+                                             [1.0]) * 0).astype(np.complex64)
         self._last_odd_branch_sample = np.complex64(0)
 
     def process(self, x):
@@ -215,10 +240,10 @@ class FIRDecimator:
 
         x_even = x[0::2]
         x_odd = x[1::2]
-
-        a, self._zi_even = sp.signal.lfilter(self.h_even, [1.0], x_even, zi=self._zi_even)
-        b, self._zi_odd = sp.signal.lfilter(self.h_odd, [1.0], x_odd, zi=self._zi_odd)
-
+        a, self._zi_even = sp.signal.lfilter(self.h_even, [1.0],
+                                             x_even, zi=self._zi_even)
+        b, self._zi_odd = sp.signal.lfilter(self.h_odd, [1.0], x_odd,
+                                            zi=self._zi_odd)
         b_delayed = np.empty_like(b)
         b_delayed[0] = self._last_odd_branch_sample
         b_delayed[1:] = b[:-1]
@@ -233,7 +258,7 @@ class FIRDecimator:
         self._last_odd_branch_sample = np.complex64(0)
 
 
-# ----------- Streaming real-time data ----------------        
+# ----------- Streaming real-time data ---------------------------------------
 
 async def streamLive():
     global MEAS_RUNNING
@@ -334,7 +359,7 @@ async def streamLive():
             sdrClosed = True
                    
 
-# ----------- Streaming saved data (2 or 4 byte IQ) -----------
+# ----------- Streaming saved data (2 or 4 byte IQ) --------------------------
 
 
 async def streamData(path,dataFile):
@@ -395,11 +420,11 @@ async def streamData(path,dataFile):
                             else:
                                 if FIR_FILTER:
                                     samples = (rawData[0::2].astype(np.float32)
-                                        + 1j * rawData[1::2].astype(np.float32))
+                                       + 1j * rawData[1::2].astype(np.float32))
                                     samples = dec.process(samples)
                                 else:
                                     samples = (rawData[0::4].astype(np.float32)
-                                        + 1j * rawData[1::4].astype(np.float32))
+                                       + 1j * rawData[1::4].astype(np.float32))
                             pushToBuffer(samples/1000)
                         else:
                             MEAS_RUNNING = False
@@ -419,7 +444,7 @@ async def streamData(path,dataFile):
         print(statusMsg)
              
 
-# -------- JSON Encoder for numpy ----------------------
+# -------- JSON Encoder for numpy --------------------------------------------
 
 class MyEncoder(json.JSONEncoder):
     def default(self, obj):
@@ -433,7 +458,7 @@ class MyEncoder(json.JSONEncoder):
             return super(MyEncoder, self).default(obj)
         
     
-# ----------- Save Results --------------------------------           
+# ----------- Save Results ---------------------------------------------------
             
 def saveResults(path,saveDate):
     try:
@@ -445,7 +470,7 @@ def saveResults(path,saveDate):
         print('Fehler: ',err)        
 
 
-# ------- Find maximum in correlation (code phase) ---------
+# ------- Find maximum in correlation (code phase) ---------------------------
 
 def findCodePhase(gpsCorr):
     mean = np.mean(gpsCorr)
@@ -460,7 +485,7 @@ def findCodePhase(gpsCorr):
     return delay,normMaxCorr
     
             
-# ------  demodulate doppler frequency, used for sweepFrequency ---------
+# ------  demodulate doppler frequency, used for sweepFrequency --------------
 
 def demodDoppler(data,dopplerFreq,dopplerPhase,N):                          
     factor = np.exp(-1j*(dopplerPhase+2*np.pi*dopplerFreq*SEC_TIME[:N]))
@@ -468,7 +493,7 @@ def demodDoppler(data,dopplerFreq,dopplerPhase,N):
     return factor*data[:N], np.remainder(dopplerPhase,2*np.pi)
 
 
-# -------- sweep frequency -------------
+# -------- sweep frequency ---------------------------------------------------
  
 
 def sweepAllSats(data,freq,satLst,satFound,itSweep=2):   
@@ -510,7 +535,7 @@ def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
     return sweepReady,freq,sorted(satFound,reverse=True)
    
           
-# ------- Exception handling & Output -------------------
+# ------- Exception handling & Output ----------------------------------------
 
 
 def printException():
@@ -535,7 +560,7 @@ def reportFoundSats(foundSats,sweepDT):
     print()
 
 
-# ------- Multiprocessing functions --------------
+# ------- Multiprocessing functions ------------------------------------------
 
 def runProc(inQ,outQ):
     while True:
@@ -657,7 +682,7 @@ def satCalc(actSatSet,pool,poolWorker,data,smpTime):
     return resLst
 
 
-# ------ select satellites -----------------------------------
+# ------ select satellites ---------------------------------------------------
 
 
 def getNewSats(actSatSet,illSatSet,foundSats,cpQLst):
@@ -681,19 +706,16 @@ def getNewSats(actSatSet,illSatSet,foundSats,cpQLst):
     return delSatSet,newSatSet
     
 
-# ------- main - process data  -------------------
+# ------- main - process data  -----------------------------------------------
 
-async def processData():   
+async def processData(sockUDP):
     global MEAS_RUNNING
     global SMP_TIME
     global RESULT_LIST
+    global CLOSE_RECV
 
     sweepAllFreq = True
     dopplerFreq = MIN_FREQ              
-
-    sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM) 
-    sockUDP.bind(('', UDP_PORT_2))         # accept all
-    sockUDP.setblocking(0)                 # no blocking
 
     pool,poolNo,poolWorker = initMultiProcPool(MAX_SAT)
     actSatSet = set()
@@ -706,14 +728,7 @@ async def processData():
     msg = ''
     sweepDT = []
 
-    time.sleep(1)                         # wait for gpseval to start
     try:
-        if NO_CODES not in NO_CODES_LST:
-            raise ValueError("Value of NO_CODES is not available")
-        if SEND_OVER_UDP:
-            # dummy message to send IP address to gpseval
-            sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
-
         while MEAS_RUNNING:
             
             if NBUF >= 1:
@@ -791,6 +806,10 @@ async def processData():
                 elif (msg==b'STOP'):
                       msg = ''
                       MEAS_RUNNING = False
+                elif (msg==b'CLOSE'):
+                      msg = ''
+                      MEAS_RUNNING = False
+                      CLOSE_RECV = True
 
             await asyncio.sleep(ASYNCIO_SLEEP_TIME)
             
@@ -800,29 +819,77 @@ async def processData():
         MEAS_RUNNING = False
         if SAVE_PICKLE:
             saveResults(DATA_PATH,SAVE_DATE)
-        sockUDP.close()
         closeMultiProcPool(pool)
         print('Pool closed')        
     
-              
-# --------------- Main ------------------        
+                  
+# --------------- Main -------------------------------------------------------
 
 async def main():
-    start = time.time()
-    loop = asyncio.get_event_loop()
-    task2 = loop.create_task(processData())
-    if LIVE_MEAS:
-        task1 = loop.create_task(streamLive())
-    else:
-        task1 = loop.create_task(streamData(DATA_PATH,BIN_DATA))
+    global CLOSE_RECV
 
-    await task2
-    print('Task2 finished')
-    await asyncio.wait_for(task1,1)
-    print('Task1 finished')
+    if NO_CODES not in NO_CODES_LST:
+        raise ValueError("Value of NO_CODES is not available")
+        
+    sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sockUDP.bind(('', UDP_PORT_2))         # accept all
+    sockUDP.setblocking(0)                 # no blocking
     
-    print(time.time()-start)
+    msg = ''
+    startMeas = False
+    print('\nWaiting for start signal ...\n')
+    
+    try:
+        while not CLOSE_RECV:
+        
+            if not SEND_OVER_UDP:
+                # run only once (e.g. PICKLE=True)
+                startMeas = True
+                CLOSE_RECV = True
+                
+            else:
+                # dummy message to send IP address to gpseval
+                sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
+                time.sleep(0.1)                   # wait for gpseval to start
+                
+                try:
+                    msg,addr = sockUDP.recvfrom(UDP_BUFSIZE_2)
+                except ConnectionResetError:
+                    pass
+                except socket.error as err:
+                    if err.args[0] != errno.EWOULDBLOCK:
+                        raise
+                if (msg == b'START'):
+                    msg = ''
+                    startMeas = True
+                elif (msg==b'CLOSE'):
+                      msg = ''
+                      CLOSE_RECV = True
+                      
+            if startMeas:
+                startMeas = False
+                setStartConditions()
+                startTime = time.time()
+                loop = asyncio.get_event_loop()
+                task2 = loop.create_task(processData(sockUDP))
+                if LIVE_MEAS:
+                    task1 = loop.create_task(streamLive())
+                else:
+                    task1 = loop.create_task(streamData(DATA_PATH,BIN_DATA))
+                await task2
+                print('Task2 finished')
+                await asyncio.wait_for(task1,1)
+                print('Task1 finished')
+                print(time.time()-startTime)
+                if not CLOSE_RECV:
+                    print('\nWaiting for start signal ...\n')
+                
+    finally:
+        sockUDP.close()
+        print('udp socket closed')
  
+ 
+# -------- start here --------------------------------------------------------
  
 if __name__ == "__main__":
             
@@ -834,4 +901,3 @@ if __name__ == "__main__":
         FFT_CACODE.append(fft(gpslib.GPSCacode(sat)))
         
     asyncio.run(main()) 
-

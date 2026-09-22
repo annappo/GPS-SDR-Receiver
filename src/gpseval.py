@@ -21,27 +21,33 @@ import time
 # ======== global variables ===================================================
 # Only variables in gpsglob.py are intended for customization.
 
-MEAS_RUNNING = True       # if False, all processes are stopped
+MEAS_RUNNING = True          # if False, all processes are stopped
 
-EPHEM_FILE = 'ephem.json' # filename of saved ephemerides
+EPHEM_FILE = 'ephem.json'    # filename of saved ephemerides
+EPHEMERIDES = {}             # orbit parameter of satellites
 
 # --- global lists and dictionairies ------------------------------------------
 
-ORB_LIST = {}            # save instances of SatOrb()
-FRAME_LIST = []          # list of subframes
-COPH_LIST = {}           # original code phases from measurement
-SAT_LOG = {}             # log errors and applied corrections
-SAT_RES = {}             # range estimates for satellites;
-                         # list of (tow,streamNo,rangeEst,measDelay)
-SATRES_LIST = []         # list of positions from satellites; tuples contain
-                         # (sat_No,tow,x,y,z,st+d_st,weekNum,dtms,cophStd)
-POS_LIST = []            # list of calculated ECEF positions (with outliers)
-OUTLIER_LIST = []        # list of outliers not used for positioning
-FAIL_LIST = []           # errors in fixing position;
-                         # list of (tow,streamNo,cause);
-                         # cause is either 'MAX_RESIDUAL' or 'EXCEPTION'
-EPHEMERIDES = {}         # orbit parameter of satellites
-SAT_ILL = set()          # set of unhealthy satellites; reported in ephemerides
+def clearAllData():
+    global ORB_LIST,FRAME_LIST,COPH_LIST,SAT_LOG,SAT_RES,SATRES_LIST,POS_LIST,\
+           OUTLIER_LIST,FAIL_LIST,EPHEMERIDES,SAT_ILL
+    
+    ORB_LIST = {}            # save instances of SatOrb()
+    FRAME_LIST = []          # list of subframes
+    COPH_LIST = {}           # original code phases from measurement
+    SAT_LOG = {}             # log errors and applied corrections
+    SAT_RES = {}             # range estimates for satellites;
+                             # list of (tow,streamNo,rangeEst,measDelay)
+    SATRES_LIST = []         # list of positions from satellites; tuples contain
+                             # (sat_No,tow,x,y,z,st+d_st,weekNum,dtms,cophStd)
+    SAT_ILL = set()          # set of unhealthy satellites (from ephemerides)
+    POS_LIST = []            # list of calculated ECEF positions (with outliers)
+    OUTLIER_LIST = []        # list of outliers not used for positioning
+    FAIL_LIST = []           # errors in fixing position;
+                             # list of (tow,streamNo,cause);
+                             # cause is either 'MAX_RESIDUAL' or 'EXCEPTION'
+    
+clearAllData()
 
 # --- least-squares-fit -------------------------------------------------------
 
@@ -65,20 +71,25 @@ class MyEncoder(json.JSONEncoder):
 
 # ------ Save and load ephemerides of satellites ------------------------------
 
-def saveEphemerides(path,ephemfile):
+def copyEphems(ephem):
     global ORB_LIST
-    date = datetime.datetime.now(datetime.UTC)
-
-    ephem = {}
-    # for human readability
-    ephem['UTC-Time'] = date.strftime('%Y-%m-%d %H:%M:%S')
-    date_utc = date.replace(tzinfo=datetime.timezone.utc)
-    ephem['POSIX-Time'] = int(date_utc.timestamp())
 
     for satNo in ORB_LIST:
         satOrbit = ORB_LIST[satNo]
         if satOrbit.data.ephemOk:
             ephem[satNo] = satOrbit.data.ephemData
+    
+    return ephem
+
+
+def saveEphemerides(path,ephemfile):
+    date = datetime.datetime.now(datetime.UTC)
+    ephem = {}
+    # for human readability
+    ephem['UTC-Time'] = date.strftime('%Y-%m-%d %H:%M:%S')
+    date_utc = date.replace(tzinfo=datetime.timezone.utc)
+    ephem['POSIX-Time'] = int(date_utc.timestamp())
+    ephem = copyEphems(ephem)
     try:
         with open(path+ephemfile,'w') as file:
             json.dump(ephem,file,indent=2,cls=MyEncoder)
@@ -494,40 +505,35 @@ def prepCodePhase(coPhLst,noPhaseErr):
 # ------- main - process data  ------------------------------------------------
 
 def processData():
-    global MEAS_RUNNING
-    global FRAME_LIST
-    global SATRES_LIST
-    global POS_LIST
-    global COPH_LIST
-    global FAIL_LIST
-    global OUTLIER_LIST
-    global LOAD_PICKLE
-    global CONF_HEIGHT
-    global HEIGHT
+    global MEAS_RUNNING,FRAME_LIST,SATRES_LIST,POS_LIST,COPH_LIST,FAIL_LIST,\
+           OUTLIER_LIST,LOAD_PICKLE,CONF_HEIGHT,HEIGHT,EPHEMERIDES
 
     # initalize user interface
     gpsUI = gpsui.GpsUI(outDist=MIN_OUT_DIST,height=HEIGHT,
                         confHeight=CONF_HEIGHT,viewPos=LOCATION_AREA)
-    resetStats = True
-    dataIdx = 0
+    resetAll = True
     addr = None
     sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        sockUDP.bind((UDP_ALL, UDP_PORT))  # binding is for receiving messages
+        sockUDP.bind((UDP_ALL, UDP_PORT))      # for receiving messages
     except:
         printException()
         plt.close()
         MEAS_RUNNING = False
         
     sockUDP.setblocking(0)
+    evalStarted = False                        # triggered by start button
 
-    swpTime,allSkipData,noPhaseErr,nof = 0,0,0,0
-    geoSecTrack = []                        # gpx is not reset with RESET_STATS
-    geoPosTrack = []
-    gstStart = 0                            # first location to show on map
     try:
         while MEAS_RUNNING:
-            
+        
+            if resetAll:
+                dataIdx = 0                    # for pickle data
+                swpTime,allSkipData,noPhaseErr,nof = 0,0,0,0
+                geoSecTrack,geoPosTrack = [],[]
+                gstStart = 0                   # first location to show on map
+                resetAll,resetStats = False,True
+                
             if resetStats:
                 ecefAllPos,OUTLIER_LIST,FAIL_LIST = [],[],[]
                 errLst,swpLst = {},{}
@@ -536,20 +542,21 @@ def processData():
                 allSkipData = 0
                 meanSec = (0,0)
                 locTrack,meanSecTrack = [(0,0)],[(0,0)]
-                ecefViewPos = gpslib.geoToEcef(LOCATION_AREA[0],LOCATION_AREA[1],0)
+                ecefViewPos = gpslib.geoToEcef(LOCATION_AREA[0],
+                                               LOCATION_AREA[1],0)
                 gpsUI.printMeanSecTrack(meanSecTrack)
                 gpsUI.printTrack(locTrack)
-                gstStart = len(geoSecTrack)
-                gptStart = len(geoPosTrack)
+                gstStart,gptStart = len(geoSecTrack),len(geoPosTrack)
                 resetStats = False
 
             events,confHeight,txtHeight = gpsUI.getEvents()
-            trigStop,trigClose,trigSweep,trigShowMap,resetStats,zoom = events
-            CONF_HEIGHT = confHeight
-            HEIGHT = int(txtHeight)
+            CONF_HEIGHT,HEIGHT = confHeight,int(txtHeight)
+            trigStart,trigStop,trigClose,trigSweep,\
+                      trigShowMap,resetStats,zoom = events
             dataPck,loc = None,None
+            
             try:
-                if LOAD_PICKLE:
+                if LOAD_PICKLE and evalStarted:
                     dataPck = MEAS_DATA[dataIdx]
                     dataIdx += 1
                 else:
@@ -558,8 +565,8 @@ def processData():
                         raise ValueError('got address')
                     
             except IndexError:
-                # end of MEAS_DATA is reached, switch to UDP
-                LOAD_PICKLE = False
+                # end of MEAS_DATA is reached
+                evalStarted = False
             except ValueError:
                 pass
             except socket.error as e:
@@ -630,40 +637,53 @@ def processData():
                 SATRES_LIST += satResLst
                                                         
             gpsUI.setPrintScale(meanSec,zoom)
+            
             if trigShowMap:
                 gpsUI.showMap(geoSecTrack[gstStart:],geoPosTrack[gptStart:])
+                
             if trigSweep or (swpTime>=SWEEP_ALL_DT and SWEEP_ALL_DT>0):
                 if addr is not None:
                     sockUDP.sendto(b'SWEEP',(addr[0],UDP_PORT_2))
                 swpTime = 0
+                
+            if not evalStarted and trigStart:
+                if addr is not None:
+                    sockUDP.sendto(b'START',(addr[0],UDP_PORT_2))
+                evalStarted = True
+                clearAllData()
+                gpsUI.clearAll()
+                resetAll=True
+                    
             if trigStop:
-                LOAD_PICKLE = False
+                evalStarted = False
                 if addr is not None:
                     sockUDP.sendto(b'STOP',(addr[0],UDP_PORT_2))
+                    
             if trigClose:
                 if addr is not None:
-                    sockUDP.sendto(b'STOP',(addr[0],UDP_PORT_2))
+                    sockUDP.sendto(b'CLOSE',(addr[0],UDP_PORT_2))
                 MEAS_RUNNING = False
                 
+            if trigClose or trigStop:
+                if SAVE_EVAL_RES:
+                    saveResults(DATA_PATH,SAVE_DATE)
+                if SAVE_TRACK:
+                    saveGeoTrack(geoSecTrack,DATA_PATH,SAVE_DATE)
+                EPHEMERIDES = copyEphems(EPHEMERIDES)
+
             gpsUI.updateCanvas()
             if dataPck is None:
                 time.sleep(UDP_WAIT_TIME)
             
     except BaseException:
         printException()
+        
     finally:
         MEAS_RUNNING = False
         sockUDP.close()
-        
-    try:
-        if SAVE_EVAL_RES:
-            saveResults(DATA_PATH,SAVE_DATE)
         if SAVE_EPHEM:
             saveEphemerides(DATA_PATH,EPHEM_FILE)
-        if SAVE_TRACK:
-            saveGeoTrack(geoSecTrack,DATA_PATH,SAVE_DATE)
-    except BaseException as err:
-        printException()
+
     
 
 # ------- main ----------------------------------------------------------------
