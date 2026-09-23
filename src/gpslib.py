@@ -22,7 +22,7 @@ ROLLOVER = 2                    # for GPS time, next rollover is on Sun,
 LEAPSEC = 18                    # in s; difference of GPS and UTC time
                                 # UTC + 18 sec = GPS
 
-# -- Sets of quantities in subframes or from calculations -----------------
+# -- Sets of quantities in subframes or from calculations --------------------
 
 # for information only, not used in code
 subFrame1 = {'ID','tow','weekNum','satAcc','satHealth','Tgd','IODC','Toc',
@@ -58,7 +58,7 @@ floatVal = {'height','lat','lon','AMP','CRM','FRQ','Tgd','af2','af1','af0',
 string   = {'EPH'}
 
 
-# ----- Integer multiple interpolation of cacode -----------------
+# ----- Integer multiple interpolation of cacode -----------------------------
 
 def multiCacode(satNo,multiFactor):
     code = cacodes[satNo]
@@ -69,16 +69,16 @@ def multiCacode(satNo,multiFactor):
     x = np.arange(len(y),dtype=MY_FLOAT)
     return x, y
 
-# ----- Interpolation of cacode to SMP_CODE points --------------
+# ----- Interpolation of cacode to SMP_CODE points ---------------------------
 
 def GPSCacode(satNo):
-    multiFactor = SMP_CODE // 1000        
+    multiFactor = SMP_CODE // 1000
     x,y = multiCacode(satNo,multiFactor)
     xp = np.linspace(x[0],x[-1],SMP_CODE,endpoint=True,dtype=MY_FLOAT)
     yp = np.interp(xp,x,y)
     return yp
 
-# ---------------------------------------------------------------
+# ----------------------------------------------------------------------------
 
 def GPSCacodeRep(satNo,NCopies,delay):
     y0 = GPSCacode(satNo)
@@ -89,7 +89,7 @@ def GPSCacodeRep(satNo,NCopies,delay):
     return y1
 
 
-# ----------- Class Subframe -----------------------------------------------
+# ----------- Class Subframe -------------------------------------------------
 # Input for the function Extract() is a stream of bits (int8, 1 and 0)
 # representing a subframe of length 300 beginning with the preamble (normal or
 # inverted). Output is a status word. If valid the decoded subframe parameters
@@ -343,7 +343,7 @@ class Subframe():
         self._Cuc = self.BinToInt(self._words[5,0:16],
                                   signed=True)*2.0**(-29)              # in rad
         self._e = self.BinToInt(np.append(self._words[5,16:24],
-                                self._words[6,0:24]))*2**(-33)         # no unit
+                                self._words[6,0:24]))*2**(-33)        # no unit
         self._Cus = self.BinToInt(self._words[7,0:16],
                                   signed=True)*2.0**(-29)              # in rad
         self._sqrtA = self.BinToInt(np.append(self._words[7,16:24],
@@ -421,7 +421,7 @@ class Subframe():
         return z
 
 
-# ---------------------------- Class SatPos() ----------------------------
+# ---------------------------- Class SatPos() --------------------------------
 # calculates orbit parameter and position of a satellite for a given time
 # Result: (X,Y,Z), orbit parameters and corrections of satellite time.
 # Based on GPS Standard Positioning Signal Specification, 2nd Edition 1995
@@ -643,7 +643,7 @@ class SatPos():
 
         return X,Y,Z,dt_sv
 
-# -------------------------- Class SatData() --------------------------------
+# -------------------------- Class SatData() ---------------------------------
 # Subframes from a satellite are passed to a SatData() instance to build
 # ephemeris and a time table of (tow,ST). A complete ephemeris table from
 # subframes 1 to 3 is built by reading many subframes. The validity of the
@@ -794,8 +794,8 @@ class SatData():
 # Input for the function readFrame() are dictionairies each containing a single
 # subframe. Many succeeding subframes are passed to an instance of SatData() to
 # build an ephemeris table and a reference time table. A SatPos() instance is
-# used to evaluate this data and to calculate the positions of the satellite for
-# corrected GPS times using the time table. Feeding the function evalCodePhase()
+# used to evaluate the data and to calculate the positions of the satellite for
+# corrected GPS times using the time table. Feeding the function evalCodePhase
 # with a list of code phases for given stream numbers outputs a list of tuples
 # with satellite positions (x,y,z) at corrected satellite time
 # (tow,n*NO_CODES*1ms) and corrected receiving time ST.
@@ -892,7 +892,7 @@ class SatOrbit():
         minFitNo = NO_CODES // 2                 # min no of entries for fit
         maxFitNo = 100
         diffTol = 0.1*SMP_CODE                   # tolerance; depends on maxGap
-        
+
         resetRef = True
 
         # The check on code phase overflow in between streams is done by
@@ -902,7 +902,7 @@ class SatOrbit():
         # (even with missing streams) are below diffTol.
         if  cpl_SNO[0]-self.lastSNO > maxGap:     # if gap too large for fit
             return resetRef,[],[]                 # reset ref time
-            
+
         elif cpl_SNO[0]-self.lastSNO > minGap:
             if len(self.cpLst) >= minFitNo:
                 x,y = zip(*self.cpLst[-maxFitNo:]) # linear fit; max. curvature
@@ -921,7 +921,7 @@ class SatOrbit():
         diff = self.lastCP - cpl_CP[0]
         if np.isclose(abs(diff),SMP_CODE,rtol=1E-5,atol=diffTol):
             cpl_CP += np.sign(diff)*SMP_CODE
-            
+
         return False,cpl_SNO,cpl_CP
 
 
@@ -932,7 +932,7 @@ class SatOrbit():
         self.REF_TIME = None
         self.REF_EPHEM = None
 
-    
+
     def evalCodePhase(self,cpl,relCorr=True):
     # --- Input ------------------------------------------
     #   cpl: list of (stream no, code phase)
@@ -946,7 +946,7 @@ class SatOrbit():
     #   weekNum : week number
     #   cophStd : code phase standard deviation
     # ----------------------------------------------------
-    
+
     # === Overview =======================================
     #   1) Check validity of cpl and reference time
     #   2) read reference parameter and filter cpl
@@ -958,32 +958,32 @@ class SatOrbit():
         result = []
 
         # --- check validity of cpl and reference -----------------------------
-        
+
         # reset time reference in case of phase error
         if len(cpl) > 0:
             if cpl[0][1] is None:                # phase error occured
                 self.PHASE_ERR.append(cpl[0][0]) # save error to exclude frames
                 self.data._timeData = []         # all time refs are invalid;
                 self.clearCPRef()                # reset (TOW,ST)
-                
+
                 return []
 
         # set new REF_TIME and clear history in case of updated ephemeris
         if self.REF_TIME is not None and self.data.ephemOk \
         and self.data.ephemData['IODC'] != self.REF_EPHEM['IODC']:
             self.clearCPRef()
-            
+
         if self.REF_TIME is None and len(self.data._timeData) > 0:
             self.REF_TIME = self.data._timeData[-1]  # (TOW,ST)
             self.REF_EPHEM = self.data.ephemData.copy()
 
         if len(cpl) == 0 or self.REF_TIME is None:
-        
+
             return []
 
 
         # --- read reference parameter ----------------------------------------
-                    
+
         # REF_TIME links transmission time TOW of a subframe (preambel)
         # to its receiving time ST.
 
@@ -1003,15 +1003,15 @@ class SatOrbit():
         if ST_SNO > self.lastSNO:
             self.lastSNO = ST_SNO                # reference should only be
             self.lastCP = ST_DEL                 # applied to subsequent streams
-            
+
         cpl = list(filter(lambda item: item[0] > self.lastSNO,cpl))
-        
+
         if len(cpl) == 0:
             return []
 
 
         # --- correct code phases regarding overflow --------------------------
-        
+
         cpl_SNO,cpl_CP = zip(*cpl)
         cpl_CP = np.asarray(cpl_CP)
 
@@ -1021,19 +1021,19 @@ class SatOrbit():
         # lists of code phases must also be corrected regarding this overflow.
 
         resetRef,cpl_SNO,cpl_CP = self.correctCPOfl(cpl_SNO,cpl_CP)
-        
+
         if resetRef:                             # a new time ref is needed if
             self.clearCPRef()                    # a reliable reconstruction is
             return []                            # not possible
-            
+
         # A fit to the code phase curve provides two pieces of information;
         # slope: used below to correct phase regarding its position in stream
         # standard deviation: used later as weight in LSF for position fixing
-        
+
         cophStd,slopeCP = self.getStdDev(cpl_SNO,cpl_CP)
 
         # append corrected code phase list to previous results
-        
+
         cpl = list(zip(cpl_SNO,cpl_CP))
         self.cpLst += cpl
         self.lastSNO,self.lastCP = cpl[-1]
@@ -1050,7 +1050,7 @@ class SatOrbit():
         streamNo = ST // SMP_STREAM            # contains preamble ST
         dtms = 0                               # for code phase of preamble
         CP = cpl_CP[0]                         # first code phase of list
-        
+
         # codeNo is position of gold code within stream 0 .. NO_CODES-1
         codeNo = ST // SMP_CODE - streamNo * NO_CODES
 
@@ -1063,7 +1063,7 @@ class SatOrbit():
         # transmission times (TOW, DT=n*NO_CODES in ms). The related receiving
         # times (smpTime) are calculated from the measured code  phases and
         # several corrections.
-        
+
         idx = 0
         while idx < len(cpl_SNO):
             if cpl_SNO[idx] < streamNo:       # should not happen
@@ -1080,7 +1080,7 @@ class SatOrbit():
 
                 # correction of CP due to measurement in center of stream
                 corrCP = (codeNo+CP//SMP_CODE-NO_CODES//2)*slopeCP
-                
+
                 smpTime = (ST+CP+corrCP)/SMP_RATE +dtms/1000 + d_st  # in s
                 result.append((self._satNo,TOW,x,y,z,smpTime,weekNum,
                                dtms,cophStd))
@@ -1100,20 +1100,20 @@ class SatOrbit():
         return result
 
 
-# -------- Class SatStream() -------------
+# -------- Class SatStream() -------------------------------------------------
 
 class SatStream():
     PREAMBLE = np.array([1,-1,-1,-1,1,-1,1,1],dtype=np.int8)
-    DF_GAIN1 = 10                                # PLL gain before phaseLock
-    DF_GAIN2 = 1                                 # PLL gain after phaseLock
-    MIN_CORR_Q = -0.9                            # threshold for sweep trigger
-    INVALID_BIT = -1                             # marker in GPSBITS_ST for invalid bit
-    MIN_EDGES = 10                               # min length in EDGES before evaluation
-    MIN_EDGE_SN = 3                              # min amplitude for edge event as
-                                                 # signal-to-noise ratio
-    AVG_PHASE_OFFSET = 4                         # average no for phase offset
-    MIN_DIFF_PHASE = 2.0                         # if phase jump > minDiff, add pi
-    THRES_LOCKED_PHASE = 0.1                     # threshold for locked state
+    DF_GAIN1 = 10                      # PLL gain before phaseLock
+    DF_GAIN2 = 1                       # PLL gain after phaseLock
+    MIN_CORR_Q = -0.9                  # threshold for sweep trigger
+    INVALID_BIT = -1                   # marker in GPSBITS_ST for invalid bit
+    MIN_EDGES = 10                     # min length in EDGES before evaluation
+    MIN_EDGE_SN = 3                    # min amplitude for edge event as
+                                       # signal-to-noise ratio
+    AVG_PHASE_OFFSET = 4               # average no for phase offset
+    MIN_DIFF_PHASE = 2.0               # if phase jump > minDiff, add pi
+    THRES_LOCKED_PHASE = 0.1           # threshold for locked state
 
     def __init__(self,satNo,freq=0,itSweep=20,corrMin=8,\
                  corrAvg=8,sweepCorrAvg=4,delay=0):
@@ -1123,10 +1123,10 @@ class SatStream():
         # first entry of EDGES is sign of edge, then (MS_TIME,SMP_TIME)
         self.EDGES = [0]
         self.PHASE_LOCKED = False
-        self.PHASE = 0.0                        # Hz; doppler frequency
-        self.MIN_FREQ = -5000.0                 # Hz; lowest doppler frequency
-        self.MAX_FREQ = +5000.0                 # Hz; highest doppler frequency
-        self.STEP_FREQ = 200                    # Hz; step size for searching
+        self.PHASE = 0.0                       # Hz; doppler frequency
+        self.MIN_FREQ = -5000.0                # Hz; lowest doppler frequency
+        self.MAX_FREQ = +5000.0                # Hz; highest doppler frequency
+        self.STEP_FREQ = 200                   # Hz; step size for searching
         self.FREQ = freq
         self.GPSBITS = np.array([],dtype=np.int8)     # bit array of +1 and -1
         self.GPSBITS_ST = np.array([],dtype=np.int64) # SMP_TIME of edges
@@ -1135,37 +1135,37 @@ class SatStream():
         self.SMP_TIME = 0
         self.FFT_CACODE = fft(GPSCacode(satNo))
         self.DELAY = delay
-        self.NO_SEC = 1008 // NO_CODES           # no of streams in 1 sec
-        self.NO_BEFORE_CALC = self.NO_SEC        # eval & send subframes
-                                                 # once in a second
+        self.NO_SEC = 1008 // NO_CODES         # no of streams in 1 sec
+        self.NO_BEFORE_CALC = self.NO_SEC      # eval & send subframes
+                                               # once in a second
         self.CORR_MIN = corrMin
         self.CORR_AVG = min(corrAvg,NO_CODES)
         self.SWEEP_CORR_AVG = sweepCorrAvg
         self.CACODE_REP = GPSCacodeRep(satNo,NO_CODES,0)
-        self.STD_DEV = 0.005                     # mean value over 1 sec 
-        self.AMPLITUDE = 0.0                     # ditto
-        self.MAX_CORR = 0.0                      # ditto
-        self.AMP_LST = []                        # for calculation of mean value 
-        self.STD_LST = []                        # ditto
-        self.MAX_CORR_LST = []                   # ditto
+        self.STD_DEV = 0.005                   # mean value over 1 sec
+        self.AMPLITUDE = 0.0                   # ditto
+        self.MAX_CORR = 0.0                    # ditto
+        self.AMP_LST = []                      # for calculation of mean value
+        self.STD_LST = []                      # ditto
+        self.MAX_CORR_LST = []                 # ditto
         self.SWEEP = False
-        self.SWEEP_DT = 0.7*NO_CODES             # ms; limit sweep time to avoid
-                                                 # missing the next sample stream
-        self.IT_SWEEP = itSweep                  # limit max. sweep iterations
+        self.SWEEP_DT = 0.7*NO_CODES           # ms; limit sweep time to avoid
+                                               # missing the next sample stream
+        self.IT_SWEEP = itSweep                # limit max. sweep iterations
         self.PREV_STREAM_NO = 0
-        self.PREV_SIGNAL = 0                     # used in decodeData
-        self.DF_NO = self.NO_SEC                 # no of entries in DF
-        self.DF = [0]                            # drift of doppler frequeny
-        self.MAX_DF_DRIFT = 20/self.NO_SEC       # 20Hz/s; limit for freq change
-        self.CORR_Q = 0                          # -1..+1; mean of corr results
-                                                 # of last 60 sec (CORRLST_NO)
-        self.CORR_L = 0                          # ditto, but only last second
-        self.CORRLST_NO = 60*self.NO_SEC         # no of entries in CORRLST
-        self.CORRLST = [0]                       # codePhase correlations
-        self.REP_SWEEP = False                   # report sweep in sent data
-        self.CALC_PLOT = False                   # calc plot data of amplitude
-        self.GPSDATA = []                        # measured amplitude
-        self.BITDATA = []                        # amplitude from evaluation
+        self.PREV_SIGNAL = 0                   # used in decodeData
+        self.DF_NO = self.NO_SEC               # no of entries in DF
+        self.DF = [0]                          # drift of doppler frequeny
+        self.MAX_DF_DRIFT = 20/self.NO_SEC     # 20Hz/s; limit for freq change
+        self.CORR_Q = 0                        # -1..+1; mean of corr results
+                                               # of last 60 sec (CORRLST_NO)
+        self.CORR_L = 0                        # ditto, but only last second
+        self.CORRLST_NO = 60*self.NO_SEC       # no of entries in CORRLST
+        self.CORRLST = [0]                     # codePhase correlations
+        self.REP_SWEEP = False                 # report sweep in sent data
+        self.CALC_PLOT = False                 # calc plot data of amplitude
+        self.GPSDATA = []                      # measured amplitude
+        self.BITDATA = []                      # amplitude from evaluation
         self.PLL_DATA = np.asarray([],dtype=MY_COMPLEX)
         self.MIN_PLL_DATA = 30 if NO_CODES<24 \
                                else NO_CODES     # min length of PLL_DATA
@@ -1222,7 +1222,7 @@ class SatStream():
         self.MAX_CORR_LST.append(maxCorr)
         if len(self.MAX_CORR_LST)>self.NO_SEC:
             del self.MAX_CORR_LST[0]
-        
+
         return np.mean(self.MAX_CORR_LST)
 
 
@@ -1232,10 +1232,10 @@ class SatStream():
         self.STD_LST.append(np.std(absData))
         if len(self.AMP_LST)>self.NO_SEC:
             del self.AMP_LST[0]
-            del self.STD_LST[0]            
+            del self.STD_LST[0]
         meanStdDev = np.mean(self.STD_LST)
         meanAmp = np.mean(self.AMP_LST)/meanStdDev
-        
+
         return meanAmp,meanStdDev
 
 
@@ -1284,8 +1284,8 @@ class SatStream():
                 self.DELAY = delay
 
             # gpsData (amplitude) has NO_CODES complex data points (1 per ms)
-            gpsData = self.decodeData(data,self.DELAY)            
-            self.AMPLITUDE,self.STD_DEV = self.meanAmplitude(gpsData)            
+            gpsData = self.decodeData(data,self.DELAY)
+            self.AMPLITUDE,self.STD_DEV = self.meanAmplitude(gpsData)
             self.MAX_CORR = self.meanMaxCorr(normMaxCorr)
 
             # Process and send data once in a second
@@ -1380,17 +1380,17 @@ class SatStream():
         for i in range(1,pts+1):
             y[pts+i] = gpsCorr[mx+i] if mx+i<lgc else gpsCorr[mx+i-lgc]
             y[pts-i] = gpsCorr[mx-i] if mx-i>=0  else gpsCorr[mx-i+lgc]
-        
+
         initial_guess = [gpsCorr[mx],0,2*pts,min(y[0],y[2*pts])]
         popt, pcov = curve_fit(self.triangle_func,x,y,p0=initial_guess)
         fit_amp,fit_center,fit_width,fit_baseline = popt
-        
+
         fitmax = mx + fit_center
         if fitmax < -0.5:
             fitmax += SMP_CODE
         if fitmax > SMP_CODE - 0.5:
             fitmax -= SMP_CODE
-        
+
         return fitmax
 
     # fit to correlation peak using only 3 points
@@ -1494,7 +1494,7 @@ class SatStream():
         delay = -1
         coPh = -1
         dt = 0
-        
+
         t0 = time.perf_counter()
         while delay < 0 and (j < self.IT_SWEEP and dt < self.SWEEP_DT):
             delay,maxCorr,coPh,normMaxCorr = self.getCorrMax(\
@@ -1526,7 +1526,7 @@ class SatStream():
     # Incomplete data at the end having a length < len(C/A code) are saved in
     # PREV_SAMPLES for next call.
     def decodeData(self,data,delay):
-        MIN_EDGE_AMP = self.MIN_EDGE_SN*self.STD_DEV  # minimum amplitude change
+        MIN_EDGE_AMP = self.MIN_EDGE_SN*self.STD_DEV  # min amplitude change
                                                       # to pass as edge event
         # determine last sign in EDGES
         prevSign = (2*(len(self.EDGES) % 2) - 1) * self.EDGES[0]
@@ -1600,7 +1600,7 @@ class SatStream():
         bits = []
         bitsSmpTime = []
         n = len(self.EDGES)                      # edges from 1..n-1
-        
+
         if n > 3:                                # at least three edge values
             edgeSign = self.EDGES[0]             # sign of first edge
             t1,st1 = self.EDGES[1]
@@ -1622,18 +1622,19 @@ class SatStream():
                     m,r = np.divmod(t3-t2,20)
                     if m>0 and r==0:
                         bits += [edgeSign]
-                        bitsSmpTime += [self.INVALID_BIT] # t2-t1 is invalid bit
+                        bitsSmpTime += [self.INVALID_BIT] # t2-t1 is invalid 
 
                         bits += [-edgeSign]*m    # t3-t2 is valid
                         bitsSmpTime += [st2]
                         bitsSmpTime += [0]*(m-1)
-                        
+
                         t1,st1 = t3,st3         # same edge sign
                         i += 2
                     else:                       # both t2-t1 and t3-t2 are
                         i += 2                  # invalid; ignore edges t2,t3
-                                    
-            self.EDGES = [edgeSign,(t1,st1)]+self.EDGES[i:n] # delete evaluated data
+
+            # delete evaluated data
+            self.EDGES = [edgeSign,(t1,st1)]+self.EDGES[i:n] 
 
         bits = np.asarray(bits,dtype=np.int8)    # array of +1 and -1 values
         bitsSmpTime = np.asarray(bitsSmpTime,dtype=np.int64)
@@ -1671,7 +1672,7 @@ class SatStream():
             while ok and start+300 < len(gb):   # ok=True if start was changed
                 sf = Subframe()                 # at the end of the loop
                 invalid = self.INVALID_BIT in gpsBitsSmpTime[start:start+300]
-                                                # ST=INVALID_BIT marks invalid bits
+                                                # discard if ST=INVALID_BIT 
                 if not invalid and (sf.Extract(gb[start:start+300]) == 0):
                     ST = gpsBitsSmpTime[start]
                     if sf.ID == 1:
@@ -1825,9 +1826,6 @@ def rotEarth(recPos,rangeEst):
 
     return dp
 
-# see https://en.wikipedia.org/wiki/Gauss%E2%80%93Newton_algorithm
-# and https://en.wikipedia.org/wiki/Weighted_least_squares
-#
 # Position of receiver and propagation time t0 of Satellite 0 is calculated
 # from known satellite positions and measured time delays between subframes
 # number of satellites, i.e. dimension of satPos, must be n >= 4.

@@ -10,7 +10,7 @@ import numpy as np
 from gpsglob import DLL_DIR
 
 # ---------------------------------------------------------------------------
-# Load libraries 
+# Load libraries
 # ---------------------------------------------------------------------------
 
 lib = None
@@ -26,7 +26,7 @@ if sys.platform == "win32":
         except OSError:
             continue
 else:
-    # macOS/Linux 
+    # macOS/Linux
     libpath = ctypes.util.find_library("airspy")
     if libpath:
         lib = ctypes.CDLL(libpath)
@@ -58,7 +58,7 @@ AIRSPY_SAMPLE_UINT16_REAL = 4
 AIRSPY_SAMPLE_RAW = 5
 
 SAMPLE_QUEUE_SIZE = 100      # an entry has 65536 samples (numpy.complex64)
-DROPPED = 1                  # Rueckgabewert von Airspy.get_samples()
+DROPPED = 1                  # return value of Airspy.get_samples()
 
 class airspy_device(ctypes.Structure):
     pass
@@ -77,7 +77,7 @@ class airspy_transfer(ctypes.Structure):
         ("sample_type",     ctypes.c_int),
     ]
 
-AIRSPY_CALLBACK = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.POINTER(airspy_transfer))
+AIRSPY_CALLBACK=ctypes.CFUNCTYPE(ctypes.c_int,ctypes.POINTER(airspy_transfer))
 
 # --------------------------------
 # API functions
@@ -133,26 +133,26 @@ lib.airspy_error_name.restype = ctypes.c_char_p
 class Airspy:
 
     def __init__(self):
-        self.dev_ptr = DevicePtr()        
+        self.dev_ptr = DevicePtr()
         self.open()
-        self.q = queue.Queue(maxsize=SAMPLE_QUEUE_SIZE) 
+        self.q = queue.Queue(maxsize=SAMPLE_QUEUE_SIZE)
         self._cb = AIRSPY_CALLBACK(self._on_samples)
         self.running = False
         self._closed = False
-        self.total_dropped_samples = 0   # laufende Gesamtsumme, nur zur Diagnose
-        self._pending = deque()          # noch nicht per get_samples() abgeholte Blöcke: [ [iq_array, dropped], ... ]
-        self._pending_len = 0            # Summe der validen Samples aktuell in self._pending
-        self._pending_dropped = 0        # Summe der noch nicht verrechneten dropped-Samples in self._pending
+        self.total_dropped_samples = 0   
+        self._pending = deque()          
+        self._pending_len = 0
+        self._pending_dropped = 0
 
-    
+
     def check(self, result):
         if result != AIRSPY_SUCCESS:
             err = lib.airspy_error_name(result)
             if err is None:
                 raise RuntimeError(f"Airspy error {result}")
-            raise RuntimeError(err.decode())    
+            raise RuntimeError(err.decode())
 
-    
+
     def open(self):
         self.check(
             lib.airspy_open(
@@ -166,7 +166,7 @@ class Airspy:
             return
         self.stop_rx()
         lib.airspy_close(self.dev_ptr)
-        self._closed = True                
+        self._closed = True
 
 
     def start_rx(self):
@@ -177,33 +177,33 @@ class Airspy:
                 lib.airspy_start_rx(self.dev_ptr, self._cb, None)
             )
             self.running = True
-        
+
 
     def stop_rx(self):
         if self.running:
             lib.airspy_stop_rx(self.dev_ptr)
             self.running = False
-    
+
 
     def _on_samples(self, transfer_ptr):
         try:
             transfer = transfer_ptr.contents
-            n = transfer.sample_count                  # is 65536 (from airspy.c)!
-            dropped = int(transfer.dropped_samples)    # is m * 65536
+            n = transfer.sample_count                # is 65536 (from airspy.c)
+            dropped = int(transfer.dropped_samples)  # is m * 65536
             sample_type = transfer.sample_type
-            self.total_dropped_samples += dropped   
+            self.total_dropped_samples += dropped
 
             if sample_type == AIRSPY_SAMPLE_FLOAT32_IQ:
                 raw = (ctypes.c_float * (n * 2)).from_address(transfer.samples)
                 iq = np.frombuffer(raw, dtype=np.float32).copy()
                 iq = iq.view(np.complex64)                # no copy
-                #iq = iq[0::2] + 1j * iq[1::2]                
+                #iq = iq[0::2] + 1j * iq[1::2]
             elif sample_type == AIRSPY_SAMPLE_INT16_IQ:
                 raw = (ctypes.c_int16 * (n * 2)).from_address(transfer.samples)
                 iq = np.frombuffer(raw, dtype=np.int16).copy()
                 iq = iq.astype(np.float32).view(np.complex64)  # no copy
                 #iq = iq[0::2] + 1j * iq[1::2]
-            else: 
+            else:
                 raise ValueError("sample type not supported")
 
             item = (iq, dropped)
@@ -222,7 +222,7 @@ class Airspy:
             print("Error in Airspy-Callback:", file=sys.stderr)
             traceback.print_exc()
         return 0
-    
+
 
     def get_samples(self, sampleNo):
         """
@@ -233,12 +233,12 @@ class Airspy:
                    sampleNo consecutive valid IQ samples, no drops
                    within this window.
             DROPPED (constant, value 1)
-                   At least one drop has occurred within this window. 
-                   Nevertheless, exactly `sampleNo` time units (dropped 
-                   samples + any remaining valid samples) were removed 
-                   from the data stream so that the time base remains exact 
-                   for subsequent calls. The valid values are NOT copied in 
-                   this process (no unnecessary work for data that will be 
+                   At least one drop has occurred within this window.
+                   Nevertheless, exactly `sampleNo` time units (dropped
+                   samples + any remaining valid samples) were removed
+                   from the data stream so that the time base remains exact
+                   for subsequent calls. The valid values are NOT copied in
+                   this process (no unnecessary work for data that will be
                    discarded anyway).
             None
                    There is not yet enough data (neither values nor
@@ -261,7 +261,7 @@ class Airspy:
 
         remaining = sampleNo
         invalid = False
-        out = None      
+        out = None
         filled = 0
 
         while remaining > 0:
@@ -275,8 +275,8 @@ class Airspy:
                 self._pending_dropped -= take_drop
                 self._pending[0][1] = dropped - take_drop
                 if self._pending[0][1] > 0:
-                    break   # exit while loop; dropped data larger then sampleNo
-                continue    # next iteration in while loop
+                    break  # exit while loop; dropped data larger then sampleNo
+                continue   # next iteration in while loop
 
             take = len(block) if len(block) < remaining else remaining
             if not invalid:
@@ -293,8 +293,8 @@ class Airspy:
                 self._pending[0][0] = block[take:]
 
         return DROPPED if invalid else out
-    
-    
+
+
     def latest_block(self):
         block = None
         try:
@@ -303,7 +303,7 @@ class Airspy:
         except queue.Empty:
             pass
         return block
-    
+
 
     # Parameter value: 2_500_000 or 10_000_000
     def set_samplerate(self, samplerate):
@@ -314,8 +314,8 @@ class Airspy:
                     samplerate
                 )
             )
-    
-    # Parameter value: from 24 MHz to 1.75GHz 
+
+    # Parameter value: from 24 MHz to 1.75GHz
     def set_frequency(self, frequency):
         if not self._closed:
             self.check(
@@ -325,7 +325,7 @@ class Airspy:
                 )
             )
 
-    # Parameter value: 0..15 
+    # Parameter value: 0..15
     def set_lna_gain(self, lna_gain):
         if not self._closed:
             self.check(
@@ -335,7 +335,7 @@ class Airspy:
                 )
             )
 
-    # Parameter value: 0..15 
+    # Parameter value: 0..15
     def set_mixer_gain(self, mixer_gain):
         if not self._closed:
             self.check(
@@ -345,7 +345,7 @@ class Airspy:
                 )
             )
 
-    # Parameter value: 0..15 
+    # Parameter value: 0..15
     def set_vga_gain(self, vga_gain):
         if not self._closed:
             self.check(
@@ -379,7 +379,7 @@ class Airspy:
                 )
             )
 
-    # Parameter value: 0..21 
+    # Parameter value: 0..21
     def set_linearity_gain(self, linearity_gain):
         if not self._closed:
             self.check(
@@ -389,7 +389,7 @@ class Airspy:
                 )
             )
 
-    # Parameter value: 0..21 
+    # Parameter value: 0..21
     def set_sensitivity_gain(self, sensitivity_gain):
         if not self._closed:
             self.check(
@@ -399,7 +399,7 @@ class Airspy:
                 )
             )
 
-    # Parameter value: 0 (Disable BiasT) or 1 (Enable BiasT) 
+    # Parameter value: 0 (Disable BiasT) or 1 (Enable BiasT)
     def set_rf_bias(self, rf_bias):
         if not self._closed:
             self.check(

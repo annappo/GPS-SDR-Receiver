@@ -23,7 +23,7 @@ import sys
 import platform
 
 
-# ======== global variables =======================================
+# ======== global variables ==================================================
 # Only variables in gpsglob.py are intended for customization.
 
 MEAS_RUNNING = True         # all processes are stopped after setting False
@@ -31,19 +31,19 @@ CLOSE_RECV = False          # if True, close application
 
 if MEAS_TIME == 0:
     MEAS_TIME = 1E6         # in sec
-    
+
 NO_CODES_LST = (8,10,12,16,20,24,30,40,48,50) # list of available NO_CODES
 RTL_SR   = (2048,2304,2400)  # kHz; sample rates of RTL-SDR
 ASR2_SR = (2500,5000,10000) # kHz; sample rates of Airspy R2
 
-ABR_RCV = {RTL_SDR:'RTL',AIRSPY_R2:'ASR2'} # abbreviations                             
-                            
+ABR_RCV = {RTL_SDR:'RTL',AIRSPY_R2:'ASR2'} # abbreviations
+
 ASYNCIO_SLEEP_TIME = 1.e-4  # value must be > 0 in POSIX
 SMP_TIME = np.int64(0)      # in units of 1/SMP_RATE, ~0.5us; increased by
-                            # number of samples SMP_STREAM with each stream; 
+                            # number of samples SMP_STREAM with each stream;
                             # timestamp for first value in data array
 SEC_TIME = np.linspace(1,SMP_STREAM,SMP_STREAM,endpoint=True,
-                       dtype=MY_FLOAT)/SMP_RATE 
+                       dtype=MY_FLOAT)/SMP_RATE
                             # array of sample times in s;
                             # used in demodDoppler for frequency sweep
 SAT_ALL = list(range(1,33)) # currently active GPS satellites (PRN)
@@ -58,17 +58,17 @@ MIN_FREQ = -5000.0          # Hz; lowest doppler frequency
 MAX_FREQ = +5000.0          # Hz; highest doppler frequency
 STEP_FREQ = 200             # Hz; step size for searching
 
-# --- SDR: general settings ------------------------------------------
+# --- SDR: general settings --------------------------------------------------
 
 SDR_CENTERFREQ = 1575.42e6  # in Hz, L1 band of GPS
 
-# --- SDR-RTL --------------------------------------------------------
+# --- SDR-RTL ----------------------------------------------------------------
 # further parameter in gpsglob.py
 
 SDR_GAIN = 50               # tuner gain in dB
 SDR_BANDWIDTH = 0           # tuner bandwidth
 
-# --- Airspy R2 ------------------------------------------------------
+# --- Airspy R2 --------------------------------------------------------------
 # further parameter in gpsglob.py
 
 RF_BIAS     = 1            # bias-tee, 0 .. 1
@@ -76,16 +76,16 @@ LNA_GAIN   = 14            # default 14;  tuner gain, 0 .. 15 (1. stage)
 MIXER_GAIN = 12            # default 12; mixer gain, 0 .. 15 (2. stage)
 VGA_GAIN   = 13            # default 13; general gain 0.. 15 (before ADC)
 
-# --- variables for data buffer -------------------------------------
+# --- variables for data buffer ---------------------------------------------
 
 MAXBUFSIZE = 16             # max. number of buffer slots for samples
-BUFFER = deque([], maxlen=MAXBUFSIZE) 
+BUFFER = deque([], maxlen=MAXBUFSIZE)
                             # doubly ended queue; faster than list
 NBUF = 0                    # currently used buffer slots
 BUFSKIP = 0                 # counts number of skipped data streams
-                            # due to buffer overflows 
+                            # due to buffer overflows
 
-# -------- use of Ctrl-C & Ctrl-Break ------------------------------
+# -------- use of Ctrl-C & Ctrl-Break ----------------------------------------
 
 OS = platform.system()  # currently Windows and Linux are supported
 
@@ -103,7 +103,7 @@ if OS == 'Windows':
 else:
     signal.signal(signal.SIGINT, stopMeas)
 
-# -------- start conditions--------------------------------------------------
+# -------- start conditions---------------------------------------------------
 
 def setStartConditions():
     global MEAS_RUNNING
@@ -112,7 +112,7 @@ def setStartConditions():
     global BUFFER
     global NBUF
     global BUFSKIP
-    
+
     MEAS_RUNNING = True
     SMP_TIME = np.int64(0)
     RESULT_LIST = []
@@ -121,26 +121,26 @@ def setStartConditions():
     BUFSKIP = 0
 
 
-# -------- Buffer -----------------------------------------------------------
+# -------- Buffer ------------------------------------------------------------
 
 def pushToBuffer(data):
     global BUFFER
     global NBUF
     global BUFSKIP
-    
+
     if data is dev.DROPPED:
         BUFSKIP += 1
-        
+
     else:
         if NBUF >= MAXBUFSIZE:
             BUFFER.clear()
             NBUF = 0
             BUFSKIP += MAXBUFSIZE
-            
+
         BUFFER.append(data)
         NBUF += 1
-    
-    
+
+
 def pullFromBuffer():
     global BUFFER
     global NBUF
@@ -154,13 +154,13 @@ def pullFromBuffer():
     except IndexError:
         data = []
         skip = 0
-    
+
     return data,skip
 
 
-# ----------- FIR-Fiter for data decimation at high sample rates ----------------
+# ----------- FIR-Fiter for data decimation at high sample rates --------------
 
-def design_fir_lowpass(sample_rate, f_pass, f_stop, ripple_db=0.5, atten_db=60):
+def design_fir_lowpass(sample_rate,f_pass,f_stop,ripple_db=0.5,atten_db=60):
     """
     Designs a linear-phase FIR low-pass filter (Parks-McClellan/Remez)
     with a freely selectable passband edge and a fixed stopband edge, with
@@ -194,9 +194,9 @@ def design_fir_lowpass(sample_rate, f_pass, f_stop, ripple_db=0.5, atten_db=60):
 
 class FIRDecimator:
     """
-    Decimates a continuous complex baseband IQ data stream (e.g., complex64) by 
+    Decimates a continuous complex baseband IQ data stream (e.g., complex64) by
     a factor of 2, using a linear-phase FIR filter for alias suppression.
-    Efficiency: Polyphase decomposition into two subfilters (half the number of 
+    Efficiency: Polyphase decomposition into two subfilters (half the number of
     taps, half the rate) instead of “filter fully, then discard” -> approx. 2x
     less computational effort. Streaming via lfilter with persistent zi state.
     """
@@ -211,7 +211,7 @@ class FIRDecimator:
         if f_stop > sample_rate / 4.0 + 1e-6:
             raise ValueError("FIRDecimator: f_stop larger than sample_rate/4.")
 
-        h = design_fir_lowpass(sample_rate, f_pass, f_stop, ripple_db, atten_db)
+        h = design_fir_lowpass(sample_rate,f_pass,f_stop,ripple_db,atten_db)
         if len(h) % 2 == 0:
             h = sp.signal.remez(len(h)+1, [0, f_pass, f_stop, sample_rate/2],\
                                           [1, 0], fs=sample_rate)
@@ -268,11 +268,11 @@ async def streamLive():
         sdr.set_bias_tee(True)
         sdr.sample_rate = SMP_RATE
         if SDR_FREQCORR != 0:
-            sdr.freq_correction = SDR_FREQCORR    
-        sdr.center_freq = SDR_CENTERFREQ   
-        sdr.gain = SDR_GAIN 
-        sdr.bandwidth = SDR_BANDWIDTH    
-    
+            sdr.freq_correction = SDR_FREQCORR
+        sdr.center_freq = SDR_CENTERFREQ
+        sdr.gain = SDR_GAIN
+        sdr.bandwidth = SDR_BANDWIDTH
+
         sdrClosed = False
         measTimeout = False
         loop = asyncio.get_running_loop()
@@ -285,8 +285,8 @@ async def streamLive():
                 sno += 1
                 if sno > SKIP_STREAMS:
                     pushToBuffer(samples)
-                if loop.time()>end_time:                
-                    MEAS_RUNNING = False                    
+                if loop.time()>end_time:
+                    MEAS_RUNNING = False
                     print('Timeout')
                 if not MEAS_RUNNING:
                     print('sdr to stop ..')
@@ -295,13 +295,13 @@ async def streamLive():
                     sdr.close()
                     sdrClosed = True
                     print('sdr closed')
-        except:    
+        except:
             print('Exception from sdr.stop')
         finally:
             MEAS_RUNNING = False
             if not sdrClosed:
                 print('sdr to close ..')
-                #sdr.close()        
+                #sdr.close()
                 #print('sdr closed')
 
     if RECEIVER == AIRSPY_R2:
@@ -318,7 +318,7 @@ async def streamLive():
         sdr.set_lna_gain(LNA_GAIN)
         sdr.set_mixer_gain(MIXER_GAIN)
         sdr.set_vga_gain(VGA_GAIN)
-        
+
         sdrClosed = False
         measTimeout = False
         loop = asyncio.get_running_loop()
@@ -326,7 +326,7 @@ async def streamLive():
         end_time = start_time+MEAS_TIME
         sno = 0
         sdr.start_rx()
-        
+
         try:
             while MEAS_RUNNING:
                 sno += 1
@@ -343,7 +343,7 @@ async def streamLive():
                         pushToBuffer(samples)
                 else:
                     await asyncio.sleep(ASYNCIO_SLEEP_TIME)
-                    
+
                 if loop.time()>end_time:
                     MEAS_RUNNING = False
                     print('Timeout')
@@ -351,13 +351,13 @@ async def streamLive():
         except Exception as e:
             print(e)
             MEAS_RUNNING = False
-            
+
         finally:
             sdr.stop_rx()
             print('sdr stopped')
             sdr.close()
             sdrClosed = True
-                   
+
 
 # ----------- Streaming saved data (2 or 4 byte IQ) --------------------------
 
@@ -390,29 +390,29 @@ async def streamData(path,dataFile):
                         else:
                             MEAS_RUNNING = False
                             statusMsg = 'EOF'
-                        if (loop.time()>end_time):                
+                        if (loop.time()>end_time):
                             statusMsg = 'Timeout'
                             MEAS_RUNNING = False
                     await asyncio.sleep(ASYNCIO_SLEEP_TIME)
-                
+
         if RECEIVER==AIRSPY_R2:
             factor = 1
             if SMP_CODE==5000:
                 factor = 2
                 if FIR_FILTER:
                     dec = FIRDecimator(2*SMP_RATE, f_pass=1.5e6)
-                
+
             with open(path+dataFile,'rb') as f1:
                 while k <= SKIP_STREAMS:
                     rawData = np.fromfile(f1,dtype=np.int16,
                                         count=factor*2*SMP_STREAM)
                     k += 1
-                    
+
                 while MEAS_RUNNING:
                     if NBUF < 1:
                         rawData = np.fromfile(f1, dtype=np.int16,
                                             count=factor*2*SMP_STREAM)
-                                            
+
                         if len(rawData)==factor*2*SMP_STREAM:
                             if factor==1:
                                 samples = (rawData[0::2].astype(np.float32)
@@ -429,20 +429,20 @@ async def streamData(path,dataFile):
                         else:
                             MEAS_RUNNING = False
                             statusMsg = 'EOF'
-                            
+
                         if (loop.time()>end_time):
                             statusMsg = 'Timeout'
                             MEAS_RUNNING = False
-                            
+
                     await asyncio.sleep(ASYNCIO_SLEEP_TIME)
-                    
+
     except BaseException as err:
         printException()
         statusMsg = err
     finally:
         MEAS_RUNNING = False
         print(statusMsg)
-             
+
 
 # -------- JSON Encoder for numpy --------------------------------------------
 
@@ -456,18 +456,18 @@ class MyEncoder(json.JSONEncoder):
             return obj.tolist()
         else:
             return super(MyEncoder, self).default(obj)
-        
-    
+
+
 # ----------- Save Results ---------------------------------------------------
-            
+
 def saveResults(path,saveDate):
     try:
         with open(f'{path}{ABR_RCV[RECEIVER]}_{SMP_CODE}_'\
                   f'{NO_CODES}_S{MAX_SAT}_{saveDate}.pickle','wb') as file:
             pickle.dump(RESULT_LIST,file)
-            
+
     except BaseException as err:
-        print('Fehler: ',err)        
+        print('Fehler: ',err)
 
 
 # ------- Find maximum in correlation (code phase) ---------------------------
@@ -476,31 +476,31 @@ def findCodePhase(gpsCorr):
     mean = np.mean(gpsCorr)
     std = np.std(gpsCorr)
     delay = -1
-    
+
     mx = np.argmax(gpsCorr)
     normMaxCorr = (gpsCorr[mx]-mean)/std
     if normMaxCorr > CORR_MIN:
         delay = mx
-             
+
     return delay,normMaxCorr
-    
-            
+
+
 # ------  demodulate doppler frequency, used for sweepFrequency --------------
 
-def demodDoppler(data,dopplerFreq,dopplerPhase,N):                          
+def demodDoppler(data,dopplerFreq,dopplerPhase,N):
     factor = np.exp(-1j*(dopplerPhase+2*np.pi*dopplerFreq*SEC_TIME[:N]))
     dopplerPhase += 2*np.pi*dopplerFreq*SEC_TIME[N-1]
     return factor*data[:N], np.remainder(dopplerPhase,2*np.pi)
 
 
 # -------- sweep frequency ---------------------------------------------------
- 
 
-def sweepAllSats(data,freq,satLst,satFound,itSweep=2):   
+
+def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
     sweepReady = False
     avg = min(SWEEP_CORR_AVG,NO_CODES)
     N = avg*SMP_CODE
-    
+
     phase = 0
     it = 0
     dt = 0
@@ -509,12 +509,12 @@ def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
         newData,_ = demodDoppler(data,freq,phase,N)
         df = 0
         for i in range(avg):
-            dfm = fft(newData[i*SMP_CODE:(i+1)*SMP_CODE]) 
+            dfm = fft(newData[i*SMP_CODE:(i+1)*SMP_CODE])
             df += dfm
         fftData = df/avg
 
         removeLst = []
-        for satNo in satLst: 
+        for satNo in satLst:
             corr = np.abs(ifft(fftData*np.conjugate(FFT_CACODE[satNo])))
             delay,normMaxCorr = findCodePhase(corr)
             if delay > -1:
@@ -523,18 +523,18 @@ def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
 
         for satNo in removeLst:
             satLst.remove(satNo)
-        
+
         freq += STEP_FREQ
         if (freq >= MAX_FREQ):
             sweepReady = True
             freq -= MAX_FREQ - MIN_FREQ
-            
+
         it += 1
         dt = (time.perf_counter() - t0)*1000      # in ms
-        
+
     return sweepReady,freq,sorted(satFound,reverse=True)
-   
-          
+
+
 # ------- Exception handling & Output ----------------------------------------
 
 
@@ -565,44 +565,44 @@ def reportFoundSats(foundSats,sweepDT):
 def runProc(inQ,outQ):
     while True:
         msg = inQ.get()
-        
+
         if msg[0]=='initPool':
             global WORKER_NO
-    
+
             WORKER_NO = msg[1]
-            process = mp.current_process()    
+            process = mp.current_process()
             name = process.name
-            outQ.put((name,WORKER_NO))            
-            
+            outQ.put((name,WORKER_NO))
+
         elif msg[0]=='initInst':
             global SATPROC
-            
+
             satNo,freq,delay = msg[1]
             SATPROC = gpslib.SatStream(satNo,freq,delay=delay,
                                        itSweep=SWEEP_IT,
                                        corrMin=CORR_MIN,
                                        corrAvg=CORR_AVG,
                                        sweepCorrAvg=SWEEP_CORR_AVG)
-            outQ.put(satNo)            
-            
-        elif msg[0]=='delInst':           
+            outQ.put(satNo)
+
+        elif msg[0]=='delInst':
             done = False
-            if 'SATPROC' in globals():                
+            if 'SATPROC' in globals():
                 del SATPROC
                 done = True
-            outQ.put(done)            
-            
-        elif msg[0]=='runInst':            
+            outQ.put(done)
+
+        elif msg[0]=='runInst':
             data,smpTime = msg[1]
             swFq,frameData,coPh,cpQ = SATPROC.process(data,smpTime)
             satNo = SATPROC.SAT_NO
             outQ.put((swFq,satNo,frameData,coPh,cpQ))
-        
+
         elif msg[0]=='done':
             break
 
 
-def initMultiProcPool(poolNo):   
+def initMultiProcPool(poolNo):
     pool = []
     for workerNo in range(poolNo):
         inQ = mp.Queue()
@@ -611,8 +611,8 @@ def initMultiProcPool(poolNo):
                            daemon=True,name='worker%d' % (workerNo,))
         satProc.start()
         pool.append((inQ,outQ,satProc))
-    
-    pnoLst = []                     
+
+    pnoLst = []
     for workerNo,(inQ,_,_) in enumerate(pool):
         inQ.put(('initPool',workerNo))
 
@@ -620,12 +620,12 @@ def initMultiProcPool(poolNo):
     for _,outQ,_ in pool:
         name,no = outQ.get()
 
-    poolWorker = [0]*poolNo         # 0 = available; 
-                                    # X = occupied with PRN X    
+    poolWorker = [0]*poolNo         # 0 = available;
+                                    # X = occupied with PRN X
     return pool,poolNo,poolWorker
 
 
-def closeMultiProcPool(pool):        
+def closeMultiProcPool(pool):
     for inQ,outQ,satProc in pool:
         inQ.put(('done',None))
         satProc.join()
@@ -640,9 +640,9 @@ def delPoolStreams(pool,poolNo,poolWorker,actSatSet,delSatSet):
         inQ.put(('delInst',None))
         done = outQ.get()
         if done:
-            poolWorker[wno] = 0     # 0 = available; 
-                                    # X = occupied with PRN X            
-    actSatSet = actSatSet - delSatSet            
+            poolWorker[wno] = 0     # 0 = available;
+                                    # X = occupied with PRN X
+    actSatSet = actSatSet - delSatSet
 
     return poolWorker,actSatSet
 
@@ -659,10 +659,10 @@ def initPoolStreams(pool,poolNo,poolWorker,actSatSet,newSatSet,foundSats):
                                              foundSats))[0]
                 inQ.put(('initInst',(newSat,freq,delay)))
                 newSat = outQ.get()
-                actSatSet.add(newSat)        
+                actSatSet.add(newSat)
                 if len(newSatSet) == 0:
                     break
-                                   
+
     return poolWorker,actSatSet
 
 
@@ -678,7 +678,7 @@ def satCalc(actSatSet,pool,poolWorker,data,smpTime):
     for outQ in outQLst:
         res = outQ.get()
         resLst.append(res)
-        
+
     return resLst
 
 
@@ -695,16 +695,16 @@ def getNewSats(actSatSet,illSatSet,foundSats,cpQLst):
     goodSatSet -= illSatSet
     # remove these from foundSats and select max number of new sats with
     # largest correlation signal
-    fs = list(filter(lambda item: item[1] not in goodSatSet|illSatSet,foundSats))
+    fs = list(filter(lambda it: it[1] not in goodSatSet|illSatSet,foundSats))
     maxfs = MAX_SAT - len(goodSatSet)
     foundSatSet = goodSatSet | {item[1] for item in fs[:maxfs]}
 
-    commonSats = actSatSet & foundSatSet   # intersection 
+    commonSats = actSatSet & foundSatSet   # intersection
     delSatSet = actSatSet - commonSats     # to be deleted
-    newSatSet = foundSatSet - commonSats   # to be initialized                            
-    
+    newSatSet = foundSatSet - commonSats   # to be initialized
+
     return delSatSet,newSatSet
-    
+
 
 # ------- main - process data  -----------------------------------------------
 
@@ -715,13 +715,13 @@ async def processData(sockUDP):
     global CLOSE_RECV
 
     sweepAllFreq = True
-    dopplerFreq = MIN_FREQ              
+    dopplerFreq = MIN_FREQ
 
     pool,poolNo,poolWorker = initMultiProcPool(MAX_SAT)
     actSatSet = set()
     illSatSet = {sat for sat in EXCLUDE_SAT}
-    
-    coPhLst,cpQLst = {},{}    
+
+    coPhLst,cpQLst = {},{}
     skippedData = 0
     satLst = SAT_ALL.copy()
     foundSats = []
@@ -730,19 +730,19 @@ async def processData(sockUDP):
 
     try:
         while MEAS_RUNNING:
-            
+
             if NBUF >= 1:
                 data,skip = pullFromBuffer()
-                skippedData += skip*SMP_STREAM       # for report 
+                skippedData += skip*SMP_STREAM       # for report
                 SMP_TIME += (1 + skip)*SMP_STREAM    # timestamp for data[0]
-                
+
                 if sweepAllFreq:
                     t0 = time.perf_counter()
                     sweepReady,dopplerFreq,foundSats \
                         = sweepAllSats(data,dopplerFreq,satLst,
                                        foundSats,itSweep=SWEEP_ALL_IT)
                     sweepDT.append(time.perf_counter() - t0)
-                    
+
                     if sweepReady:
                         sweepAllFreq = False
                         # sorted list of (corrMax,satNo,freq,delay)
@@ -756,11 +756,11 @@ async def processData(sockUDP):
                         poolWorker,actSatSet \
                             = initPoolStreams(pool,poolNo,poolWorker,
                                               actSatSet,newSatSet,foundSats)
-                                                
-                else:                    
+
+                else:
                     # start multiprocessing
                     resLst = satCalc(actSatSet,pool,poolWorker,data,SMP_TIME)
-                                        
+
                     frameLst = []
                     streamNo = SMP_TIME//SMP_STREAM
                     for swFq,satNo,fLst,coPh,cpQ in resLst:
@@ -774,27 +774,27 @@ async def processData(sockUDP):
                         for dct in fLst:
                             if 'satHealth' in dct and dct['satHealth']!=0:
                                 illSatSet.add(satNo)
-                                                                        
-                    # all frames once per sec (also from sweeps); 
+
+                    # all frames once per sec (also from sweeps);
                     # cpPh every cycle (NO_CODES ms)
                     if len(frameLst)>0:
                         res = pickle.dumps((skippedData,frameLst,coPhLst))
                         if SAVE_PICKLE:
                             RESULT_LIST.append(res)
-                        if SEND_OVER_UDP:                            
+                        if SEND_OVER_UDP:
                             try:
                                 sockUDP.sendto(res, (UDP_IP, UDP_PORT))
                             except socket.error:
                                 printException()
                         coPhLst = {}
                         skippedData = 0
-                        
+
                 try:
                     msg,addr = sockUDP.recvfrom(UDP_BUFSIZE_2)
                 except ConnectionResetError:
                     pass
                 except socket.error as err:
-                    if err.args[0] != errno.EWOULDBLOCK:  
+                    if err.args[0] != errno.EWOULDBLOCK:
                         raise
 
                 if (msg == b'SWEEP'):
@@ -812,17 +812,17 @@ async def processData(sockUDP):
                       CLOSE_RECV = True
 
             await asyncio.sleep(ASYNCIO_SLEEP_TIME)
-            
+
     except BaseException as err:
         printException()
-    finally:            
+    finally:
         MEAS_RUNNING = False
         if SAVE_PICKLE:
             saveResults(DATA_PATH,SAVE_DATE)
         closeMultiProcPool(pool)
-        print('Pool closed')        
-    
-                  
+        print('Pool closed')
+
+
 # --------------- Main -------------------------------------------------------
 
 async def main():
@@ -830,28 +830,28 @@ async def main():
 
     if NO_CODES not in NO_CODES_LST:
         raise ValueError("Value of NO_CODES is not available")
-        
+
     sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sockUDP.bind(('', UDP_PORT_2))         # accept all
     sockUDP.setblocking(0)                 # no blocking
-    
+
     msg = ''
     startMeas = False
     print('\nWaiting for start signal ...\n')
-    
+
     try:
         while not CLOSE_RECV:
-        
+
             if not SEND_OVER_UDP:
                 # run only once (e.g. PICKLE=True)
                 startMeas = True
                 CLOSE_RECV = True
-                
+
             else:
                 # dummy message to send IP address to gpseval
                 sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
                 time.sleep(0.1)                   # wait for gpseval to start
-                
+
                 try:
                     msg,addr = sockUDP.recvfrom(UDP_BUFSIZE_2)
                 except ConnectionResetError:
@@ -865,7 +865,7 @@ async def main():
                 elif (msg==b'CLOSE'):
                       msg = ''
                       CLOSE_RECV = True
-                      
+
             if startMeas:
                 startMeas = False
                 setStartConditions()
@@ -883,21 +883,21 @@ async def main():
                 print(time.time()-startTime)
                 if not CLOSE_RECV:
                     print('\nWaiting for start signal ...\n')
-                
+
     finally:
         sockUDP.close()
         print('udp socket closed')
- 
- 
+
+
 # -------- start here --------------------------------------------------------
- 
+
 if __name__ == "__main__":
-            
-    mp.set_start_method('spawn')   # default in POSIX is 'fork' 
+
+    mp.set_start_method('spawn')   # default in POSIX is 'fork'
 
     FFT_CACODE = [0]             # position in list is PRN;
                                    # first PRN in SAT_ALL is 1
     for sat in SAT_ALL:            # FFTs for correlation in sweepFreqeuncy
         FFT_CACODE.append(fft(gpslib.GPSCacode(sat)))
-        
-    asyncio.run(main()) 
+
+    asyncio.run(main())

@@ -31,7 +31,7 @@ EPHEMERIDES = {}             # orbit parameter of satellites
 def clearAllData():
     global ORB_LIST,FRAME_LIST,COPH_LIST,SAT_LOG,SAT_RES,SATRES_LIST,POS_LIST,\
            OUTLIER_LIST,FAIL_LIST,EPHEMERIDES,SAT_ILL
-    
+
     ORB_LIST = {}            # save instances of SatOrb()
     FRAME_LIST = []          # list of subframes
     COPH_LIST = {}           # original code phases from measurement
@@ -46,7 +46,7 @@ def clearAllData():
     FAIL_LIST = []           # errors in fixing position;
                              # list of (tow,streamNo,cause);
                              # cause is either 'MAX_RESIDUAL' or 'EXCEPTION'
-    
+
 clearAllData()
 
 # --- least-squares-fit -------------------------------------------------------
@@ -78,7 +78,7 @@ def copyEphems(ephem):
         satOrbit = ORB_LIST[satNo]
         if satOrbit.data.ephemOk:
             ephem[satNo] = satOrbit.data.ephemData
-    
+
     return ephem
 
 
@@ -94,7 +94,7 @@ def saveEphemerides(path,ephemfile):
         with open(path+ephemfile,'w') as file:
             json.dump(ephem,file,indent=2,cls=MyEncoder)
     except:
-        printException() 
+        printException()
 
 
 def loadEphemerides(path,ephemfile):
@@ -136,23 +136,23 @@ def loadMeasData(path,datafile):
     except:
         measData = None
         printException()
-        
+
     return measData
-        
-    
+
+
 # ----------- Save Positions, Frames and CodePhases ---------------------
 
 def saveResults(path,saveDate):
     try:
         with open(f'{path}{saveDate}_Subframes.json','w') as file:
             json.dump(FRAME_LIST,file,indent=2,cls=MyEncoder)
-                        
+
         with open(f'{path}{saveDate}_SatResults.json','w') as file:
             json.dump(SATRES_LIST,file,indent=2,cls=MyEncoder)
-            
+
         with open(f'{path}{saveDate}_PosFixes.json','w') as file:
             json.dump(POS_LIST,file,indent=2,cls=MyEncoder)
-            
+
         with open(f'{path}{saveDate}_CodePhases.json','w') as file:
             json.dump(COPH_LIST,file,indent=2,cls=MyEncoder)
 
@@ -160,8 +160,8 @@ def saveResults(path,saveDate):
             json.dump(OUTLIER_LIST,file,indent=2,cls=MyEncoder)
     except:
         printException()
-                            
-            
+
+
 def saveGeoTrack(geoTrack,path,saveDate):
     gpx = gpxpy.gpx.GPX()
     gpx_track = gpxpy.gpx.GPXTrack()
@@ -177,7 +177,7 @@ def saveGeoTrack(geoTrack,path,saveDate):
             file.write(gpx.to_xml())
 
     except:
-        printException() 
+        printException()
 
 
 # ------- Exception handling  -------------------------------------------------
@@ -198,15 +198,15 @@ def printException():
     EXC = ('EXCEPTION IN ({}, LINE {} "{}"): {}'\
            .format(filename, lineno, line.strip(), exc_obj))
     print(EXC)
-    
-        
+
+
 # ------- evaluate ------------------------------------------------------------
 
 def getSatOrbit(satNo):
     global ORB_LIST
     global EPHEMERIDES
     global SAT_LOG
-    
+
     if satNo in ORB_LIST:
         satOrbit = ORB_LIST[satNo]
     else:
@@ -223,7 +223,7 @@ def evalData(frameLst,cpLst,errLst,swpLst):
     satPosLst = []
     gpsTime = 0
     # A frame list is generated once per second and then contains a subframe
-    # for each sat. For sweeps frameLst is generated every NO_CODES millisec 
+    # for each sat. For sweeps frameLst is generated every NO_CODES millisec
     # and does NOT contain all sats.
     for sf in frameLst:
         satNo = sf['SAT']
@@ -237,7 +237,7 @@ def evalData(frameLst,cpLst,errLst,swpLst):
             sf['EPH'] = ''
         if 'SWP' in sf and sf['SWP']:
             swpLst[satNo] = 'sweep'
-            
+
         if 'ID' in sf:
             satOrbit.readFrame(sf)
 
@@ -260,9 +260,9 @@ def evalData(frameLst,cpLst,errLst,swpLst):
             if gpsTime == 0:
                 gpsTime = gpslib.gpsTime(tow,weekNum) \
                           + datetime.timedelta(seconds=dtms/1000)
-                                    
+
     return satPosLst,satResLst,errLst,swpLst,actSats,gpsTime
-  
+
 
 def ecefPositions(satResLst,ecefPosStat,ecefViewPos):
 # ----- Input ----------------------------------------
@@ -292,7 +292,7 @@ def ecefPositions(satResLst,ecefPosStat,ecefViewPos):
         locStart[1:] = ecefViewPos            # approx. location
     else:
         locStart[1:] = ecefPosStat[0]         # previous fix
-    
+
     # sort result list in order tow, dtms, satNo
     satResLst.sort(key = lambda e: (e[1],e[7],e[0]))
     r = 0
@@ -344,25 +344,25 @@ def ecefPositions(satResLst,ecefPosStat,ecefViewPos):
                 else:
                     # accuracy of fit not sufficient; save in fail list
                     lsfFailLst.append((tow,dtms,'MAX_RESIDUAL'))
-                                            
+
     return recPosLst,lsfFailLst
-    
+
 
 # ------- calc mean position with 1s period -----------------------------------
-       
+
 def meanSecPosition(recPosLst):
     r = np.asarray([item[1:] for item in recPosLst])
     meanSecPos = np.mean(r,axis=0)              # (xmean,ymean,zmean)
-        
+
     return meanSecPos
 
-    
+
 # ------- statistics of positions (ECEF coordinates) --------------------------
 
 
 def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     global OUTLIER_LIST
-    
+
     r = [item[1:] for item in recPosLst]        # max number is 1008/NO_CODES
     newPosTime = recPosLst[0][0]                # POSIX time in sec
     if lastPosTime is None:
@@ -372,7 +372,7 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
         allMean = allStat[0]                    # previous average position
     else:
         allMean = np.mean(r,axis=0)             # (xmean,ymean,zmean)
-    
+
     # include time gaps between fixes to identify outliers
     minOutDist = MIN_OUT_DIST + (newPosTime-lastPosTime) * MAX_SPEED
     # distance to mean value for each fixed position
@@ -395,22 +395,22 @@ def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
         else:
             avgPos = [ap[1:] for ap in filter(lambda item:
                   lastPosTime-item[0]<=POS_AVG_IN_SEC,allPosLst[-noPosAvg:])]
-                  
+
         allMean = np.mean(avgPos,axis=0)
         allDev = np.std(avgPos,axis=0)
         allN = len(avgPos)
         allOut = len(OUTLIER_LIST)
         allStat = (allMean,allDev,allN,allOut)
-        
+
     return allStat,allPosLst,recPosLst,lastPosTime
 
 
 # ------- evaluate code phase -------------------------------------------------
 
 # Overflow and phase error detection of code phases
-# max code phase drift is 6.6/sec for SMP_CODE = 2048; 
+# max code phase drift is 6.6/sec for SMP_CODE = 2048;
 # typ. sd is 0.05-0.10 (RTL-SDR); drift over 32 ms < 6.6*32ms/1s = 0.206;
-# 
+#
 def cpOflCorrection(satNo,cplst,errStream):
     global SAT_LOG
 
@@ -434,9 +434,9 @@ def cpOflCorrection(satNo,cplst,errStream):
             cp += np.sign(diff)*SMP_CODE
             ovfl += np.sign(diff)
         if abs(cp-pcp) > (noiseOffset+(no-pno-1)*maxDrift):
-            if satNo in SAT_LOG:  # dict possibly not yet created (in getSatOrbit)
+            if satNo in SAT_LOG:  # if not yet created (in getSatOrbit)
                 SAT_LOG[satNo].append('%d [%d]: cpMaxDev(1) error:%1.2f - '\
-                               'possible phase error' % (no,no-pno,abs(cp-pcp)))
+                            'possible phase error' % (no,no-pno,abs(cp-pcp)))
             # phase error happens somewhere in the range (pno,no]
             for j in range(no-pno):
                 errStream[no-j] = errStream[no-j]+1 if no-j in errStream else 1
@@ -452,12 +452,12 @@ def cpOflCorrection(satNo,cplst,errStream):
                 cp += np.sign(diff)*SMP_CODE
             if abs(cp-pcp) > (noiseOffset+(no-pno-1)*maxDrift):
                 if satNo in SAT_LOG:
-                    SAT_LOG[satNo].append('%d [%d]: cpMaxDev(2) error:%1.2f - '\
-                                'possible phase error' % (no,no-pno,abs(cp-pcp)))
+                    SAT_LOG[satNo].append('%d [%d]: cpMaxDev(2) error:%1.2f'\
+                          ' - possible phase error' % (no,no-pno,abs(cp-pcp)))
                 for j in range(no-pno):
                     errStream[no-j] \
                         = errStream[no-j]+1 if no-j in errStream else 1
-    
+
     return cpl,errStream
 
 
@@ -468,15 +468,15 @@ def cpOflCorrection(satNo,cplst,errStream):
 # phases of all satellites and find correlated jumps in the curves. Therefore,
 # phase error detection has to be done before the code phases are passed to
 # SatOrbit() instances. In the case of small time gaps between succeeding code
-# phases, phase error detection is quite simple (see cpOflCorrection).
-# For larger gaps (between lists) error detection can be omitted, since a large
+# phases, phase error detection is quite simple (see cpOflCorrection). For
+# larger gaps (between lists) error detection can be omitted, since a large
 # gap for more than one satellite is rare and correlated errors of few
 # satellites is sufficient (currently 3). Besides error detection, code phases
-# must also be corrected regarding overflow (jumps from 0 to 2047 or from 2047
-# to 0). This is done here only for overflow WITHIN a code phase list, so the
-# first value in the list is always within [0,2047]. The overflow correction
-# BETWEEN lists is done later in SatOrbit(), because the offset for overflow
-# correction is reset with a new time reference.
+# must also be corrected regarding overflow (jumps from 0 to SMP_CODE-1 or
+# from SMP_CODE-1 to 0). This is done here for overflow WITHIN a code phase
+# list, so the first value in the list is always within [0,SMP_CODE-1]. The
+# overflow correction BETWEEN lists is done later in SatOrbit(), because the
+# offset for overflow correction is reset with a new time reference.
 def prepCodePhase(coPhLst,noPhaseErr):
     global SAT_LOG
 
@@ -498,10 +498,10 @@ def prepCodePhase(coPhLst,noPhaseErr):
             # notifies sats to discard all frames before stream keySNO
             cpl[satNo] = [(keySNO,None)]
         noPhaseErr += 1
-                    
+
     return cpl,noPhaseErr
-        
-    
+
+
 # ------- main - process data  ------------------------------------------------
 
 def processData():
@@ -520,20 +520,20 @@ def processData():
         printException()
         plt.close()
         MEAS_RUNNING = False
-        
+
     sockUDP.setblocking(0)
     evalStarted = False                        # triggered by start button
 
     try:
         while MEAS_RUNNING:
-        
+
             if resetAll:
                 dataIdx = 0                    # for pickle data
                 swpTime,allSkipData,noPhaseErr,nof = 0,0,0,0
                 geoSecTrack,geoPosTrack = [],[]
                 gstStart = 0                   # first location to show on map
                 resetAll,resetStats = False,True
-                
+
             if resetStats:
                 ecefAllPos,OUTLIER_LIST,FAIL_LIST = [],[],[]
                 errLst,swpLst = {},{}
@@ -554,7 +554,7 @@ def processData():
             trigStart,trigStop,trigClose,trigSweep,\
                       trigShowMap,resetStats,zoom = events
             dataPck,loc = None,None
-            
+
             try:
                 if LOAD_PICKLE and evalStarted:
                     dataPck = MEAS_DATA[dataIdx]
@@ -563,7 +563,7 @@ def processData():
                     dataPck, addr = sockUDP.recvfrom(UDP_BUFSIZE_1)
                     if dataPck == b'addr':
                         raise ValueError('got address')
-                    
+
             except IndexError:
                 # end of MEAS_DATA is reached
                 evalStarted = False
@@ -573,21 +573,22 @@ def processData():
                 # EWOULDBLOCK is raised if no data is received (non-blocking)
                 if e.args[0] != errno.EWOULDBLOCK:
                     raise
-                    
+
             else:
                 # typically once per second; frameLst != []
                 skipData,frameLst,coPhLst = pickle.loads(dataPck)
                 allSkipData += skipData
-                
+
                 cpLst,noPhaseErr = prepCodePhase(coPhLst,noPhaseErr)
                 satPosLst,satResLst,errLst,swpLst,actSats,gpsTime \
-                    = evalData(frameLst,cpLst,errLst,swpLst)
-                recPosLst,failLst = ecefPositions(satResLst,ecefPosStat,ecefViewPos)
+                                  = evalData(frameLst,cpLst,errLst,swpLst)
+                recPosLst,failLst = ecefPositions(satResLst,ecefPosStat,
+                                                  ecefViewPos)
                 POS_LIST += recPosLst
                 FAIL_LIST += failLst
 
                 gpsUI.printTime(gpsTime)
-                
+
                 nof += 1
                 idFrames  = list(filter(lambda item: 'ID' in item,frameLst))
                 if len(idFrames) > 0 or nof % 6 == 0:    # once in 6 sec
@@ -595,7 +596,7 @@ def processData():
                     swpTime += 6
                     gpsUI.printSatData(frameLst,actSats,errLst,swpLst)
                     errLst,swpLst = {},{}
-                
+
                 if len(satPosLst) > 0:
                     gpsUI.printSatPos(satPosLst,ecefViewPos)
 
@@ -603,13 +604,13 @@ def processData():
                     ecefPosStat,ecefAllPos,recPosLst,lastPosTime \
                         = ecefStatistics(ecefPosStat,ecefAllPos,
                                          recPosLst,lastPosTime)
-                    
+
                 if len(recPosLst) > 0:
                     if firstMeanPos is None:
                         firstMeanPos = ecefPosStat[0]
                         geoFirstPos = gpslib.ecefToGeo(firstMeanPos)
                         ecefViewPos = firstMeanPos
-                        
+
                     geoMeanPos = gpslib.ecefToGeo(ecefPosStat[0])
                     gpsUI.printStat(ecefPosStat,geoMeanPos)
 
@@ -635,17 +636,17 @@ def processData():
                                      if satNo in COPH_LIST else coPhLst[satNo]
                 FRAME_LIST += frameLst
                 SATRES_LIST += satResLst
-                                                        
+
             gpsUI.setPrintScale(meanSec,zoom)
-            
+
             if trigShowMap:
                 gpsUI.showMap(geoSecTrack[gstStart:],geoPosTrack[gptStart:])
-                
+
             if trigSweep or (swpTime>=SWEEP_ALL_DT and SWEEP_ALL_DT>0):
                 if addr is not None:
                     sockUDP.sendto(b'SWEEP',(addr[0],UDP_PORT_2))
                 swpTime = 0
-                
+
             if not evalStarted and trigStart:
                 if addr is not None:
                     sockUDP.sendto(b'START',(addr[0],UDP_PORT_2))
@@ -653,17 +654,17 @@ def processData():
                 clearAllData()
                 gpsUI.clearAll()
                 resetAll=True
-                    
+
             if trigStop:
                 evalStarted = False
                 if addr is not None:
                     sockUDP.sendto(b'STOP',(addr[0],UDP_PORT_2))
-                    
+
             if trigClose:
                 if addr is not None:
                     sockUDP.sendto(b'CLOSE',(addr[0],UDP_PORT_2))
                 MEAS_RUNNING = False
-                
+
             if trigClose or trigStop:
                 if SAVE_EVAL_RES:
                     saveResults(DATA_PATH,SAVE_DATE)
@@ -674,17 +675,17 @@ def processData():
             gpsUI.updateCanvas()
             if dataPck is None:
                 time.sleep(UDP_WAIT_TIME)
-            
+
     except BaseException:
         printException()
-        
+
     finally:
         MEAS_RUNNING = False
         sockUDP.close()
         if SAVE_EPHEM:
             saveEphemerides(DATA_PATH,EPHEM_FILE)
 
-    
+
 
 # ------- main ----------------------------------------------------------------
 
@@ -692,7 +693,7 @@ if __name__=='__main__':
     if LOAD_PICKLE:
         MEAS_DATA = loadMeasData(DATA_PATH,PICKLE_FILE)
         UDP_WAIT_TIME = 0
-        
+
     if LOAD_EPHEM:
         EPHEMERIDES = loadEphemerides(DATA_PATH,EPHEM_FILE)
 

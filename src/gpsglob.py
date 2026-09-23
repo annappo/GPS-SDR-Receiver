@@ -58,7 +58,7 @@ SDR_FREQCORR = 0           # (1) in ppm; frequency correction of RTL-SDR
 
 # ---- Airspy R2 -------------------------------------------------------------
 
-FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz);
+FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz)
                            # filter reduces noise but needs processing power
 
 # ------- positioning --------------------------------------------------------
@@ -90,7 +90,7 @@ UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
 UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
                            # set to 49152 - 65536 if already assigned
 UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
-UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages 
+UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages
 UDP_BUFSIZE_2 = 1024       # (1) buffer size for single commands
 UDP_ALL = ''               # (2) accept all IP addresses (gpsrecv)
 UDP_WAIT_TIME = 0.1        # (2) in seconds
@@ -121,7 +121,7 @@ SMP_STREAM = NO_CODES*SMP_CODE  # (1,2,4) number of samples for each reading
 DLL_DIR    = r"C:\Airspy"       # (5) folder for airspy libraries on Windows
 SRC_PATH = dirname(abspath(__file__))
 DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
-SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S") # (1,2) used in data files
+SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S") # (1,2) for data files
 
 MY_FLOAT = np.float32           # (1,2,4) for arrays; faster than 64-bit
 MY_COMPLEX = np.complex64       # (1,2,4)

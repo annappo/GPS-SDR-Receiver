@@ -6,10 +6,10 @@ from gpsglob import \
     FIG_SIZE,FONT_SIZE,PLOT_SCALE,SCALE_THRES,\
     TRACK_MS,TRACK_LW,TRACK_COL,CLOUD_COL,\
     MAP_TRACK_LW,MAP_TRACK_COL,MAP_LP_MS,MAP_LP_COL
-    
+
 import logging
 logging.getLogger("matplotlib").setLevel(logging.ERROR)
-    
+
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Button,CheckButtons,TextBox
@@ -45,7 +45,7 @@ CLOUD_MS = 0.1                                     # marker size of cloud points
 
 def find_free_port():
     port = 49152
-    
+
     while port < 65535:
         if port in {UDP_PORT,UDP_PORT_2}:
             port += 1
@@ -57,16 +57,16 @@ def find_free_port():
                 port += 1
                 continue
         return port
-        
+
     raise RuntimeError("No free port for Server available")
-    
+
 
 # ----- class GpsUI for user interface ----------------
 
 class GpsUI():
     winTitle = 'GPS Tracking using SDR-Receiver'
     satPosUpdate = 50          # in units of 6s, max change ~0.05 rad
-    
+
     def __init__(self,outDist=100,autoScale=True,height=0,confHeight=False,
                  viewPos=[0,0]):
         # variables for callback functions
@@ -132,8 +132,8 @@ class GpsUI():
         self.http_server = None
         self.http_thread = None
         self.startHttpServer()
-        
-        
+
+
     def initTrackPlot(self,plotScale,trk1ms,trk1col,trk2ms,trk2lw,trk2col):
         # plot for tracking positions
         trackX = [0]
@@ -199,7 +199,7 @@ class GpsUI():
         meanPosHL = self.axTxt.text(xmp[0],self.vdL[8],'')
         meanPosLL = self.axTxt.text(xmp[1],self.vdL[8],'')
         self.mask['meanPos'] = (meanPosHL,meanPosLL)
-        
+
         self.axTxt.text(xmp[0],self.vdL[10],
                         'Skipped data blocks (%dms)'%(NO_CODES))
         self.axTxt.text(xmp[0],self.vdL[11],'Outliers (dr>%1.0f m)'%(outDist))
@@ -213,7 +213,7 @@ class GpsUI():
         self.mask['outlier'] = outlierL
         self.mask['lsfFail'] = lsfFailL
         self.mask['phaseErr'] = phaseErrL
-        
+
 
     def initSatPlot(self):
         css4 = mcolors.CSS4_COLORS
@@ -253,12 +253,12 @@ class GpsUI():
         lStart,wStart = 0.70,0.08
         lStop,wStop = lStart+wStart+G,0.08
         lClose,wClose = lStop+wStop+G,0.08
-        
+
         axSweep = self.fig.add_axes([lSweep,T,wSweep,H])
         btSweep = Button(axSweep,'Sat search')
         btSweep.on_clicked(self.onBtSweep)
         self.mask['sweep'] = (axSweep,btSweep)
-        
+
         axHeatM = self.fig.add_axes([lHeatM,tHeatM,wHeatM,H])
         axHeatM.set_frame_on(True)
         btHeatM = CheckButtons(axHeatM,[' Line (1s)'],[not self.heatMap])
@@ -269,7 +269,7 @@ class GpsUI():
         btRestart = Button(axRestart, 'Reset Track')
         btRestart.on_clicked(self.onBtReset)
         self.mask['restart'] = (axRestart,btRestart)
-        
+
         axMap = self.fig.add_axes([lMap,tMap,wMap,H])
         btMap = Button(axMap, 'Show on Map')
         btMap.on_clicked(self.onShowMap)
@@ -287,15 +287,15 @@ class GpsUI():
 
         axClose = self.fig.add_axes([lClose,T,wClose,H])
         btClose = Button(axClose, 'Close')
-        btClose.on_clicked(self.onBtClose) 
+        btClose.on_clicked(self.onBtClose)
         self.mask['Close'] = (axClose,btClose)
-        
+
         axCopy = self.fig.add_axes([0.505,0.685,0.02,0.03])
         btCopy = Button(axCopy, '✎')
         btCopy.on_clicked(self.onBtCopy)
         self.mask['Copy'] = (axCopy,btCopy)
         axCopy.set_visible(False)
-        
+
         axConfH = self.fig.add_axes([0.87, 0.71, 0.12, H])
         axConfH.set_frame_on(False)
         btConfH = CheckButtons(axConfH,['Height / m'],[self.confHeight])
@@ -313,21 +313,21 @@ class GpsUI():
             btZoomPlus = Button(axZoomPlus, '+')
             btZoomPlus.on_clicked(self.onZoomPlus)
             self.mask['zoom+'] = (axZoomPlus,btZoomPlus)
-    
+
             axZoomMinus = self.fig.add_axes([0.49, 0.11, 0.03, 0.04])
             btZoomMinus = Button(axZoomMinus, '-')
-            btZoomMinus.on_clicked(self.onZoomMinus)    
+            btZoomMinus.on_clicked(self.onZoomMinus)
             self.mask['zoom-'] = (axZoomMinus,btZoomMinus)
-            
+
         # for callback function chooseTrack
-        self.trkLines = [self.mask['trk'],self.mask['sectrk']]   
+        self.trkLines = [self.mask['trk'],self.mask['sectrk']]
         self.trkLabels = [" all", " 1s"]
         axCheck = self.fig.add_axes([0.49, 0.36, 0.07, 0.1])
         axCheck.set_frame_on(False)
         btCheck = CheckButtons(axCheck, self.trkLabels, [True,True])
         btCheck.on_clicked(self.onCheckTrack)
         self.mask['check'] = (axCheck,btCheck)
-        
+
 
     def getEvents(self):
         if self.trackEvent is not None:
@@ -335,7 +335,7 @@ class GpsUI():
             self.trkLines[index].set_visible(
                 not self.trkLines[index].get_visible())
             self.trackEvent = None
-            
+
         events = self.trigStart,self.trigStop,self.trigClose,self.trigSweep,\
                  self.trigShowMap,self.resetStats,self.zoom
         self.trigStart,self.trigStop,self.trigClose,self.trigSweep \
@@ -346,24 +346,24 @@ class GpsUI():
 
 
     def updateCanvas(self):
-        self.fig.canvas.draw_idle()                      
-        self.fig.canvas.flush_events()        
-    
-                        
+        self.fig.canvas.draw_idle()
+        self.fig.canvas.flush_events()
+
+
     def printTrack(self,locTrack):
         trkX,trkY = zip(*locTrack)
         self.mask['trk'].set_xdata(trkX)
         self.mask['trk'].set_ydata(trkY)
-        
-            
+
+
     def printMeanSecTrack(self,meanSecTrack):
         trkX,trkY = zip(*meanSecTrack)
         self.mask['sectrk'].set_xdata(trkX)
         self.mask['sectrk'].set_ydata(trkY)
-        
-        
-    def setPrintScale(self,loc,zoom):        
-        x0,y0 = loc            
+
+
+    def setPrintScale(self,loc,zoom):
+        x0,y0 = loc
         xmin,xmax = self.axPos.get_xlim()
         ymin,ymax = self.axPos.get_ylim()
         dx = (xmax - xmin) / 2
@@ -380,7 +380,7 @@ class GpsUI():
 
     # satInfo is list of tuples (tow,satNo,(x,y,z))
     def printSatPos(self,satInfo,recPos):
-        posDiff = np.linalg.norm(np.array(recPos)-np.array(self.ecefViewPos)) 
+        posDiff = np.linalg.norm(np.array(recPos)-np.array(self.ecefViewPos))
         newPlot = (posDiff > self.MaxPosDiff)
         for tow,satNo,satPos in satInfo:
             if satNo in self.satPosLst:
@@ -392,14 +392,14 @@ class GpsUI():
                 newPlot = True
                 self.satPosLst[satNo] = [(tow,satPos)]
                 self.legendPlot(satNo)
-                
+
         if newPlot:
             self.ecefViewPos = recPos
             lat,lon,_ = gpslib.ecefToGeo(recPos)
             self.geoViewPos=[lat,lon]
             self.polarPlot(recPos)
-            
-            
+
+
     def legendPlot(self,satNo):
         col = mcolors.CSS4_COLORS[SAT_COL_LST[satNo]]
         line = mlines.Line2D([], [], color=col, lw=3,
@@ -409,9 +409,9 @@ class GpsUI():
         if leg is not None:
             leg.remove()
         self.axSat.legend(handles=self.legHnd,loc=(1.15,-0.1),
-                          fontsize='small')        
-                   
-                   
+                          fontsize='small')
+
+
     def polarPlot(self,recPos):
         lat,lon = self.geoViewPos
         self.mask['satLoc'].set_text('%1.1f°N, %1.1f°E'%(lat,lon))
@@ -431,7 +431,7 @@ class GpsUI():
     def printStat(self,ecefPosStat,geoMeanPos):
         mean,sd,N,out = ecefPosStat
         lat,lon,height = geoMeanPos
-    
+
         self.mask['est'].set_text('(%d estimates)' % (N))
         for i in range(3):
             self.mask['mean'][i].set_text('%9.1f' % (mean[i]))
@@ -440,19 +440,19 @@ class GpsUI():
                 self.mask['sdm'][i].set_text('%5.1f' % (sd[i]/np.sqrt(N-1)))
             else:
                 self.mask['sdm'][i].set_text('')
-            
+
         self.mask['meanPos'][0].set_text('%1.6f°N, %1.6f°E, %1.1fm'\
                                          % (lat,lon,height))
-        
+
         self.geoMeanPosLat = lat
         self.geoMeanPosLon = lon
         if self.plotCenter is None:
             self.plotCenter=(lat,lon)
         self.mask['Copy'][0].set_visible(True)
-    
-    
+
+
     def printSatData(self,frameLst,actSats,errLst,swpLst):
-        frameLst.sort(key = lambda item:item['SAT'])    
+        frameLst.sort(key = lambda item:item['SAT'])
         dataL = self.mask['data']
         for i,sf in enumerate(frameLst):
             if i == self.vdMaxSat:
@@ -465,46 +465,46 @@ class GpsUI():
             actStr ='*' if satNo in actSats else ''
             dataL[i]['EPH'].set_text('%s %s' % (sf['EPH'],actStr))
             if 'ID' in sf:
-                dataL[i]['ID'].set_text('%d' % (sf['ID']))     
+                dataL[i]['ID'].set_text('%d' % (sf['ID']))
                 dataL[i]['TOW'].set_text('%d' % (sf['tow']))
             else:
-                dataL[i]['ID'].set_text('')     
+                dataL[i]['ID'].set_text('')
                 if satNo in errLst:
-                    dataL[i]['TOW'].set_text(errLst[satNo])                 
+                    dataL[i]['TOW'].set_text(errLst[satNo])
                 elif satNo in swpLst:
-                    dataL[i]['TOW'].set_text(swpLst[satNo])                 
+                    dataL[i]['TOW'].set_text(swpLst[satNo])
                 else:
                     dataL[i]['TOW'].set_text('')
-    
-        keys = ['PRN','AMP','COR','FRQ','TOW','ID','EPH']    
+
+        keys = ['PRN','AMP','COR','FRQ','TOW','ID','EPH']
         for i in range(len(frameLst),self.vdMaxSat):
             for key in keys:
                 dataL[i][key].set_text('')
-            
-            
-    def printTime(self,gpsTime):            
+
+
+    def printTime(self,gpsTime):
         if gpsTime == 0:
             return
-        
+
         if self.startTime == 0:
             self.startTime = gpsTime
             self.mask['startTime'].set_text('%s,' % (self.startTime.strftime(
                                             '%a, %d.%m.%y %H:%M:%S UTC')))
-    
+
         measTime = gpsTime - self.startTime
         totSec = measTime.total_seconds()
         mh, remainder = divmod(totSec, 3600)
-        mm, ms = divmod(remainder, 60)    
+        mm, ms = divmod(remainder, 60)
         self.mask['time'].set_text('DT: %02d:%02d:%02d' % (mh,mm,ms))
 
- 
+
     def printErrors(self,skipData,outlier,lsfFails,noPhaseErr):
         self.mask['skip'].set_text(': %d' % (skipData))
         self.mask['outlier'].set_text(': %d' % (outlier))
-        self.mask['lsfFail'].set_text(': %d' % (lsfFails))    
+        self.mask['lsfFail'].set_text(': %d' % (lsfFails))
         self.mask['phaseErr'].set_text(': %d' % (noPhaseErr))
-        
-        
+
+
     def clearAll(self):
         self.mask['est'].set_text('')
         for i in range(3):
@@ -519,7 +519,7 @@ class GpsUI():
         for i in range(self.vdMaxSat):
             for key in keys:
                 dataL[i][key].set_text('')
-                
+
         self.startTime = 0
         self.mask['startTime'].set_text('')
         self.mask['time'].set_text('')
@@ -528,12 +528,12 @@ class GpsUI():
         self.mask['outlier'].set_text(':')
         self.mask['lsfFail'].set_text(':')
         self.mask['phaseErr'].set_text(':')
-        
-        
-    def calcMapZoom(self,scale):        
+
+
+    def calcMapZoom(self,scale):
         return int(np.round(26 - np.log2(scale)))
-        
-    
+
+
     def showMap(self,secTrack,allTrack):
         trk1_vis = self.trkLines[0].get_visible()
         trk2_vis = self.trkLines[1].get_visible()
@@ -592,12 +592,12 @@ class GpsUI():
         # previous code no longer accepted by OSM (firefox, no referer)
         # path = Path.cwd() / SHOW_MAP_HTML
         # webbrowser.open('file://%s' % (path.as_posix()))
-        
-        
+
+
     def startHttpServer(self):
         directory = str(self.html_path.parent)
         port = find_free_port()
-        
+
         class Handler(http.server.SimpleHTTPRequestHandler):
                 def __init__(self, *args, **kwargs):
                     super().__init__(*args, directory=directory, **kwargs)
@@ -678,28 +678,28 @@ class GpsUI():
             h = 0
         self.txtHeight = str(h)
 
-    def onConfHeight(self,event):        
+    def onConfHeight(self,event):
         self.confHeight = not self.confHeight
-        
+
     def onHeatMap(self,event):
         self.heatMap = not self.heatMap
-        
+
     def onZoomPlus(self,event):
         self.zoom = 0.5
-        
+
     def onZoomMinus(self,event):
-        self.zoom = 2    
-        
-        
+        self.zoom = 2
+
+
     #------ scaling of axes -------------
-        
+
     def linScale(self,axmin,axmax):
         diff = axmax-axmin
         z = np.log10(diff)
         ex = int(np.floor(z))
         faktor = 10**ex
         z = diff / faktor + 0.01
-        if  z >= 8.0: 
+        if  z >= 8.0:
             digit,scale = 0,2.0
         elif z >= 4.0:
             digit,scale = 0,1.0
@@ -709,7 +709,7 @@ class GpsUI():
             digit,scale = 1,0.4
         elif z >= 1.5:
             digit,scale = 2,0.25
-        else: 
+        else:
             digit,scale = 1,0.2
         scale *= faktor
         digit = digit - ex if digit >= ex else 0
@@ -722,33 +722,33 @@ class GpsUI():
         for i in range(nsv):
             sv = (tacmin + i) * scale
             ScaleVal.append(sv)
-        
-        return np.asarray(ScaleVal),digit        
+
+        return np.asarray(ScaleVal),digit
 
 
     def on_xlim_change(self,event_ax):
-        xmin,xmax = self.axPos.get_xlim()        
+        xmin,xmax = self.axPos.get_xlim()
         if xmax-xmin > SCALE_THRES:
             xt,dec = self.linScale(xmin,xmax)
             xtl = 0.001*np.round(xt,dec)
             self.axPos.set_xticks(xt,xtl)
-            self.axPos.set_xlabel('Distance (East) / km') 
+            self.axPos.set_xlabel('Distance (East) / km')
         else:
             xt,dec = self.linScale(xmin,xmax)
             xtl = np.int32(xt) if dec == 0 else np.round(xt,dec)
             self.axPos.set_xticks(xt,xtl)
-            self.axPos.set_xlabel('Distance (East) / m') 
-            
+            self.axPos.set_xlabel('Distance (East) / m')
+
         self.mapZoom = self.calcMapZoom(xmax-xmin)
-        
-        
+
+
     def on_ylim_change(self,event_ax):
         ymin,ymax = self.axPos.get_ylim()
         if ymax-ymin > SCALE_THRES:
             yt,dec = self.linScale(ymin,ymax)
             ytl = 0.001*np.round(yt,dec)
             self.axPos.set_yticks(yt,ytl)
-            self.axPos.set_ylabel('Distance (North) / km')            
+            self.axPos.set_ylabel('Distance (North) / km')
         else:
             yt,dec = self.linScale(ymin,ymax)
             ytl = np.int32(yt) if dec == 0 else np.round(yt,dec)
