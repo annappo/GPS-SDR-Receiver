@@ -845,7 +845,12 @@ async def main():
 
     msg = ''
     startMeas = False
-    print('\nWaiting for start signal ...\n')
+
+    if SEND_OVER_UDP:
+        print('\nWaiting for start signal ...\n')
+    elif not SAVE_PICKLE:
+        print('\nNothing to do ...')
+        return
 
     try:
         while not CLOSE_RECV:

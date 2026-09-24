@@ -17,7 +17,7 @@ AIRSPY_R2  = 1              # (1) possible sample rates: 2500,5000,10000
 
 RECEIVER = RTL_SDR         # (1) used device
 SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
-NO_CODES = 30              # (1,2,3,4) number of C/A codes in each reading;
+NO_CODES = 30              # (1,2) number of C/A codes in each reading;
                            # corresponds to length of sample stream in ms;
                            # rate of position fixings is ~1000/NO_CODES per s;
                            # available are (8,10,12,16,20,24,30,40,50)
@@ -40,7 +40,7 @@ SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file
                            # filename is f'..._{SAVE_DATE}.pickle'
 LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
 SEND_OVER_UDP = True       # (1) can be set False if SAVE_PICKLE = True
-SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be
+SAVE_EPHEM = True          # (2) ephemerides from a first run can be used
 LOAD_EPHEM = True          # (2) for following measurements; valid for ~2h
 
 # ---- folder and files ------------------------------------------------------
