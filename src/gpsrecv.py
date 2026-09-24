@@ -1,7 +1,12 @@
 # SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from gpsglob import *
+from gpsglob import (
+    RECEIVER,RTL_SDR,AIRSPY_R2,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_STREAMS,
+    MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,SDR_FREQCORR,
+    FIR_FILTER,CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,UDP_IP,UDP_PORT,UDP_PORT_2,
+    UDP_BUFSIZE_2,SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH,SAVE_DATE,MY_FLOAT
+    )
 import asyncio
 import numpy as np
 import scipy as sp
@@ -578,7 +583,8 @@ def runProc(inQ,outQ):
             global SATPROC
 
             satNo,freq,delay = msg[1]
-            SATPROC = gpslib.SatStream(satNo,freq,delay=delay,
+            SATPROC = gpslib.SatStream(satNo,NO_CODES,SMP_CODE,
+                                       freq,delay=delay,
                                        itSweep=SWEEP_IT,
                                        corrMin=CORR_MIN,
                                        corrAvg=CORR_AVG,
@@ -803,13 +809,15 @@ async def processData(sockUDP):
                     sweepAllFreq = True
                     satLst = SAT_ALL.copy()
                     foundSats = []
+
                 elif (msg==b'STOP'):
-                      msg = ''
-                      MEAS_RUNNING = False
+                    msg = ''
+                    MEAS_RUNNING = False
+
                 elif (msg==b'CLOSE'):
-                      msg = ''
-                      MEAS_RUNNING = False
-                      CLOSE_RECV = True
+                    msg = ''
+                    MEAS_RUNNING = False
+                    CLOSE_RECV = True
 
             await asyncio.sleep(ASYNCIO_SLEEP_TIME)
 
@@ -859,9 +867,11 @@ async def main():
                 except socket.error as err:
                     if err.args[0] != errno.EWOULDBLOCK:
                         raise
+
                 if (msg == b'START'):
                     msg = ''
                     startMeas = True
+
                 elif (msg==b'CLOSE'):
                       msg = ''
                       CLOSE_RECV = True
@@ -872,15 +882,20 @@ async def main():
                 startTime = time.time()
                 loop = asyncio.get_event_loop()
                 task2 = loop.create_task(processData(sockUDP))
+
                 if LIVE_MEAS:
                     task1 = loop.create_task(streamLive())
                 else:
                     task1 = loop.create_task(streamData(DATA_PATH,BIN_DATA))
+
                 await task2
                 print('Task2 finished')
+
                 await asyncio.wait_for(task1,1)
                 print('Task1 finished')
+
                 print(time.time()-startTime)
+
                 if not CLOSE_RECV:
                     print('\nWaiting for start signal ...\n')
 
@@ -898,6 +913,6 @@ if __name__ == "__main__":
     FFT_CACODE = [0]             # position in list is PRN;
                                    # first PRN in SAT_ALL is 1
     for sat in SAT_ALL:            # FFTs for correlation in sweepFreqeuncy
-        FFT_CACODE.append(fft(gpslib.GPSCacode(sat)))
+        FFT_CACODE.append(fft(gpslib.GPSCacode(sat,SMP_CODE)))
 
     asyncio.run(main())

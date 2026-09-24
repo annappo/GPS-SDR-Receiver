@@ -1,11 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from gpsglob import \
-    NO_CODES,DATA_PATH,UDP_PORT,UDP_PORT_2,\
-    FIG_SIZE,FONT_SIZE,PLOT_SCALE,SCALE_THRES,\
-    TRACK_MS,TRACK_LW,TRACK_COL,CLOUD_COL,\
-    MAP_TRACK_LW,MAP_TRACK_COL,MAP_LP_MS,MAP_LP_COL
+from gpsglob import (
+    DATA_PATH,UDP_PORT,UDP_PORT_2,FIG_SIZE,FONT_SIZE,PLOT_SCALE,
+    SCALE_THRES,TRACK_MS,TRACK_LW,TRACK_COL,CLOUD_COL,
+    MAP_TRACK_LW,MAP_TRACK_COL,MAP_LP_MS,MAP_LP_COL)
 
 import logging
 logging.getLogger("matplotlib").setLevel(logging.ERROR)
@@ -67,8 +66,8 @@ class GpsUI():
     winTitle = 'GPS Tracking using SDR-Receiver'
     satPosUpdate = 50          # in units of 6s, max change ~0.05 rad
 
-    def __init__(self,outDist=100,autoScale=True,height=0,confHeight=False,
-                 viewPos=[0,0]):
+    def __init__(self,noCodes=30,outDist=100,autoScale=True,height=0,
+                 confHeight=False,viewPos=[0,0]):
         # variables for callback functions
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
@@ -112,7 +111,7 @@ class GpsUI():
         self.fig.canvas.manager.set_window_title(self.winTitle)
         # initialize plots & Events
         self.initInfoText()
-        self.initStatsText(outDist)
+        self.initStatsText(noCodes,outDist)
         self.axPos.callbacks.connect('xlim_changed',self.on_xlim_change)
         self.axPos.callbacks.connect('ylim_changed',self.on_ylim_change)
         self.initTrackPlot(PLOT_SCALE,CLOUD_MS,CLOUD_COL,
@@ -169,7 +168,7 @@ class GpsUI():
         self.mask['data'] = dataL
 
 
-    def initStatsText(self,outDist):
+    def initStatsText(self,noCodes,outDist):
         # statistics of calculated positions
         xst = np.asarray([400,420,520,570])/self.vdW     # tabs for statistics
         self.axTxt.text(xst[0],self.vdL[0],'ECEF coordinates / m')
@@ -200,15 +199,18 @@ class GpsUI():
         meanPosLL = self.axTxt.text(xmp[1],self.vdL[8],'')
         self.mask['meanPos'] = (meanPosHL,meanPosLL)
 
-        self.axTxt.text(xmp[0],self.vdL[10],
-                        'Skipped data blocks (%dms)'%(NO_CODES))
-        self.axTxt.text(xmp[0],self.vdL[11],'Outliers (dr>%1.0f m)'%(outDist))
+        noCodesL = self.axTxt.text(xmp[0],self.vdL[10],
+                                   'Skipped data blocks (%dms)'%(noCodes))
+        outDistL = self.axTxt.text(xmp[0],self.vdL[11],
+                                   'Outliers (dr>%1.0f m)'%(outDist))
         self.axTxt.text(xmp[0],self.vdL[12],'LSF failures')
         self.axTxt.text(xmp[0],self.vdL[13],'Phase errors')
         skipL = self.axTxt.text(xmp[2],self.vdL[10],':')
         outlierL = self.axTxt.text(xmp[2],self.vdL[11],':')
         lsfFailL = self.axTxt.text(xmp[2],self.vdL[12],':')
         phaseErrL = self.axTxt.text(xmp[2],self.vdL[13],':')
+        self.mask['noCodes'] = noCodesL
+        self.mask['outDist'] = outDistL
         self.mask['skip'] = skipL
         self.mask['outlier'] = outlierL
         self.mask['lsfFail'] = lsfFailL
@@ -498,11 +500,15 @@ class GpsUI():
         self.mask['time'].set_text('DT: %02d:%02d:%02d' % (mh,mm,ms))
 
 
-    def printErrors(self,skipData,outlier,lsfFails,noPhaseErr):
+    def printErrors(self,skipData,outlier,lsfFails,noPhaseErr,noCodes=None,outDist=None):
+        if noCodes is not None:
+            self.mask['noCodes'].set_text('Skipped data blocks (%dms)'%(noCodes))
         self.mask['skip'].set_text(': %d' % (skipData))
         self.mask['outlier'].set_text(': %d' % (outlier))
         self.mask['lsfFail'].set_text(': %d' % (lsfFails))
         self.mask['phaseErr'].set_text(': %d' % (noPhaseErr))
+        if outDist is not None:
+            self.mask['outDist'].set_text('Outliers (dr>%1.0f m)'%(outDist))
 
 
     def clearAll(self):

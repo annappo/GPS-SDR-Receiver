@@ -41,7 +41,7 @@ SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file
 LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
 SEND_OVER_UDP = True       # (1) can be set False if SAVE_PICKLE = True
 SAVE_EPHEM = True          # (2) ephemerides collected in a first run can be
-LOAD_EPHEM = True          # used for following measurements; valid for ~2h
+LOAD_EPHEM = True          # (2) for following measurements; valid for ~2h
 
 # ---- folder and files ------------------------------------------------------
 

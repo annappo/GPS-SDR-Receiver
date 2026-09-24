@@ -1,7 +1,12 @@
 # SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from gpsglob import *
+from gpsglob import (
+    NO_CODES,SMP_CODE,SMP_STREAM,SWEEP_ALL_DT,MIN_SAT,SAVE_TRACK,SAVE_EVAL_RES,
+    LOAD_PICKLE,SAVE_EPHEM,LOAD_EPHEM,PICKLE_FILE,POS_AVG_IN_SEC,MIN_OUT_DIST,
+    MAX_SPEED,CONF_HEIGHT,HEIGHT,HEIGHT_DEV,LOCATION_AREA,UDP_PORT,UDP_PORT_2,
+    UDP_ALL,UDP_BUFSIZE_1,UDP_WAIT_TIME,DATA_PATH,SAVE_DATE
+)
 import matplotlib as mpl
 mpl.use('qtagg')
 import matplotlib.pyplot as plt
@@ -29,8 +34,8 @@ EPHEMERIDES = {}             # orbit parameter of satellites
 # --- global lists and dictionairies ------------------------------------------
 
 def clearAllData():
-    global ORB_LIST,FRAME_LIST,COPH_LIST,SAT_LOG,SAT_RES,SATRES_LIST,POS_LIST,\
-           OUTLIER_LIST,FAIL_LIST,EPHEMERIDES,SAT_ILL
+    global ORB_LIST,FRAME_LIST,COPH_LIST,SAT_LOG,SAT_RES,SATRES_LIST,\
+        POS_LIST,OUTLIER_LIST,FAIL_LIST,EPHEMERIDES,SAT_ILL
 
     ORB_LIST = {}            # save instances of SatOrb()
     FRAME_LIST = []          # list of subframes
@@ -212,7 +217,7 @@ def getSatOrbit(satNo):
     else:
         SAT_LOG[satNo] = ['LOG for Sat %d' % (satNo)]
         ephem = EPHEMERIDES[satNo] if satNo in EPHEMERIDES else None
-        satOrbit = gpslib.SatOrbit(satNo,eph=ephem)
+        satOrbit = gpslib.SatOrbit(satNo,NO_CODES,SMP_CODE,eph=ephem)
         ORB_LIST[satNo] = satOrbit
 
     return satOrbit
@@ -509,7 +514,7 @@ def processData():
            OUTLIER_LIST,LOAD_PICKLE,CONF_HEIGHT,HEIGHT,EPHEMERIDES
 
     # initalize user interface
-    gpsUI = gpsui.GpsUI(outDist=MIN_OUT_DIST,height=HEIGHT,
+    gpsUI = gpsui.GpsUI(noCodes=NO_CODES,outDist=MIN_OUT_DIST,height=HEIGHT,
                         confHeight=CONF_HEIGHT,viewPos=LOCATION_AREA)
     resetAll = True
     addr = None
