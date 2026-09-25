@@ -11,7 +11,7 @@ logging.getLogger("matplotlib").setLevel(logging.ERROR)
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-from matplotlib.widgets import Button,CheckButtons,TextBox
+from matplotlib.widgets import Button,CheckButtons,TextBox,Slider
 import matplotlib.lines as mlines
 import matplotlib.colors as mcolors
 import gpslib
@@ -309,6 +309,15 @@ class GpsUI():
                            textalignment='left')
         tbHeight.on_submit(self.onTbHeight)
         self.mask['height'] = (axHeight,tbHeight)
+
+        axFixTime = self.fig.add_axes([0.935, 0.40, 0.02, 0.18])
+        slFixTime = Slider(axFixTime, 'fixing\ninterval', valmin=0, valmax=58,
+                           valinit=30,valstep=[8,10,12,16,20,24,30,40,50],
+                           valfmt='%d ms',
+                           orientation='vertical',
+                           initcolor='none')
+        slFixTime.on_changed(self.onSlFixTime)
+        self.mask['fixTime'] = (axFixTime,slFixTime)
 
         if autoScale:
             axZoomPlus = self.fig.add_axes([0.49, 0.16, 0.03, 0.04])
@@ -676,6 +685,8 @@ class GpsUI():
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
 
+    def onSlFixTime(self,event):
+        pass
 
     def onTbHeight(self,txt):
         try:
