@@ -63,6 +63,19 @@ MIN_FREQ = -5000.0          # Hz; lowest doppler frequency
 MAX_FREQ = +5000.0          # Hz; highest doppler frequency
 STEP_FREQ = 200             # Hz; step size for searching
 
+
+def updateGlobals(measParam):
+    global NO_CODES,SMP_STREAM,SWEEP_ALL_DT,SEC_TIME
+    
+    for item in measParam:
+        if item == 'NO_CODES':
+            NO_CODES = measParam[item]
+            SMP_STREAM = NO_CODES*SMP_CODE
+            SWEEP_ALL_DT = 0.7*NO_CODES if NO_CODES>12 else 0.5*NO_CODES
+            SEC_TIME = np.linspace(1,SMP_STREAM,SMP_STREAM,endpoint=True,
+                                   dtype=MY_FLOAT)/SMP_RATE
+
+
 # --- SDR: general settings --------------------------------------------------
 
 SDR_CENTERFREQ = 1575.42e6  # in Hz, L1 band of GPS
@@ -111,12 +124,7 @@ else:
 # -------- start conditions---------------------------------------------------
 
 def setStartConditions():
-    global MEAS_RUNNING
-    global SMP_TIME
-    global RESULT_LIST
-    global BUFFER
-    global NBUF
-    global BUFSKIP
+    global RESULT_LIST,MEAS_RUNNING,SMP_TIME,BUFFER,NBUF,BUFSKIP
 
     MEAS_RUNNING = True
     SMP_TIME = np.int64(0)
@@ -129,9 +137,7 @@ def setStartConditions():
 # -------- Buffer ------------------------------------------------------------
 
 def pushToBuffer(data):
-    global BUFFER
-    global NBUF
-    global BUFSKIP
+    global BUFFER,NBUF,BUFSKIP
 
     if data is dev.DROPPED:
         BUFSKIP += 1
@@ -147,9 +153,7 @@ def pushToBuffer(data):
 
 
 def pullFromBuffer():
-    global BUFFER
-    global NBUF
-    global BUFSKIP
+    global BUFFER,NBUF,BUFSKIP
 
     try:
         data = BUFFER.popleft()
@@ -582,7 +586,8 @@ def runProc(inQ,outQ):
         elif msg[0]=='initInst':
             global SATPROC
 
-            satNo,freq,delay = msg[1]
+            satNo,freq,delay,measParam = msg[1]
+            updateGlobals(measParam)            
             SATPROC = gpslib.SatStream(satNo,NO_CODES,SMP_CODE,
                                        freq,delay=delay,
                                        itSweep=SWEEP_IT,
@@ -653,7 +658,8 @@ def delPoolStreams(pool,poolNo,poolWorker,actSatSet,delSatSet):
     return poolWorker,actSatSet
 
 
-def initPoolStreams(pool,poolNo,poolWorker,actSatSet,newSatSet,foundSats):
+def initPoolStreams(pool,poolNo,poolWorker,
+                    actSatSet,newSatSet,foundSats,measParam):
 
     if len(newSatSet) > 0:
         for wno,sno in enumerate(poolWorker):
@@ -663,7 +669,7 @@ def initPoolStreams(pool,poolNo,poolWorker,actSatSet,newSatSet,foundSats):
                 inQ,outQ,_ = pool[wno]
                 _,_,freq,delay = list(filter(lambda e:e[1]==newSat,
                                              foundSats))[0]
-                inQ.put(('initInst',(newSat,freq,delay)))
+                inQ.put(('initInst',(newSat,freq,delay,measParam)))
                 newSat = outQ.get()
                 actSatSet.add(newSat)
                 if len(newSatSet) == 0:
@@ -714,7 +720,7 @@ def getNewSats(actSatSet,illSatSet,foundSats,cpQLst):
 
 # ------- main - process data  -----------------------------------------------
 
-async def processData(sockUDP):
+async def processData(sockUDP,measParam):
     global MEAS_RUNNING
     global SMP_TIME
     global RESULT_LIST
@@ -760,8 +766,8 @@ async def processData(sockUDP):
                                 = delPoolStreams(pool,poolNo,poolWorker,
                                                  actSatSet,delSatSet)
                         poolWorker,actSatSet \
-                            = initPoolStreams(pool,poolNo,poolWorker,
-                                              actSatSet,newSatSet,foundSats)
+                            = initPoolStreams(pool,poolNo,poolWorker,actSatSet,
+                                              newSatSet,foundSats,measParam)
 
                 else:
                     # start multiprocessing
@@ -834,7 +840,7 @@ async def processData(sockUDP):
 # --------------- Main -------------------------------------------------------
 
 async def main():
-    global CLOSE_RECV
+    global CLOSE_RECV,NO_CODES
 
     if NO_CODES not in NO_CODES_LST:
         raise ValueError("Value of NO_CODES is not available")
@@ -857,6 +863,7 @@ async def main():
 
             if not SEND_OVER_UDP:
                 # run only once (e.g. PICKLE=True)
+                measParam = {}
                 startMeas = True
                 CLOSE_RECV = True
 
@@ -872,21 +879,25 @@ async def main():
                 except socket.error as err:
                     if err.args[0] != errno.EWOULDBLOCK:
                         raise
+                
+                if isinstance (msg,bytes):
+                    if msg[:5] == b'START':
+                        measParam = pickle.loads(msg[5:])
+                        msg = ''
+                        updateGlobals(measParam)
+                        print('NO_CODES = %d'%measParam['NO_CODES'])
+                        startMeas = True
 
-                if (msg == b'START'):
-                    msg = ''
-                    startMeas = True
-
-                elif (msg==b'CLOSE'):
-                      msg = ''
-                      CLOSE_RECV = True
+                    elif (msg==b'CLOSE'):
+                          msg = ''
+                          CLOSE_RECV = True
 
             if startMeas:
                 startMeas = False
                 setStartConditions()
                 startTime = time.time()
                 loop = asyncio.get_event_loop()
-                task2 = loop.create_task(processData(sockUDP))
+                task2 = loop.create_task(processData(sockUDP,measParam))
 
                 if LIVE_MEAS:
                     task1 = loop.create_task(streamLive())
@@ -898,8 +909,8 @@ async def main():
 
                 await asyncio.wait_for(task1,1)
                 print('Task1 finished')
-
                 print(time.time()-startTime)
+                sockUDP.sendto(b'done', (UDP_IP, UDP_PORT))                
 
                 if not CLOSE_RECV:
                     print('\nWaiting for start signal ...\n')

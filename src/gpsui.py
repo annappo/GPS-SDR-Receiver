@@ -118,7 +118,7 @@ class GpsUI():
                            TRACK_MS,TRACK_LW,TRACK_COL)
         self.mapZoom = self.calcMapZoom(2*PLOT_SCALE)  # for track on map
         self.initSatPlot()
-        self.initButtons(autoScale)
+        self.initButtons(autoScale,noCodes)
         mpl.rcParams['keymap.save'] = ['ctrl+s']
         mpl.rcParams['keymap.quit'] = []
         self.fig.canvas.mpl_connect('key_press_event', self.onKeypress)
@@ -245,7 +245,7 @@ class GpsUI():
         plt.rcParams["legend.handlelength"] = 1.5  # default 2.0
 
 
-    def initButtons(self,autoScale):
+    def initButtons(self,autoScale,noCodes):
         # define buttons & events
         T,H,G = 0.95, 0.04, 0.02
         lSweep,wSweep = 0.125,0.12
@@ -298,25 +298,26 @@ class GpsUI():
         self.mask['Copy'] = (axCopy,btCopy)
         axCopy.set_visible(False)
 
-        axConfH = self.fig.add_axes([0.87, 0.71, 0.12, H])
+        tConf = 0.82
+        axConfH = self.fig.add_axes([0.87,tConf,0.12, H])
         axConfH.set_frame_on(False)
         btConfH = CheckButtons(axConfH,['Height / m'],[self.confHeight])
         btConfH.on_clicked(self.onConfHeight)
         self.mask['confH'] = (axConfH,btConfH)
 
-        axHeight = self.fig.add_axes([0.91, 0.67, 0.07, H])
+        axHeight = self.fig.add_axes([0.91,tConf-0.04, 0.07, H])
         tbHeight = TextBox(axHeight, '', initial=self.txtHeight,
                            textalignment='left')
         tbHeight.on_submit(self.onTbHeight)
         self.mask['height'] = (axHeight,tbHeight)
 
-        axFixTime = self.fig.add_axes([0.935, 0.40, 0.02, 0.18])
-        slFixTime = Slider(axFixTime, 'fixing\ninterval', valmin=0, valmax=58,
-                           valinit=30,valstep=[8,10,12,16,20,24,30,40,50],
+        axFixTime = self.fig.add_axes([0.935, tConf-0.33, 0.02, 0.18])
+        slFixTime = Slider(axFixTime, 'fixing\ninterval', valmin=5, valmax=53,
+                           valinit=noCodes,
+                           valstep=[8,10,12,16,20,24,30,40,50],
                            valfmt='%d ms',
                            orientation='vertical',
                            initcolor='none')
-        slFixTime.on_changed(self.onSlFixTime)
         self.mask['fixTime'] = (axFixTime,slFixTime)
 
         if autoScale:
@@ -340,6 +341,11 @@ class GpsUI():
         self.mask['check'] = (axCheck,btCheck)
 
 
+    def activateWidgets(self,actState):
+        self.mask['start'][1].set_active(actState)
+        self.mask['fixTime'][1].set_active(actState)
+
+
     def getEvents(self):
         if self.trackEvent is not None:
             index = self.trkLabels.index(self.trackEvent)
@@ -348,9 +354,9 @@ class GpsUI():
             self.trackEvent = None
 
         events = self.trigStart,self.trigStop,self.trigClose,self.trigSweep,\
-                 self.trigShowMap,self.resetStats,self.zoom
-        self.trigStart,self.trigStop,self.trigClose,self.trigSweep \
-                 = False,False,False,False
+                self.trigShowMap,self.resetStats,self.zoom
+        self.trigStart,self.trigStop,self.trigClose,\
+                self.trigSweep = False,False,False,False
         self.trigShowMap,self.resetStats,self.zoom = False,False,1
 
         return events,self.confHeight,self.txtHeight
@@ -520,7 +526,7 @@ class GpsUI():
             self.mask['outDist'].set_text('Outliers (dr>%1.0f m)'%(outDist))
 
 
-    def clearAll(self):
+    def clearAll(self,noCodes):
         self.mask['est'].set_text('')
         for i in range(3):
             self.mask['mean'][i].set_text('')
@@ -539,6 +545,7 @@ class GpsUI():
         self.mask['startTime'].set_text('')
         self.mask['time'].set_text('')
 
+        self.mask['noCodes'].set_text('Skipped data blocks (%dms)'%(noCodes))
         self.mask['skip'].set_text(':')
         self.mask['outlier'].set_text(':')
         self.mask['lsfFail'].set_text(':')
@@ -630,11 +637,12 @@ class GpsUI():
 
 
     # called automatically by closing GUI
-    def closeEvent(self, event):
+    def closeEvent(self, event):	
         if self.http_server is not None:
             self.http_server.shutdown()
             self.http_server.server_close()
             self.http_server = None
+        plt.close(self.fig)
         event.accept()
 
 
@@ -684,9 +692,6 @@ class GpsUI():
         self.mask['meanPos'][0].set_text('')
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
-
-    def onSlFixTime(self,event):
-        pass
 
     def onTbHeight(self,txt):
         try:

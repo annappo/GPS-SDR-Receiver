@@ -506,12 +506,23 @@ def prepCodePhase(coPhLst,noPhaseErr):
 
     return cpl,noPhaseErr
 
+# ------- pickle parameter for transfer to gpsrecv ----------------------------
+
+def getMeasParam(gpsUI):
+    global NO_CODES
+    
+    NO_CODES = gpsUI.mask['fixTime'][1].val
+    measParam = {'NO_CODES': NO_CODES}
+    pckMeasParam = pickle.dumps(measParam)
+    
+    return pckMeasParam
+
 
 # ------- main - process data  ------------------------------------------------
 
 def processData():
     global MEAS_RUNNING,FRAME_LIST,SATRES_LIST,POS_LIST,COPH_LIST,FAIL_LIST,\
-           OUTLIER_LIST,LOAD_PICKLE,CONF_HEIGHT,HEIGHT,EPHEMERIDES
+           OUTLIER_LIST,LOAD_PICKLE,CONF_HEIGHT,HEIGHT,EPHEMERIDES,NO_CODES
 
     # initalize user interface
     gpsUI = gpsui.GpsUI(noCodes=NO_CODES,outDist=MIN_OUT_DIST,height=HEIGHT,
@@ -557,7 +568,7 @@ def processData():
             events,confHeight,txtHeight = gpsUI.getEvents()
             CONF_HEIGHT,HEIGHT = confHeight,int(txtHeight)
             trigStart,trigStop,trigClose,trigSweep,\
-                      trigShowMap,resetStats,zoom = events
+                trigShowMap,resetStats,zoom = events
             dataPck,loc = None,None
 
             try:
@@ -568,6 +579,9 @@ def processData():
                     dataPck, addr = sockUDP.recvfrom(UDP_BUFSIZE_1)
                     if dataPck == b'addr':
                         raise ValueError('got address')
+                    elif dataPck == b'done':
+                        trigStop = True
+                        raise ValueError('job done')
 
             except IndexError:
                 # end of MEAS_DATA is reached
@@ -653,17 +667,20 @@ def processData():
                 swpTime = 0
 
             if not evalStarted and trigStart:
+                pckMeasParam=getMeasParam(gpsUI)
                 if addr is not None:
-                    sockUDP.sendto(b'START',(addr[0],UDP_PORT_2))
+                    sockUDP.sendto(b'START'+pckMeasParam,(addr[0],UDP_PORT_2))
                 evalStarted = True
                 clearAllData()
-                gpsUI.clearAll()
+                gpsUI.clearAll(NO_CODES)
+                gpsUI.activateWidgets(False)
                 resetAll=True
 
             if trigStop:
                 evalStarted = False
                 if addr is not None:
                     sockUDP.sendto(b'STOP',(addr[0],UDP_PORT_2))
+                gpsUI.activateWidgets(True)
 
             if trigClose:
                 if addr is not None:
