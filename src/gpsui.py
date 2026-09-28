@@ -11,9 +11,11 @@ logging.getLogger("matplotlib").setLevel(logging.ERROR)
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-from matplotlib.widgets import Button,CheckButtons,TextBox,Slider
+from matplotlib.widgets import (
+    Button,CheckButtons,TextBox,Slider,RadioButtons)
 import matplotlib.lines as mlines
 import matplotlib.colors as mcolors
+from matplotlib.backends.qt_compat import QtCore 
 import gpslib
 import numpy as np
 import datetime
@@ -26,6 +28,7 @@ import http.server
 import threading
 import socket
 import pyperclip
+
 
 # a fixed color for each PRN number from 1 to 32 taken from CSS4_COLORS
 SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
@@ -250,6 +253,7 @@ class GpsUI():
         T,H,G = 0.95, 0.04, 0.02
         lSweep,wSweep = 0.125,0.12
         lStats,wStats = lSweep+wSweep+G,0.12
+        lOpt,wOpt = lStats+wStats+G,0.12
         lMap,wMap,tMap = lSweep,0.12,0.47
         lHeatM,wHeatM,tHeatM = lMap+wMap+0.01,0.10,tMap
         lStart,wStart = 0.70,0.08
@@ -271,6 +275,11 @@ class GpsUI():
         btRestart = Button(axRestart, 'Reset Track')
         btRestart.on_clicked(self.onBtReset)
         self.mask['restart'] = (axRestart,btRestart)
+
+        axOptions = self.fig.add_axes([lOpt,T,wOpt,H])
+        btOptions = Button(axOptions, 'Options')
+        btOptions.on_clicked(self.onBtOptions)
+        self.mask['Options'] = (axOptions,btOptions)
 
         axMap = self.fig.add_axes([lMap,tMap,wMap,H])
         btMap = Button(axMap, 'Show on Map')
@@ -692,7 +701,52 @@ class GpsUI():
         self.mask['meanPos'][0].set_text('')
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
+        
 
+    def onBtOptions(self,event):
+        
+        def on_ok(event):
+            state['receiver'] = radio.value_selected
+            plt.close(fig_opt)
+            print("Übernommene Option:", state['receiver'])
+        
+        state = {'receiver': 'RTL-SDR'}
+        with mpl.rc_context({'toolbar': 'None'}):
+            fig_opt = plt.figure(figsize=(3, 3))
+        fig_opt.canvas.mpl_disconnect(fig_opt.canvas.manager.key_press_handler_id)         
+
+        win = fig_opt.canvas.manager.window
+        main_win = self.fig.canvas.manager.window
+
+        win.setParent(main_win, QtCore.Qt.WindowType.Dialog)
+        win.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
+        win.setWindowTitle("Options")
+        
+        geo = main_win.geometry()          
+        x = geo.x() + (geo.width()  - win.width())  // 2
+        y = geo.y() + (geo.height() - win.height()) // 2
+        win.move(x, y)        
+
+        axRadio = fig_opt.add_axes([0.1, 0.3, 0.8, 0.2])
+        axRadio.set_axis_off()
+
+        options = ('RTL-SDR', 'Airspy R2')
+        radio = RadioButtons(axRadio, options, active=options.index(state['receiver']))
+
+        ax_ok = fig_opt.add_axes([0.35, 0.05, 0.3, 0.1])
+        btn_ok = Button(ax_ok, 'Ok')
+
+        btn_ok.on_clicked(on_ok)
+        
+        self.mask['radio'] = radio
+        self.mask['btn_ok'] = btn_ok
+        self.mask['fig_opt'] = fig_opt
+
+        fig_opt.show()        
+        #fig_opt.canvas.draw_idle()
+
+        
+        
     def onTbHeight(self,txt):
         try:
             h = int(txt)
