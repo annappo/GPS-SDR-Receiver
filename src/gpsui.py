@@ -12,7 +12,7 @@ logging.getLogger("matplotlib").setLevel(logging.ERROR)
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.widgets import (
-    Button,CheckButtons,TextBox,Slider,RadioButtons)
+    Button,CheckButtons,TextBox,Slider,RangeSlider,RadioButtons)
 import matplotlib.lines as mlines
 import matplotlib.colors as mcolors
 from matplotlib.backends.qt_compat import QtCore 
@@ -69,12 +69,13 @@ class GpsUI():
     winTitle = 'GPS Tracking using SDR-Receiver'
     satPosUpdate = 50          # in units of 6s, max change ~0.05 rad
 
-    def __init__(self,noCodes=30,outDist=100,autoScale=True,height=0,
-                 confHeight=False,viewPos=[0,0]):
+    def __init__(self,params,autoScale=True):
         # variables for callback functions
+        self.params = params
+        noCodes = params['NO_CODES']
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
-        self.geoViewPos = viewPos
+        self.geoViewPos = params['LOCATION_AREA']
         self.ecefViewPos = [0,0,0]
         self.MaxPosDiff = 100_000               # in m; for updating ecefViewPos
         self.plotCenter = None
@@ -86,8 +87,8 @@ class GpsUI():
         self.trigShowMap = False
         self.resetStats = False
         self.zoom = 1                           # 1, 0.5, or 2
-        self.txtHeight = str(height)
-        self.confHeight = confHeight
+        self.txtHeight = str(params['HEIGHT'])
+        self.confHeight = params['CONF_HEIGHT']
         self.heatMap = False
 
         self.legHnd = []                        # legend handle for polar plot
@@ -114,7 +115,7 @@ class GpsUI():
         self.fig.canvas.manager.set_window_title(self.winTitle)
         # initialize plots & Events
         self.initInfoText()
-        self.initStatsText(noCodes,outDist)
+        self.initStatsText(noCodes,params['MIN_OUT_DIST'])
         self.axPos.callbacks.connect('xlim_changed',self.on_xlim_change)
         self.axPos.callbacks.connect('ylim_changed',self.on_ylim_change)
         self.initTrackPlot(PLOT_SCALE,CLOUD_MS,CLOUD_COL,
@@ -320,15 +321,6 @@ class GpsUI():
         tbHeight.on_submit(self.onTbHeight)
         self.mask['height'] = (axHeight,tbHeight)
 
-        axFixTime = self.fig.add_axes([0.935, tConf-0.33, 0.02, 0.18])
-        slFixTime = Slider(axFixTime, 'fixing\ninterval', valmin=5, valmax=53,
-                           valinit=noCodes,
-                           valstep=[8,10,12,16,20,24,30,40,50],
-                           valfmt='%d ms',
-                           orientation='vertical',
-                           initcolor='none')
-        self.mask['fixTime'] = (axFixTime,slFixTime)
-
         if autoScale:
             axZoomPlus = self.fig.add_axes([0.49, 0.16, 0.03, 0.04])
             btZoomPlus = Button(axZoomPlus, '+')
@@ -352,7 +344,7 @@ class GpsUI():
 
     def activateWidgets(self,actState):
         self.mask['start'][1].set_active(actState)
-        self.mask['fixTime'][1].set_active(actState)
+        self.mask['Options'][1].set_active(actState)
 
 
     def getEvents(self):
@@ -535,7 +527,7 @@ class GpsUI():
             self.mask['outDist'].set_text('Outliers (dr>%1.0f m)'%(outDist))
 
 
-    def clearAll(self,noCodes):
+    def clearAll(self):
         self.mask['est'].set_text('')
         for i in range(3):
             self.mask['mean'][i].set_text('')
@@ -554,7 +546,8 @@ class GpsUI():
         self.mask['startTime'].set_text('')
         self.mask['time'].set_text('')
 
-        self.mask['noCodes'].set_text('Skipped data blocks (%dms)'%(noCodes))
+        self.mask['noCodes'].set_text('Skipped data blocks (%dms)'\
+                                       %(self.params['NO_CODES']))
         self.mask['skip'].set_text(':')
         self.mask['outlier'].set_text(':')
         self.mask['lsfFail'].set_text(':')
@@ -705,45 +698,90 @@ class GpsUI():
 
     def onBtOptions(self,event):
         
-        def on_ok(event):
-            state['receiver'] = radio.value_selected
+        def onBtOk(event):
+            self.params['NO_CODES'] = slFixTime.val
             plt.close(fig_opt)
-            print("Übernommene Option:", state['receiver'])
+            
+        def onBtCancel(event):
+            plt.close(fig_opt)
+            
+        def onBtCheck(event):
+            pass
+            
+        def onSat(val):
+            min,max=val
+            if min < 3:
+                min = 3
+                slSat.set_min(3)
+            if max > 11:
+                max = 11
+                slSat.set_max(11)
+            return (min,max)
         
-        state = {'receiver': 'RTL-SDR'}
         with mpl.rc_context({'toolbar': 'None'}):
-            fig_opt = plt.figure(figsize=(3, 3))
-        fig_opt.canvas.mpl_disconnect(fig_opt.canvas.manager.key_press_handler_id)         
+            fig_opt = plt.figure(figsize=(6, 4))
+        fig_opt.canvas.mpl_disconnect(fig_opt.canvas.manager.key_press_handler_id)
 
         win = fig_opt.canvas.manager.window
         main_win = self.fig.canvas.manager.window
-
         win.setParent(main_win, QtCore.Qt.WindowType.Dialog)
         win.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
         win.setWindowTitle("Options")
-        
         geo = main_win.geometry()          
         x = geo.x() + (geo.width()  - win.width())  // 2
         y = geo.y() + (geo.height() - win.height()) // 2
         win.move(x, y)        
 
-        axRadio = fig_opt.add_axes([0.1, 0.3, 0.8, 0.2])
-        axRadio.set_axis_off()
+        # receiver
+        axRecv = fig_opt.add_axes([0.04, 0.80, 0.25, 0.15])
+        #axRecv.set_axis_off()
+        axRecv.set_frame_on(True)
+        rbRecv = RadioButtons(axRecv,('RTL-SDR', 'Airspy R2'),
+                             active=self.params['RECEIVER'])
 
-        options = ('RTL-SDR', 'Airspy R2')
-        radio = RadioButtons(axRadio, options, active=options.index(state['receiver']))
+        # check boxes
+        axCheck = fig_opt.add_axes([0.04, 0.48, 0.25, 0.3])
+        axCheck.set_frame_on(True)
+        ckLabels = ['Live','Save Track','Save Results','Load Pickle','Save Pickle']
+        btCheck = CheckButtons(axCheck, ckLabels, [True,False,False,False,False])
+        btCheck.on_clicked(onBtCheck)
 
-        ax_ok = fig_opt.add_axes([0.35, 0.05, 0.3, 0.1])
-        btn_ok = Button(ax_ok, 'Ok')
+        # buttons Ok & Cancel
+        axOk = fig_opt.add_axes([0.3, 0.07, 0.15, 0.07])
+        btOk = Button(axOk, 'Ok')
+        btOk.on_clicked(onBtOk)
+        axCancel = fig_opt.add_axes([0.6, 0.07, 0.15, 0.07])
+        btCancel = Button(axCancel, 'Cancel')
+        btCancel.on_clicked(onBtCancel)
+        # Slider for NO_CODES
+        axFixTime = fig_opt.add_axes([0.7, 0.9, 0.2, 0.02])
+        slFixTime = Slider(axFixTime, 'fixing\ninterval', valmin=5, valmax=53,
+                           valinit=self.params['NO_CODES'],
+                           valstep=[8,10,12,16,20,24,30,40,50],
+                           valfmt='%d ms',
+                           orientation='horizontal',
+                           initcolor='none')
 
-        btn_ok.on_clicked(on_ok)
+        # Range slider for MIN_SAT, MAX_SAT
+        axSat = fig_opt.add_axes([0.7, 0.8, 0.2, 0.02])
+        slSat = RangeSlider(axSat, 'Satellites\nmin/max', valmin=1, valmax=12,
+                           valinit=(self.params['MIN_SAT'],self.params['MAX_SAT']),
+                           valstep=1,
+                           valfmt='%d',
+                           orientation='horizontal')
+        slSat.on_changed(onSat)
+
+        self.mask['satRange'] = (axSat,slSat)
+        self.mask['fixTime'] = (axFixTime,slFixTime)
+        self.mask['optRecv'] = (axRecv,rbRecv)
+        self.mask['optCheck'] = (axCheck,btCheck)
+        self.mask['optOk'] = (axOk,btOk)
+        self.mask['optCancel'] = (axCancel,btCancel)
+
         
-        self.mask['radio'] = radio
-        self.mask['btn_ok'] = btn_ok
         self.mask['fig_opt'] = fig_opt
 
-        fig_opt.show()        
-        #fig_opt.canvas.draw_idle()
+        fig_opt.show()
 
         
         

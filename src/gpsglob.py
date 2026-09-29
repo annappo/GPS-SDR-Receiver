@@ -24,7 +24,7 @@ NO_CODES = 30              # (1,2) number of C/A codes in each reading;
 LIVE_MEAS = False          # (1) True: real-time positioning, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
 SKIP_STREAMS = 10          # (1) skip initial sample streams
-SWEEP_ALL_DT = 0           # (2) in s; period for searching new sats, 0=never
+SWEEP_INTERVAL = 0         # (2) in s; period for searching new sats, 0=never
 MIN_SAT = 3                # (2) min number of satellites for positioning;
                            # typically 4; 3 is possible if CONF_HEIGHT=True
 MAX_SAT = 11               # (1) max number of satellites (less demanding)

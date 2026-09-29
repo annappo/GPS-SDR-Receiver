@@ -1,12 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from gpsglob import (
-    NO_CODES,SMP_CODE,SMP_STREAM,SWEEP_ALL_DT,MIN_SAT,SAVE_TRACK,SAVE_EVAL_RES,
-    LOAD_PICKLE,SAVE_EPHEM,LOAD_EPHEM,PICKLE_FILE,POS_AVG_IN_SEC,MIN_OUT_DIST,
-    MAX_SPEED,CONF_HEIGHT,HEIGHT,HEIGHT_DEV,LOCATION_AREA,UDP_PORT,UDP_PORT_2,
-    UDP_ALL,UDP_BUFSIZE_1,UDP_WAIT_TIME,DATA_PATH,SAVE_DATE
-)
+from gpsglob import *
 import matplotlib as mpl
 mpl.use('qtagg')
 import matplotlib.pyplot as plt
@@ -32,6 +27,31 @@ EPHEM_FILE = 'ephem.json'    # filename of saved ephemerides
 EPHEMERIDES = {}             # orbit parameter of satellites
 
 # --- global lists and dictionairies ------------------------------------------
+
+PARAM_NAMES = (
+    'RECEIVER','RTL_SDR','AIRSPY_R2','SMP_RATE','NO_CODES','SMP_CODE',
+    'SMP_STREAM','LIVE_MEAS','MEAS_TIME','SKIP_STREAMS','SWEEP_INTERVAL',
+    'MIN_SAT','MAX_SAT','EXCLUDE_SAT','CORR_AVG','CORR_MIN','SWEEP_CORR_AVG',
+    'SAVE_TRACK','SAVE_EVAL_RES','LOAD_PICKLE','SAVE_PICKLE','PICKLE_FILE',
+    'SAVE_EPHEM','LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED',
+    'CONF_HEIGHT','HEIGHT','HEIGHT_DEV','LOCATION_AREA','SEND_OVER_UDP',
+    'UDP_IP','UDP_PORT','UDP_PORT_2','UDP_ALL','UDP_BUFSIZE_1','UDP_BUFSIZE_2',
+    'UDP_WAIT_TIME','BIN_DATA','DATA_PATH','SAVE_DATE','SDR_FREQCORR',
+    'FIR_FILTER'
+)
+
+def getParams():
+    params = {}
+    for name in PARAM_NAMES:
+        params[name] = globals()[name]
+
+    return params
+
+
+def setParams(params):
+    for name in params:
+        globals()[name] = params[name]
+
 
 def clearAllData():
     global ORB_LIST,FRAME_LIST,COPH_LIST,SAT_LOG,SAT_RES,SATRES_LIST,\
@@ -508,14 +528,15 @@ def prepCodePhase(coPhLst,noPhaseErr):
 
 # ------- pickle parameter for transfer to gpsrecv ----------------------------
 
-def getMeasParam(gpsUI):
+def getMeasParam(gpsUI,params):
     global NO_CODES
     
-    NO_CODES = gpsUI.mask['fixTime'][1].val
+    params = gpsUI.params
+    NO_CODES = params['NO_CODES']
     measParam = {'NO_CODES': NO_CODES}
     pckMeasParam = pickle.dumps(measParam)
     
-    return pckMeasParam
+    return params,pckMeasParam
 
 
 # ------- main - process data  ------------------------------------------------
@@ -525,8 +546,8 @@ def processData():
            OUTLIER_LIST,LOAD_PICKLE,CONF_HEIGHT,HEIGHT,EPHEMERIDES,NO_CODES
 
     # initalize user interface
-    gpsUI = gpsui.GpsUI(noCodes=NO_CODES,outDist=MIN_OUT_DIST,height=HEIGHT,
-                        confHeight=CONF_HEIGHT,viewPos=LOCATION_AREA)
+    params = getParams()
+    gpsUI = gpsui.GpsUI(params)
     resetAll = True
     addr = None
     sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -661,13 +682,13 @@ def processData():
             if trigShowMap:
                 gpsUI.showMap(geoSecTrack[gstStart:],geoPosTrack[gptStart:])
 
-            if trigSweep or (swpTime>=SWEEP_ALL_DT and SWEEP_ALL_DT>0):
+            if trigSweep or (swpTime>=SWEEP_INTERVAL and SWEEP_INTERVAL>0):
                 if addr is not None:
                     sockUDP.sendto(b'SWEEP',(addr[0],UDP_PORT_2))
                 swpTime = 0
 
             if not evalStarted and trigStart:
-                pckMeasParam=getMeasParam(gpsUI)
+                params,pckMeasParam=getMeasParam(gpsUI,params)
                 if addr is not None:
                     sockUDP.sendto(b'START'+pckMeasParam,(addr[0],UDP_PORT_2))
                 evalStarted = True
