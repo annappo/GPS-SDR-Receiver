@@ -121,6 +121,16 @@ if OS == 'Windows':
 else:
     signal.signal(signal.SIGINT, stopMeas)
 
+# -------- calculate FFT of all CA codes  ------------------------------------
+
+def calcCacodesFFT(smpCode):
+    fftCacodes = [0]               # position in list is PRN;
+                                   # first PRN in SAT_ALL is 1
+    for sat in SAT_ALL:            # FFTs for correlation in sweepFreqeuncy
+        fftCacodes.append(fft(gpslib.GPSCacode(sat,smpCode)))
+
+    return fftCacodes
+
 # -------- start conditions---------------------------------------------------
 
 def setStartConditions():
@@ -926,9 +936,6 @@ if __name__ == "__main__":
 
     mp.set_start_method('spawn')   # default in POSIX is 'fork'
 
-    FFT_CACODE = [0]             # position in list is PRN;
-                                   # first PRN in SAT_ALL is 1
-    for sat in SAT_ALL:            # FFTs for correlation in sweepFreqeuncy
-        FFT_CACODE.append(fft(gpslib.GPSCacode(sat,SMP_CODE)))
+    FFT_CACODE = calcCacodesFFT(SMP_CODE) # for sweep-all in multiprocessing
 
     asyncio.run(main())
