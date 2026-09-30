@@ -40,7 +40,7 @@ PARAM_NAMES = (
     'FIR_FILTER'
 )
 
-def getParams():
+def getGlobalParams():
     params = {}
     for name in PARAM_NAMES:
         params[name] = globals()[name]
@@ -48,7 +48,7 @@ def getParams():
     return params
 
 
-def setParams(params):
+def setGlobalParams(params):
     for name in params:
         globals()[name] = params[name]
 
@@ -528,7 +528,7 @@ def prepCodePhase(coPhLst,noPhaseErr):
 
 # ------- pickle parameter for transfer to gpsrecv ----------------------------
 
-def getMeasParam(gpsUI,params):
+def getMeasParam(gpsUI):
     global NO_CODES
     
     params = gpsUI.params
@@ -546,7 +546,7 @@ def processData():
            OUTLIER_LIST,LOAD_PICKLE,CONF_HEIGHT,HEIGHT,EPHEMERIDES,NO_CODES
 
     # initalize user interface
-    params = getParams()
+    params = getGlobalParams()
     gpsUI = gpsui.GpsUI(params)
     resetAll = True
     addr = None
@@ -688,12 +688,14 @@ def processData():
                 swpTime = 0
 
             if not evalStarted and trigStart:
-                params,pckMeasParam=getMeasParam(gpsUI,params)
+                params = gpsUI.params
+                setGlobalParams(params)
+                pckMeasParam = pickle.dumps(params)
                 if addr is not None:
                     sockUDP.sendto(b'START'+pckMeasParam,(addr[0],UDP_PORT_2))
                 evalStarted = True
                 clearAllData()
-                gpsUI.clearAll(NO_CODES)
+                gpsUI.clearAll()
                 gpsUI.activateWidgets(False)
                 resetAll=True
 
