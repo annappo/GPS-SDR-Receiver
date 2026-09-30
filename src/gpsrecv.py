@@ -34,9 +34,6 @@ import platform
 MEAS_RUNNING = True         # all processes are stopped after setting False
 CLOSE_RECV = False          # if True, close application
 
-if MEAS_TIME == 0:
-    MEAS_TIME = 1E6         # in sec
-
 NO_CODES_LST = (8,10,12,16,20,24,30,40,48,50) # list of available NO_CODES
 RTL_SR   = (2048,2304,2400)  # kHz; sample rates of RTL-SDR
 ASR2_SR = (2500,5000,10000) # kHz; sample rates of Airspy R2
@@ -64,16 +61,21 @@ MAX_FREQ = +5000.0          # Hz; highest doppler frequency
 STEP_FREQ = 200             # Hz; step size for searching
 
 
-def updateGlobals(measParam):
-    global NO_CODES,SMP_STREAM,SWEEP_ALL_DT,SEC_TIME
-    
-    for item in measParam:
-        if item == 'NO_CODES':
-            NO_CODES = measParam[item]
-            SMP_STREAM = NO_CODES*SMP_CODE
-            SWEEP_ALL_DT = 0.7*NO_CODES if NO_CODES>12 else 0.5*NO_CODES
-            SEC_TIME = np.linspace(1,SMP_STREAM,SMP_STREAM,endpoint=True,
-                                   dtype=MY_FLOAT)/SMP_RATE
+def updateGlobals(measParams):
+    global SMP_STREAM,SWEEP_ALL_DT,SEC_TIME,FFT_CACODE
+
+    calcFFT = (SMP_CODE != measParams['SMP_CODE'])
+
+    for name in measParams:
+        if name in globals():
+            globals()[name] = measParams[name]
+
+    SMP_STREAM = NO_CODES*SMP_CODE            # not in measParam
+    SWEEP_ALL_DT = 0.7*NO_CODES if NO_CODES>12 else 0.5*NO_CODES
+    SEC_TIME = np.linspace(1,SMP_STREAM,SMP_STREAM,endpoint=True,
+                           dtype=MY_FLOAT)/SMP_RATE
+    if calcFFT:
+        FFT_CACODE = calcCacodesFFT(SMP_CODE)
 
 
 # --- SDR: general settings --------------------------------------------------
@@ -282,6 +284,8 @@ class FIRDecimator:
 async def streamLive():
     global MEAS_RUNNING
 
+    measTime = MEAS_TIME if MEAS_TIME > 0 else 1E6
+
     if RECEIVER == RTL_SDR:
         sdr = RtlSdr()
         sdr.set_bias_tee(True)
@@ -296,7 +300,7 @@ async def streamLive():
         measTimeout = False
         loop = asyncio.get_running_loop()
         start_time = loop.time()
-        end_time = start_time+MEAS_TIME
+        end_time = start_time+measTime
         sno = 0
         try:
             async for samples in sdr.stream(num_samples_or_bytes=SMP_STREAM,
@@ -342,7 +346,7 @@ async def streamLive():
         measTimeout = False
         loop = asyncio.get_running_loop()
         start_time = loop.time()
-        end_time = start_time+MEAS_TIME
+        end_time = start_time+measTime
         sno = 0
         sdr.start_rx()
 
@@ -389,7 +393,8 @@ async def streamData(path,dataFile):
         measTimeout = False
         loop = asyncio.get_running_loop()
         start_time = loop.time()
-        end_time = start_time+MEAS_TIME
+        measTime = MEAS_TIME if MEAS_TIME > 0 else 1E6
+        end_time = start_time+measTime
 
         if RECEIVER==RTL_SDR:
             with open(path+dataFile,'rb') as f1:
