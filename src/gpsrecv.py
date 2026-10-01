@@ -41,6 +41,7 @@ ASR2_SR = (2500,5000,10000) # kHz; sample rates of Airspy R2
 ABR_RCV = {RTL_SDR:'RTL',AIRSPY_R2:'ASR2'} # abbreviations
 
 ASYNCIO_SLEEP_TIME = 1.e-4  # value must be > 0 in POSIX
+UDP_SLEEP_TIME = 0.5        # in sec; gpseval loop must be faster (gui update)
 SMP_TIME = np.int64(0)      # in units of 1/SMP_RATE, ~0.5us; increased by
                             # number of samples SMP_STREAM with each stream;
                             # timestamp for first value in data array
@@ -885,7 +886,7 @@ async def main():
             else:
                 # dummy message to send IP address to gpseval
                 sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
-                time.sleep(0.1)                   # wait for gpseval to start
+                time.sleep(UDP_SLEEP_TIME)   # wait for gpseval
 
                 try:
                     msg,addr = sockUDP.recvfrom(UDP_BUFSIZE_2)

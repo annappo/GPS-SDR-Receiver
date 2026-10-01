@@ -37,8 +37,7 @@ PARAM_NAMES = (
     'SAVE_EPHEM','LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED',
     'CONF_HEIGHT','HEIGHT','HEIGHT_DEV','LOCATION_AREA','SEND_OVER_UDP',
     'UDP_IP','UDP_PORT','UDP_PORT_2','UDP_ALL','UDP_BUFSIZE_1','UDP_BUFSIZE_2',
-    'UDP_WAIT_TIME','BIN_DATA','DATA_PATH','SAVE_DATE','SDR_FREQCORR',
-    'FIR_FILTER'
+    'BIN_DATA','DATA_PATH','SAVE_DATE','SDR_FREQCORR','FIR_FILTER'
 )
 
 def getGlobalParams():
@@ -527,18 +526,6 @@ def prepCodePhase(coPhLst,noPhaseErr):
 
     return cpl,noPhaseErr
 
-# ------- pickle parameter for transfer to gpsrecv ----------------------------
-
-def getMeasParam(gpsUI):
-    global NO_CODES
-    
-    params = gpsUI.params
-    NO_CODES = params['NO_CODES']
-    measParam = {'NO_CODES': NO_CODES}
-    pckMeasParam = pickle.dumps(measParam)
-    
-    return params,pckMeasParam
-
 
 # ------- main - process data  ------------------------------------------------
 
@@ -550,7 +537,7 @@ def processData():
     params = getGlobalParams()
     gpsUI = gpsui.GpsUI(params)
     resetAll = True
-    addr = None
+    recvAddr = None
     sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         sockUDP.bind((UDP_ALL, UDP_PORT))      # for receiving messages
@@ -599,6 +586,7 @@ def processData():
                     dataIdx += 1
                 else:
                     dataPck, addr = sockUDP.recvfrom(UDP_BUFSIZE_1)
+                    recvAddr = addr
                     if dataPck == b'addr':
                         raise ValueError('got address')
                     elif dataPck == b'done':
@@ -684,16 +672,17 @@ def processData():
                 gpsUI.showMap(geoSecTrack[gstStart:],geoPosTrack[gptStart:])
 
             if trigSweep or (swpTime>=SWEEP_INTERVAL and SWEEP_INTERVAL>0):
-                if addr is not None:
-                    sockUDP.sendto(b'SWEEP',(addr[0],UDP_PORT_2))
+                if recvAddr is not None:
+                    sockUDP.sendto(b'SWEEP',(recvAddr[0],UDP_PORT_2))
                 swpTime = 0
 
             if not evalStarted and trigStart:
                 params = gpsUI.params
                 setGlobalParams(params)
                 pckMeasParam = pickle.dumps(params)
-                if addr is not None:
-                    sockUDP.sendto(b'START'+pckMeasParam,(addr[0],UDP_PORT_2))
+                if recvAddr is not None:
+                    sockUDP.sendto(b'START'+pckMeasParam,
+                                   (recvAddr[0],UDP_PORT_2))
                 evalStarted = True
                 clearAllData()
                 gpsUI.clearAll()
@@ -702,13 +691,13 @@ def processData():
 
             if trigStop:
                 evalStarted = False
-                if addr is not None:
-                    sockUDP.sendto(b'STOP',(addr[0],UDP_PORT_2))
+                if recvAddr is not None:
+                    sockUDP.sendto(b'STOP',(recvAddr[0],UDP_PORT_2))
                 gpsUI.activateWidgets(True)
 
             if trigClose:
-                if addr is not None:
-                    sockUDP.sendto(b'CLOSE',(addr[0],UDP_PORT_2))
+                if recvAddr is not None:
+                    sockUDP.sendto(b'CLOSE',(recvAddr[0],UDP_PORT_2))
                 MEAS_RUNNING = False
 
             if trigClose or trigStop:
@@ -719,8 +708,6 @@ def processData():
                 EPHEMERIDES = copyEphems(EPHEMERIDES)
 
             gpsUI.updateCanvas()
-            if dataPck is None:
-                time.sleep(UDP_WAIT_TIME)
 
     except BaseException:
         printException()
@@ -738,7 +725,6 @@ def processData():
 if __name__=='__main__':
     if LOAD_PICKLE:
         MEAS_DATA = loadMeasData(DATA_PATH,PICKLE_FILE)
-        UDP_WAIT_TIME = 0
 
     if LOAD_EPHEM:
         EPHEMERIDES = loadEphemerides(DATA_PATH,EPHEM_FILE)

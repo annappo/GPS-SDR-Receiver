@@ -93,7 +93,6 @@ UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
 UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages
 UDP_BUFSIZE_2 = 1024       # (1) buffer size for single commands
 UDP_ALL = ''               # (2) accept all IP addresses (gpsrecv)
-UDP_WAIT_TIME = 0.1        # (2) in seconds
 
 # ------ user interface  -----------------------------------------------------
 
