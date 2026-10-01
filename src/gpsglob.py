@@ -9,9 +9,8 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
 # ========== supported devices (see device parameters) =======================
 
-RTL_SDR    = 0              # (1) possible sample rates: 2048,2304,2400
-AIRSPY_R2  = 1              # (1) possible sample rates: 2500,5000,10000
-                            # (5000 is realized by decimation)
+RTL_SDR    = 0              # (1) possible sample rates: 2048,2304
+AIRSPY_R2  = 1              # (1) possible sample rates: 2500,10000
 
 # ---- parameters for measurement --------------------------------------------
 
@@ -23,7 +22,7 @@ NO_CODES = 30              # (1,2) number of C/A codes in each reading;
                            # available are (8,10,12,16,20,24,30,40,50)
 LIVE_MEAS = False          # (1) True: real-time positioning, False: BIN_DATA
 MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
-SKIP_STREAMS = 10          # (1) skip initial sample streams
+SKIP_DATA = 0.1            # (1) in sec; skip initial samples
 SWEEP_INTERVAL = 0         # (2) in s; period for searching new sats, 0=never
 MIN_SAT = 3                # (2) min number of satellites for positioning;
                            # typically 4; 3 is possible if CONF_HEIGHT=True
@@ -45,21 +44,19 @@ LOAD_EPHEM = True          # (2) for following measurements; valid for ~2h
 
 # ---- folder and files ------------------------------------------------------
 
-REL_PATH = '../data'       # relative path from 'src' to data folder;
+SRC_PATH = dirname(abspath(__file__))
+                           # absolute path to source files
+REL_PATH = '../data'       # relative path from 'src' to 'data' folder
+DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')
+                           # (1,2,3) absolute path to data folder;
                            # used for loading and saving data and ephemerides
-BIN_DATA = 'rtlsdr.iq8'    # (1) filename of IQ data (integer)
-                           # RTL_SDR: 2 x 8 bit; AIRSPY: 2 x 16 bit
-PICKLE_FILE = ''           # (2) data for evaluation if LOAD_PICKLE=True
+BIN_DATA = 'rtlsdr.iq8'    # (1,2) filename of IQ data or pickle data;
+                           # IQ for RTL_SDR 2 x 8 bit and AIRSPY 2 x 16 bit
 
 # ---- RTL-SDR ---------------------------------------------------------------
 
-SDR_FREQCORR = 0           # (1) in ppm; frequency correction of RTL-SDR
+RTL_FREQ_CORR = 0          # (1) in ppm; frequency correction of RTL-SDR
                            # typical values are between -2 and +2
-
-# ---- Airspy R2 -------------------------------------------------------------
-
-FIR_FILTER = False         # (1) aliasing filter for decimation mode (5000kHz)
-                           # filter reduces noise but needs processing power
 
 # ------- positioning --------------------------------------------------------
 
@@ -118,9 +115,7 @@ SMP_CODE = SMP_RATE_KHZ         # (1,2,4) interpolated samples for C/A codes
 SMP_STREAM = NO_CODES*SMP_CODE  # (1,2,4) number of samples for each reading
 
 DLL_DIR    = r"C:\Airspy"       # (5) folder for airspy libraries on Windows
-SRC_PATH = dirname(abspath(__file__))
-DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')  # (1,2,3)
-SAVE_DATE = datetime.now().strftime("%y%m%d_%H%M%S") # (1,2) for data files
+SAVE_DATE = datetime.now().strftime("%d%m%y_%H%M") # (1,2) for data files
 
 MY_FLOAT = np.float32           # (1,2,4) for arrays; faster than 64-bit
 MY_COMPLEX = np.complex64       # (1,2,4)

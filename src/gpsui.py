@@ -16,6 +16,7 @@ from matplotlib.widgets import (
 import matplotlib.lines as mlines
 import matplotlib.colors as mcolors
 from matplotlib.backends.qt_compat import QtCore 
+from matplotlib.patches import Rectangle
 import gpslib
 import numpy as np
 import datetime
@@ -28,6 +29,8 @@ import http.server
 import threading
 import socket
 import pyperclip
+from os.path import basename,dirname,abspath,join,normpath,isfile,relpath
+
 
 
 # a fixed color for each PRN number from 1 to 32 taken from CSS4_COLORS
@@ -42,6 +45,7 @@ MAX_SAT_NO = len(SAT_COL_LST) - 1             # limits of color array
 SHOW_MAP_HTML = DATA_PATH + 'showMap.html'    # default name for folium map
 CLOUD_MS = 0.1                                # marker size of cloud points
 FIG_EDGE_COL = "gray"                         # edgecolor of matplotlib figure
+BIN_PATH = DATA_PATH                          # for IQ and pickle data
 
 
 # ----- find free port for Webserver --------------------
@@ -72,13 +76,12 @@ class GpsUI():
 
     def __init__(self,params,autoScale=True):
         # variables for callback functions
-        self.params = params
-        noCodes = params['NO_CODES']
+        self.params = params.copy()
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
         self.geoViewPos = params['LOCATION_AREA']
         self.ecefViewPos = [0,0,0]
-        self.MaxPosDiff = 100_000               # in m; for updating ecefViewPos
+        self.MaxPosDiff = 100000               # in m; for updating ecefViewPos
         self.plotCenter = None
         self.trackEvent = None
         self.trigStart = False
@@ -118,14 +121,14 @@ class GpsUI():
         self.fig.patch.set_linewidth(2)
         # initialize plots & Events
         self.initInfoText()
-        self.initStatsText(noCodes,params['MIN_OUT_DIST'])
+        self.initStatsText()
         self.axPos.callbacks.connect('xlim_changed',self.on_xlim_change)
         self.axPos.callbacks.connect('ylim_changed',self.on_ylim_change)
         self.initTrackPlot(PLOT_SCALE,CLOUD_MS,CLOUD_COL,
                            TRACK_MS,TRACK_LW,TRACK_COL)
         self.mapZoom = self.calcMapZoom(2*PLOT_SCALE)  # for track on map
         self.initSatPlot()
-        self.initButtons(autoScale,noCodes)
+        self.initButtons(autoScale)
         mpl.rcParams['keymap.save'] = ['ctrl+s']
         mpl.rcParams['keymap.quit'] = []
         self.fig.canvas.mpl_connect('key_press_event', self.onKeypress)
@@ -175,7 +178,7 @@ class GpsUI():
         self.mask['data'] = dataL
 
 
-    def initStatsText(self,noCodes,outDist):
+    def initStatsText(self):
         # statistics of calculated positions
         xst = np.asarray([400,420,520,570])/self.vdW     # tabs for statistics
         self.axTxt.text(xst[0],self.vdL[0],'ECEF coordinates / m')
@@ -207,9 +210,9 @@ class GpsUI():
         self.mask['meanPos'] = (meanPosHL,meanPosLL)
 
         noCodesL = self.axTxt.text(xmp[0],self.vdL[10],
-                                   'Skipped data blocks (%dms)'%(noCodes))
+                    'Skipped data blocks (%dms)'%(self.params['NO_CODES']))
         outDistL = self.axTxt.text(xmp[0],self.vdL[11],
-                                   'Outliers (dr>%1.0f m)'%(outDist))
+                    'Outliers (dr>%1.0f m)'%(self.params['MIN_OUT_DIST']))
         self.axTxt.text(xmp[0],self.vdL[12],'LSF failures')
         self.axTxt.text(xmp[0],self.vdL[13],'Phase errors')
         skipL = self.axTxt.text(xmp[2],self.vdL[10],':')
@@ -252,7 +255,7 @@ class GpsUI():
         plt.rcParams["legend.handlelength"] = 1.5  # default 2.0
 
 
-    def initButtons(self,autoScale,noCodes):
+    def initButtons(self,autoScale):
         # define buttons & events
         T,H,G = 0.95, 0.04, 0.02
         lSweep,wSweep = 0.125,0.12
@@ -347,6 +350,7 @@ class GpsUI():
 
     def activateWidgets(self,actState):
         self.mask['start'][1].set_active(actState)
+        self.mask['Close'][1].set_active(actState)
         self.mask['Options'][1].set_active(actState)
 
 
@@ -697,20 +701,166 @@ class GpsUI():
         self.mask['meanPos'][0].set_text('')
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
-        
+
+
+# ---- modal window 'Options' ---------------
 
     def onBtOptions(self,event):
+ 
+        def on_key(event):
+            if tbFile.capturekeystrokes:
+                if event.key == 'ctrl+v' or event.key == 'cmd+v':
+                    clipboard_text = pyperclip.paste()
+                    new_text = tbFile.text + clipboard_text
+                    tbFile.set_val(new_text)
+                    # tbFile.text_disp.set_text(new_text) no on_submit!
+                    fig_opt.canvas.draw_idle()
+                if event.key == 'ctrl+x' or event.key == 'cmd+x':
+                    pyperclip.copy(tbFile.text)
+                    tbFile.set_val('')
+                    fig_opt.canvas.draw_idle()
+
+        def rectError(rect,col):
+            x,y,w,h = rect
+            errRect = mpl.patches.Rectangle((x,y),w,h,linewidth=0.5,
+                               transform=fig_opt.transFigure,
+                               edgecolor=col, facecolor="none")
+            fig_opt.patches.append(errRect)
+            fig_opt.canvas.draw_idle()
         
         def onBtOk(event):
-            self.params['NO_CODES'] = slFixTime.val
-            plt.close(fig_opt)
+            ok = True
+            params=self.params.copy()
+            # set parameters according to selected options
+            params['MIN_SAT'] = slSat.val[0]
+            params['MAX_SAT'] = slSat.val[1]
+            status = btSave.get_status()
+            params['LOAD_EPHEM'] = status[0]
+            params['SAVE_TRACK'] = status[1]
+            params['SAVE_EVAL_RES'] = status[2]
+            params['SAVE_PICKLE'] = status[3]
+            params['LOAD_PICKLE'] = (rbData.value_selected=='Pickle data')
+            params['LIVE_MEAS'] = not (rbData.value_selected=='IQ data')
+            params['SWEEP_INTERVAL'] = slSweepDT.val * 60
+            params['PATH_IS_REL'] = btFilePath.get_status()[0]
+
+            # sample rate of receiver
+            params['RECEIVER'] = rbRecv.index_selected
+            if rbRecv.value_selected == 'RTL-SDR':
+                if (rbSrRTL.index_selected==0):
+                    params['SMP_CODE'] = 2048
+                else:
+                    params['SMP_CODE'] = 2304
+            else:
+                if (rbSrAS.index_selected==0):
+                    params['SMP_CODE'] = 2500
+                else:
+                    params['SMP_CODE'] = 10000
+                    
+            params['SMP_RATE'] = params['SMP_CODE'] * 1000
+            params['NO_CODES'] = slFixTime.val
+
+            # bin or pickle file
+            filename = tbFile.text
+            if params['PATH_IS_REL']:
+                filename = normpath(join(params['DATA_PATH'],filename))
+            ok = isfile(filename) or tbFile.text ==''
+            if ok:
+                params['BIN_DATA'] = basename(filename)
+                params['BIN_PATH'] = join(normpath(dirname(filename)),'')
+                rectError(rect_File,'black')
+            else:
+                rectError(rect_File,'red')
             
+            # Exclude Sat
+            txt = tbSatExc.text
+            try:
+                lst = txt.split(',')
+                prnLst = []
+                if lst != ['']:
+                    for s in lst:
+                        prn = int(s)
+                        if prn<1 or prn>32:
+                            raise ValueError()
+                        prnLst.append(prn)
+                    prnLst.sort()
+            except:
+                ok = False
+                rectError(rect_SatExc,'red')
+            else:
+                rectError(rect_SatExc,'black')
+                params['EXCLUDE_SAT'] = prnLst
+            
+            # location area
+            txt = tbLocArea.text
+            try:
+                a = txt.split(',')
+                if len(a) != 2:
+                    raise ValueError()
+                lat = float(a[0])
+                lon = float(a[1])
+                if abs(lat)>=90 or abs(lon)>=180:
+                    raise ValueError()
+            except:
+                ok = False
+                rectError(rect_LocArea,'red')
+            else:
+                rectError(rect_LocArea,'black')
+                params['LOCATION_AREA'] = (lat,lon)
+
+            # skip data
+            txt = tbSkipData.text
+            try:
+                h = float(txt)
+                if h < 0:
+                    raise ValueError()
+            except:
+                ok = False
+                rectError(rect_SkipData,'red')
+            else:
+                rectError(rect_SkipData,'black')
+                params['SKIP_DATA'] = h
+            
+            # frequency correction
+            txt = tbFreqCorr.text
+            try:
+                h = int(txt)
+                if h < -5 or h > 5:
+                    raise ValueError()
+            except:
+                ok = False
+                rectError(rect_FreqCorr,'red')
+            else:
+                rectError(rect_FreqCorr,'black')
+                params['RTL_FREQ_CORR'] = h
+
+            # measurement time
+            txt = tbMeas.text
+            try:
+                h = int(txt)
+                if h < 0:
+                    raise ValueError()
+            except:
+                ok = False
+                rectError(rect_Meas,'red')
+            else:
+                rectError(rect_Meas,'black')
+                params['MEAS_TIME'] = h*60
+
+            if ok:
+                self.params = params.copy()
+                plt.gcf().canvas.draw_idle()
+                # add a delay before closing fig, otherwise
+                # "AttributeError: 'FigureCanvasBase' object has no attribute"
+                plt.pause(0.1)
+                plt.close(fig_opt)
+
+
         def onBtCancel(event):
+            plt.gcf().canvas.draw_idle()
+            plt.pause(0.1)
             plt.close(fig_opt)
-            
-        def onBtCheck(event):
-            pass
-            
+
         def onSat(val):
             min,max=val
             if min < 3:
@@ -720,9 +870,19 @@ class GpsUI():
                 max = 11
                 slSat.set_max(11)
             return (min,max)
-        
+
+        def onRecv(label):
+            vis = (label=='RTL-SDR')
+            self.mask['optSrRTL'][0].set_visible(vis)
+            self.mask['optSrRTL'][1].active = vis
+            self.mask['optSrAS'][0].set_visible(not vis)
+            self.mask['optSrAS'][1].active = not vis
+            fig_opt.canvas.draw_idle()
+            
+            
+        figsize = (5.75,5.90)
         with mpl.rc_context({'toolbar': 'None'}):
-            fig_opt = plt.figure(figsize=(6, 4))
+            fig_opt = plt.figure(figsize=figsize)
         fig_opt.patch.set_edgecolor(FIG_EDGE_COL)
         fig_opt.patch.set_linewidth(2)
         fig_opt.canvas.mpl_disconnect(fig_opt.canvas.manager.key_press_handler_id)
@@ -735,60 +895,220 @@ class GpsUI():
         x = geo.x() + (geo.width()  - win.width())  // 2
         y = geo.y() + (geo.height() - win.height()) // 2
         win.move(x, y)        
+        self.mask['fig_opt'] = fig_opt
+        fig_opt.canvas.mpl_connect('key_press_event', on_key)
+ 
+        # numbers in inch; fontsize 10 pt = 0.14 inch (10/72)
+        # screen 100 dpi (matplotlib)
+        ws,hs = figsize
+        rect_gbData    = np.array([0.25/ws,4.75/hs,2.20/ws,0.90/hs])
+        rect_Data      = np.array([0.25/ws,4.75/hs,1.80/ws,0.90/hs])
+        rect_gbRecv    = np.array([0.25/ws,3.55/hs,2.20/ws,1.00/hs])
+        rect_Recv      = np.array([0.25/ws,3.80/hs,1.80/ws,0.70/hs])
+        rect_FreqCorr  = np.array([1.70/ws,3.65/hs,0.30/ws,0.20/hs])
+        rect_gbSmpRate = np.array([0.25/ws,2.65/hs,2.20/ws,0.70/hs])
+        rect_gbMeas    = np.array([0.25/ws,1.70/hs,2.20/ws,0.75/hs])
+        rect_Meas      = np.array([1.70/ws,2.10/hs,0.60/ws,0.20/hs])
+        rect_SkipData  = np.array([1.70/ws,1.80/hs,0.60/ws,0.20/hs])
 
-        # receiver
-        axRecv = fig_opt.add_axes([0.04, 0.80, 0.25, 0.15])
-        #axRecv.set_axis_off()
-        axRecv.set_frame_on(True)
+        rect_gbSave    = np.array([2.70/ws,4.55/hs,2.80/ws,1.10/hs])
+        rect_Save      = np.array([2.70/ws,4.55/hs,2.80/ws,1.10/hs])
+        rect_gbPos     = np.array([2.70/ws,1.70/hs,2.80/ws,2.65/hs])
+        rect_fixTime   = np.array([3.65/ws,3.95/hs,1.20/ws,0.08/hs])
+        rect_satRange  = np.array([3.65/ws,3.40/hs,1.20/ws,0.08/hs])
+        rect_SweepDT   = np.array([3.65/ws,2.90/hs,1.20/ws,0.08/hs])
+        rect_SatExc    = np.array([3.80/ws,2.30/hs,1.50/ws,0.25/hs])
+        rect_LocArea   = np.array([3.80/ws,1.85/hs,1.50/ws,0.25/hs])
+
+        rect_gbFiles   = np.array([0.25/ws,0.60/hs,5.25/ws,0.90/hs])
+        rect_FilePath  = np.array([0.30/ws,1.10/hs,1.65/ws,0.30/hs])
+        rect_File      = np.array([0.42/ws,0.75/hs,4.90/ws,0.28/hs])
+        rect_Ok        = np.array([1.80/ws,0.16/hs,0.95/ws,0.28/hs])
+        rect_Cancel    = np.array([3.25/ws,0.16/hs,0.95/ws,0.28/hs])
+
+        # group box data
+        frame,label = create_groupbox(fig_opt,rect_gbData,'Data')
+        self.mask['gbData'] = (frame,label)
+
+        # radio button acquisition mode
+        actData = 2 if self.params['LOAD_PICKLE'] \
+                    else int(not self.params['LIVE_MEAS']) 
+        axData = fig_opt.add_axes(rect_Data)
+        axData.set_frame_on(False)
+        rbData = RadioButtons(axData,('Live','IQ data','Pickle data'),
+                             active=actData)
+        self.mask['optData'] = (axData,rbData)
+
+        # group box receiver
+        frame,label = create_groupbox(fig_opt,rect_gbRecv,'Receiver')
+        self.mask['gbRecv'] = (frame,label)
+
+        # radio button receiver
+        axRecv = fig_opt.add_axes(rect_Recv)
+        axRecv.set_frame_on(False)
         rbRecv = RadioButtons(axRecv,('RTL-SDR', 'Airspy R2'),
                              active=self.params['RECEIVER'])
+        rbRecv.on_clicked(onRecv)
+        self.mask['optRecv'] = (axRecv,rbRecv)
 
-        # check boxes
-        axCheck = fig_opt.add_axes([0.04, 0.48, 0.25, 0.3])
-        axCheck.set_frame_on(True)
-        ckLabels = ['Live','Save Track','Save Results','Load Pickle','Save Pickle']
-        btCheck = CheckButtons(axCheck, ckLabels, [True,False,False,False,False])
-        btCheck.on_clicked(onBtCheck)
+        # text box freq correction (RTL-SDR)
+        axFreqCorr = fig_opt.add_axes(rect_FreqCorr)
+        tbFreqCorr = TextBox(axFreqCorr, 'Freq corr / ppm    ',
+                           initial=self.params['RTL_FREQ_CORR'],
+                           textalignment='right')
+        #tbFreqCorr.on_submit(onFreqCorr)
+        self.mask['optFreqCorr'] = (axFreqCorr,tbFreqCorr)
 
-        # buttons Ok & Cancel
-        axOk = fig_opt.add_axes([0.3, 0.07, 0.15, 0.07])
-        btOk = Button(axOk, 'Ok')
-        btOk.on_clicked(onBtOk)
-        axCancel = fig_opt.add_axes([0.6, 0.07, 0.15, 0.07])
-        btCancel = Button(axCancel, 'Cancel')
-        btCancel.on_clicked(onBtCancel)
-        # Slider for NO_CODES
-        axFixTime = fig_opt.add_axes([0.7, 0.9, 0.2, 0.02])
-        slFixTime = Slider(axFixTime, 'fixing\ninterval', valmin=5, valmax=53,
+        # group box sample rate
+        frame,label = create_groupbox(fig_opt,rect_gbSmpRate,'Sample rate')
+        self.mask['gbSmpRate'] = (frame,label)
+        
+        # Sample rates - two radio groups for two receivers
+        if (self.params['SMP_CODE']==2048) or (self.params['SMP_CODE']==2500):
+            act = 0
+        else:
+            act = 1
+        axSrRTL = fig_opt.add_axes(rect_gbSmpRate)
+        rbSrRTL = RadioButtons(axSrRTL,('2048 kHz','2304 kHz'),active=act)
+        self.mask['optSrRTL'] = (axSrRTL,rbSrRTL)
+        axSrAS = fig_opt.add_axes(rect_gbSmpRate)
+        rbSrAS = RadioButtons(axSrAS,('2500 kHz','10000 kHz'),active=act)
+        self.mask['optSrAS'] = (axSrAS,rbSrAS)
+        if rbRecv.index_selected==0:
+            axSrAS.set_visible(False)
+            rbSrAS.active = False
+        else:
+            axSrRTL.set_visible(False)
+            rbSrRTL.active = False
+
+        # group box tracking
+        frame,label = create_groupbox(fig_opt,rect_gbMeas,'Tracking')
+        self.mask['gbMeas'] = (frame,label)
+
+        # text box meas time
+        axMeas = fig_opt.add_axes(rect_Meas)
+        tbMeas = TextBox(axMeas, 'Meas time / min   ',
+                           initial=str(self.params['MEAS_TIME']//60),
+                           textalignment='right')
+        #tbMeas.on_submit(onMeas)
+        self.mask['optMeas'] = (axMeas,tbMeas)
+
+        # text box skipData
+        axSkipData = fig_opt.add_axes(rect_SkipData)
+        tbSkipData = TextBox(axSkipData, 'Skip first data / s  ',
+                           initial=f'{self.params['SKIP_DATA']:1.1f}',
+                           textalignment='right')
+        #tbSkipData.on_submit(onSkipData)
+        self.mask['optSkipData'] = (axSkipData,tbSkipData)
+
+        # group box positioning
+        frame,label = create_groupbox(fig_opt,rect_gbPos,'Positioning')
+        self.mask['gbPos'] = (frame,label)
+
+        # Slider for noCodes
+        axFixTime = fig_opt.add_axes(rect_fixTime)
+        slFixTime = Slider(axFixTime, 'Fixing   \ninterval  ',
+                           valmin=5, valmax=53,
                            valinit=self.params['NO_CODES'],
                            valstep=[8,10,12,16,20,24,30,40,50],
-                           valfmt='%d ms',
+                           valfmt=' %d ms',
                            orientation='horizontal',
                            initcolor='none')
+        self.mask['fixTime'] = (axFixTime,slFixTime)
 
         # Range slider for MIN_SAT, MAX_SAT
-        axSat = fig_opt.add_axes([0.7, 0.8, 0.2, 0.02])
-        slSat = RangeSlider(axSat, 'Satellites\nmin/max', valmin=1, valmax=12,
-                           valinit=(self.params['MIN_SAT'],self.params['MAX_SAT']),
-                           valstep=1,
-                           valfmt='%d',
-                           orientation='horizontal')
+        axSat = fig_opt.add_axes(rect_satRange)
+        slSat = RangeSlider(axSat, 'Satellites  \nmin/max  ',
+                    valmin=1, valmax=12,
+                    valinit=(self.params['MIN_SAT'],self.params['MAX_SAT']),
+                    valstep=1,valfmt=' %d',orientation='horizontal')
         slSat.on_changed(onSat)
-
         self.mask['satRange'] = (axSat,slSat)
-        self.mask['fixTime'] = (axFixTime,slFixTime)
-        self.mask['optRecv'] = (axRecv,rbRecv)
-        self.mask['optCheck'] = (axCheck,btCheck)
-        self.mask['optOk'] = (axOk,btOk)
-        self.mask['optCancel'] = (axCancel,btCancel)
 
-        
-        self.mask['fig_opt'] = fig_opt
+        # Slider for sweep interval
+        axSweepDT = fig_opt.add_axes(rect_SweepDT)
+        slSweepDT = Slider(axSweepDT, 'Sat search  \ninterval  ',
+                           valmin=0, valmax=20,
+                           valinit=self.params['SWEEP_INTERVAL'] // 60,
+                           valstep=1,
+                           valfmt=' %d min',
+                           orientation='horizontal',
+                           initcolor='none')
+        self.mask['SweepDT'] = (axSweepDT,slSweepDT)
+
+        # text box satExc
+        axSatExc = fig_opt.add_axes(rect_SatExc)
+        strSatExc = ', '.join(map(str, self.params['EXCLUDE_SAT']))
+        tbSatExc = TextBox(axSatExc, 'Exclude     \nsatellites    ',
+                           initial=strSatExc,
+                           textalignment='center')
+        #tbSatExc.on_submit(onSatExc)
+        self.mask['optSatExc'] = (axSatExc,tbSatExc)
+
+        # text box locArea
+        axLocArea = fig_opt.add_axes(rect_LocArea)
+        coord = self.params['LOCATION_AREA']
+        strLoc = '%1.1f, %1.1f'%(coord[0],coord[1])
+        tbLocArea = TextBox(axLocArea, 'Observation  \nArea       ',
+                           initial=strLoc,
+                           textalignment='center')
+        self.mask['optLocArea'] = (axLocArea,tbLocArea)
+
+        # group box results
+        frame,label = create_groupbox(fig_opt,rect_gbSave,'Input/Output')
+        self.mask['gbSave'] = (frame,label)
+
+        # check boxes results
+        axSave = fig_opt.add_axes(rect_Save)
+        axSave.set_axis_off()
+        ckLabels = ['Load Ephemerides','Save GPS Track',
+                    'Results as JSON file','Results as Pickle file']
+        ckInit = [self.params['LOAD_EPHEM'],self.params['SAVE_TRACK'],
+                  self.params['SAVE_EVAL_RES'],self.params['SAVE_PICKLE']]
+        btSave = CheckButtons(axSave, ckLabels,ckInit)
+        self.mask['optSave'] = (axSave,btSave)
+
+        # group box files & folders
+        frame,label = create_groupbox(fig_opt,rect_gbFiles,'IQ/Pickle file')
+        self.mask['gbFiles'] = (frame,label)
+
+        # check boxes results
+        axFilePath = fig_opt.add_axes(rect_FilePath)
+        axFilePath.set_axis_off()
+        ckLabels = ['relative path to data folder']
+        ckInit = [self.params['PATH_IS_REL']]
+        btFilePath = CheckButtons(axFilePath,ckLabels,ckInit)
+        self.mask['optFilePath'] = (axFilePath,btFilePath)
+
+        # text box Filename
+        if self.params['PATH_IS_REL']:
+            binPath = relpath(self.params['BIN_PATH'],
+                           start=self.params['DATA_PATH'])
+        else:
+            binPath = self.params['BIN_PATH']
+        filename = join(binPath,self.params['BIN_DATA'])
+
+        axFile = fig_opt.add_axes(rect_File)
+        tbFile = TextBox(axFile, '', initial=filename,
+                         textalignment='center')
+        #tbPath.on_submit(self.onTbPath)
+        self.mask['optFile'] = (axFile,tbFile)
+
+        # buttons Ok & Cancel
+        axOk = fig_opt.add_axes(rect_Ok)
+        btOk = Button(axOk, 'Ok')
+        btOk.on_clicked(onBtOk)
+        axCancel = fig_opt.add_axes(rect_Cancel)
+        btCancel = Button(axCancel, 'Cancel')
+        btCancel.on_clicked(onBtCancel)
+        self.mask['optOk'] = (axOk,btOk)
+        self.mask['optCancel'] = (axCancel,btCancel)                
 
         fig_opt.show()
 
-        
-        
+    # --- end of onOptions -----------
+
+
     def onTbHeight(self,txt):
         try:
             h = int(txt)
@@ -872,3 +1192,40 @@ class GpsUI():
             ytl = np.int32(yt) if dec == 0 else np.round(yt,dec)
             self.axPos.set_yticks(yt,ytl)
             self.axPos.set_ylabel('Distance (North) / m')
+            
+            
+# ---- Helper ----------------------------------------------------------------
+
+
+def create_groupbox(fig, rect, title,
+                    linewidth=0.5,
+                    edgecolor="black",
+                    fontsize=10):
+
+    x, y, width, height = rect
+
+    frame = Rectangle(
+        (x, y),
+        width,
+        height,
+        transform=fig.transFigure,
+        fill=False,
+        edgecolor=edgecolor,
+        linewidth=linewidth,
+        zorder=1
+    )
+    fig.patches.append(frame)
+    facecolor = fig.get_facecolor()
+    label = fig.text(
+        x + 0.02,
+        y + height,
+        title,
+        transform=fig.transFigure,
+        ha="left",
+        va="center",
+        fontsize=fontsize,
+        backgroundcolor=facecolor,
+        zorder=2
+    )
+
+    return frame, label

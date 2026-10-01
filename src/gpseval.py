@@ -25,19 +25,21 @@ MEAS_RUNNING = True          # if False, all processes are stopped
 
 EPHEM_FILE = 'ephem.json'    # filename of saved ephemerides
 EPHEMERIDES = {}             # orbit parameter of satellites
+BIN_PATH = DATA_PATH         # path to IQ and pickle data
+PATH_IS_REL = True           # if True add filename to DATA_PATH in GUI
 
 # --- global lists and dictionairies ------------------------------------------
 
 # SMP_STREAM is not an independent parameter (NO_CODES*SMP_CODE)
 PARAM_NAMES = (
     'RECEIVER','RTL_SDR','AIRSPY_R2','SMP_RATE','NO_CODES','SMP_CODE',
-    'LIVE_MEAS','MEAS_TIME','SKIP_STREAMS','SWEEP_INTERVAL','MIN_SAT',
+    'LIVE_MEAS','MEAS_TIME','SKIP_DATA','SWEEP_INTERVAL','MIN_SAT',
     'MAX_SAT','EXCLUDE_SAT','CORR_AVG','CORR_MIN','SWEEP_CORR_AVG',
-    'SAVE_TRACK','SAVE_EVAL_RES','LOAD_PICKLE','SAVE_PICKLE','PICKLE_FILE',
-    'SAVE_EPHEM','LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED',
-    'CONF_HEIGHT','HEIGHT','HEIGHT_DEV','LOCATION_AREA','SEND_OVER_UDP',
-    'UDP_IP','UDP_PORT','UDP_PORT_2','UDP_ALL','UDP_BUFSIZE_1','UDP_BUFSIZE_2',
-    'BIN_DATA','DATA_PATH','SAVE_DATE','SDR_FREQCORR','FIR_FILTER'
+    'SAVE_TRACK','SAVE_EVAL_RES','LOAD_PICKLE','SAVE_PICKLE','SAVE_EPHEM',
+    'LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED','CONF_HEIGHT',
+    'HEIGHT','HEIGHT_DEV','LOCATION_AREA','SEND_OVER_UDP','UDP_IP','UDP_PORT',
+    'UDP_PORT_2','UDP_ALL','UDP_BUFSIZE_1','UDP_BUFSIZE_2','BIN_DATA',
+    'DATA_PATH','BIN_PATH','PATH_IS_REL','SAVE_DATE','RTL_FREQ_CORR'
 )
 
 def getGlobalParams():
@@ -297,7 +299,7 @@ def ecefPositions(satResLst,ecefPosStat,ecefViewPos):
 #   x,y,z  : satellite position (ECEF)
 #   st+d_st: corrected sample time (local time)
 #   weekNum: week number
-#   dtms  : time lag to tow is n*NO_CODES in ms
+#   dtms  : time lag to tow; dtms in ms
 #   cophStd: standard deviation of code phase
 # ----- Output ----------------------------------------
 # SAT_RES[satNo] is list of
@@ -531,7 +533,7 @@ def prepCodePhase(coPhLst,noPhaseErr):
 
 def processData():
     global MEAS_RUNNING,FRAME_LIST,SATRES_LIST,POS_LIST,COPH_LIST,FAIL_LIST,\
-           OUTLIER_LIST,LOAD_PICKLE,CONF_HEIGHT,HEIGHT,EPHEMERIDES,NO_CODES
+           OUTLIER_LIST,CONF_HEIGHT,HEIGHT,EPHEMERIDES,MEAS_DATA
 
     # initalize user interface
     params = getGlobalParams()
@@ -595,7 +597,7 @@ def processData():
 
             except IndexError:
                 # end of MEAS_DATA is reached
-                evalStarted = False
+                trigStop = True
             except ValueError:
                 pass
             except socket.error as e:
@@ -666,7 +668,7 @@ def processData():
                 FRAME_LIST += frameLst
                 SATRES_LIST += satResLst
 
-            gpsUI.setPrintScale(meanSec,zoom)
+            # ---- end of try/else ------------
 
             if trigShowMap:
                 gpsUI.showMap(geoSecTrack[gstStart:],geoPosTrack[gptStart:])
@@ -677,12 +679,15 @@ def processData():
                 swpTime = 0
 
             if not evalStarted and trigStart:
-                params = gpsUI.params
+                params = gpsUI.params.copy()
                 setGlobalParams(params)
-                pckMeasParam = pickle.dumps(params)
-                if recvAddr is not None:
-                    sockUDP.sendto(b'START'+pckMeasParam,
-                                   (recvAddr[0],UDP_PORT_2))
+                if LOAD_PICKLE:
+                    MEAS_DATA = loadMeasData(BIN_PATH,BIN_DATA)
+                else:
+                    pckMeasParam = pickle.dumps(params)
+                    if recvAddr is not None:
+                        sockUDP.sendto(b'START'+pckMeasParam,
+                                       (recvAddr[0],UDP_PORT_2))
                 evalStarted = True
                 clearAllData()
                 gpsUI.clearAll()
@@ -693,6 +698,11 @@ def processData():
                 evalStarted = False
                 if recvAddr is not None:
                     sockUDP.sendto(b'STOP',(recvAddr[0],UDP_PORT_2))
+                if SAVE_EVAL_RES:
+                    saveResults(DATA_PATH,SAVE_DATE)
+                if SAVE_TRACK:
+                    saveGeoTrack(geoSecTrack,DATA_PATH,SAVE_DATE)
+                EPHEMERIDES = copyEphems(EPHEMERIDES)
                 gpsUI.activateWidgets(True)
 
             if trigClose:
@@ -700,17 +710,13 @@ def processData():
                     sockUDP.sendto(b'CLOSE',(recvAddr[0],UDP_PORT_2))
                 MEAS_RUNNING = False
 
-            if trigClose or trigStop:
-                if SAVE_EVAL_RES:
-                    saveResults(DATA_PATH,SAVE_DATE)
-                if SAVE_TRACK:
-                    saveGeoTrack(geoSecTrack,DATA_PATH,SAVE_DATE)
-                EPHEMERIDES = copyEphems(EPHEMERIDES)
-
+            gpsUI.setPrintScale(meanSec,zoom)
             gpsUI.updateCanvas()
 
     except BaseException:
         printException()
+        if recvAddr is not None:
+            sockUDP.sendto(b'CLOSE',(recvAddr[0],UDP_PORT_2))
 
     finally:
         MEAS_RUNNING = False
@@ -724,7 +730,7 @@ def processData():
 
 if __name__=='__main__':
     if LOAD_PICKLE:
-        MEAS_DATA = loadMeasData(DATA_PATH,PICKLE_FILE)
+        MEAS_DATA = loadMeasData(BIN_PATH,BIN_DATA)
 
     if LOAD_EPHEM:
         EPHEMERIDES = loadEphemerides(DATA_PATH,EPHEM_FILE)

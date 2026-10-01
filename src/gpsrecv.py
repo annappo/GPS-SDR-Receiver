@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
-    RECEIVER,RTL_SDR,AIRSPY_R2,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_STREAMS,
-    MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,SDR_FREQCORR,
-    FIR_FILTER,CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,UDP_IP,UDP_PORT,UDP_PORT_2,
-    UDP_BUFSIZE_2,SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH,SAVE_DATE,MY_FLOAT
+    RECEIVER,RTL_SDR,AIRSPY_R2,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_DATA,
+    MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,RTL_FREQ_CORR,
+    CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,UDP_IP,UDP_PORT,UDP_PORT_2,UDP_BUFSIZE_2,
+    SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH,SAVE_DATE,MY_FLOAT
     )
 import asyncio
 import numpy as np
@@ -33,10 +33,12 @@ import platform
 
 MEAS_RUNNING = True         # all processes are stopped after setting False
 CLOSE_RECV = False          # if True, close application
+BIN_PATH = DATA_PATH        # for IQ and pickle data
 
 NO_CODES_LST = (8,10,12,16,20,24,30,40,48,50) # list of available NO_CODES
-RTL_SR   = (2048,2304,2400)  # kHz; sample rates of RTL-SDR
-ASR2_SR = (2500,5000,10000) # kHz; sample rates of Airspy R2
+RTL_SR  = (2048,2304)       # kHz; sample rates of RTL-SDR; 2400 not working
+ASR2_SR = (2500,10000)      # kHz; sample rates of Airspy R2;
+                            # 5000 kHz possible by decimation
 
 ABR_RCV = {RTL_SDR:'RTL',AIRSPY_R2:'ASR2'} # abbreviations
 
@@ -81,21 +83,22 @@ def updateGlobals(measParams):
 
 # --- SDR: general settings --------------------------------------------------
 
-SDR_CENTERFREQ = 1575.42e6  # in Hz, L1 band of GPS
+GPS_FREQ_L1 = 1575.42e6  # in Hz, L1 band of GPS
 
-# --- SDR-RTL ----------------------------------------------------------------
-# further parameter in gpsglob.py
+# --- RTL_SDR ----------------------------------------------------------------
 
 SDR_GAIN = 50               # tuner gain in dB
 SDR_BANDWIDTH = 0           # tuner bandwidth
 
 # --- Airspy R2 --------------------------------------------------------------
-# further parameter in gpsglob.py
 
-RF_BIAS     = 1            # bias-tee, 0 .. 1
+RF_BIAS    =  1            # bias-tee, 0 .. 1
 LNA_GAIN   = 14            # default 14;  tuner gain, 0 .. 15 (1. stage)
 MIXER_GAIN = 12            # default 12; mixer gain, 0 .. 15 (2. stage)
 VGA_GAIN   = 13            # default 13; general gain 0.. 15 (before ADC)
+
+FIR_FILTER = True          # (1) aliasing filter for decimation mode (5000kHz)
+                           # filter reduces noise but needs processing power
 
 # --- variables for data buffer ---------------------------------------------
 
@@ -111,8 +114,8 @@ BUFSKIP = 0                 # counts number of skipped data streams
 OS = platform.system()  # currently Windows and Linux are supported
 
 def stopMeas(signal, frame):
-    global MEAS_RUNNING
-    MEAS_RUNNING = False
+    global MEAS_RUNNING,CLOSE_RECV
+    MEAS_RUNNING,CLOSE_RECV = False,True
     if OS == 'Windows':
         print('CTRL-BREAK pressed')
     else:
@@ -291,9 +294,9 @@ async def streamLive():
         sdr = RtlSdr()
         sdr.set_bias_tee(True)
         sdr.sample_rate = SMP_RATE
-        if SDR_FREQCORR != 0:
-            sdr.freq_correction = SDR_FREQCORR
-        sdr.center_freq = SDR_CENTERFREQ
+        if RTL_FREQ_CORR != 0:
+            sdr.freq_correction = RTL_FREQ_CORR
+        sdr.center_freq = GPS_FREQ_L1
         sdr.gain = SDR_GAIN
         sdr.bandwidth = SDR_BANDWIDTH
 
@@ -302,12 +305,13 @@ async def streamLive():
         loop = asyncio.get_running_loop()
         start_time = loop.time()
         end_time = start_time+measTime
+        skipStreams = int(1000*SKIP_DATA/NO_CODES)
         sno = 0
         try:
             async for samples in sdr.stream(num_samples_or_bytes=SMP_STREAM,
                                             format='samples'):
                 sno += 1
-                if sno > SKIP_STREAMS:
+                if sno > skipStreams:
                     pushToBuffer(samples)
                 if loop.time()>end_time:
                     MEAS_RUNNING = False
@@ -338,7 +342,7 @@ async def streamLive():
         sdr.set_rf_bias(RF_BIAS)
         sdr.set_sample_type(dev.AIRSPY_SAMPLE_FLOAT32_IQ)
         sdr.set_samplerate(factor*SMP_RATE)
-        sdr.set_frequency(SDR_CENTERFREQ)
+        sdr.set_frequency(GPS_FREQ_L1)
         sdr.set_lna_gain(LNA_GAIN)
         sdr.set_mixer_gain(MIXER_GAIN)
         sdr.set_vga_gain(VGA_GAIN)
@@ -348,6 +352,7 @@ async def streamLive():
         loop = asyncio.get_running_loop()
         start_time = loop.time()
         end_time = start_time+measTime
+        skipStreams = int(1000*SKIP_DATA/NO_CODES)
         sno = 0
         sdr.start_rx()
 
@@ -358,7 +363,7 @@ async def streamLive():
                 #if samples is dev.DROPPED:
                 #    raise ValueError("dropped Samples")
                 if samples is not None:
-                    if sno>SKIP_STREAMS:
+                    if sno>skipStreams:
                         if SMP_CODE==5000 and samples is not dev.DROPPED:
                             if FIR_FILTER:
                                 samples = dec.process(samples)
@@ -396,10 +401,11 @@ async def streamData(path,dataFile):
         start_time = loop.time()
         measTime = MEAS_TIME if MEAS_TIME > 0 else 1E6
         end_time = start_time+measTime
+        skipStreams = int(1000*SKIP_DATA/NO_CODES)
 
         if RECEIVER==RTL_SDR:
             with open(path+dataFile,'rb') as f1:
-                while k <= SKIP_STREAMS:
+                while k <= skipStreams:
                     byteData = np.fromfile(f1,dtype=np.uint16,
                                            count=SMP_STREAM)
                     k += 1
@@ -428,7 +434,7 @@ async def streamData(path,dataFile):
                     dec = FIRDecimator(2*SMP_RATE, f_pass=1.5e6)
 
             with open(path+dataFile,'rb') as f1:
-                while k <= SKIP_STREAMS:
+                while k <= skipStreams:
                     rawData = np.fromfile(f1,dtype=np.int16,
                                         count=factor*2*SMP_STREAM)
                     k += 1
@@ -487,8 +493,8 @@ class MyEncoder(json.JSONEncoder):
 
 def saveResults(path,saveDate):
     try:
-        with open(f'{path}{ABR_RCV[RECEIVER]}_{SMP_CODE}_'\
-                  f'{NO_CODES}_S{MAX_SAT}_{saveDate}.pickle','wb') as file:
+        with open(f'{path}{SMP_CODE}_{NO_CODES}_'\
+                  f'{saveDate}.pickle','wb') as file:
             pickle.dump(RESULT_LIST,file)
 
     except BaseException as err:
@@ -918,7 +924,7 @@ async def main():
                 if LIVE_MEAS:
                     task1 = loop.create_task(streamLive())
                 else:
-                    task1 = loop.create_task(streamData(DATA_PATH,BIN_DATA))
+                    task1 = loop.create_task(streamData(BIN_PATH,BIN_DATA))
 
                 await task2
                 print('Task2 finished')
