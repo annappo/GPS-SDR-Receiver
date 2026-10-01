@@ -38,9 +38,10 @@ SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
               'sienna','teal','wheat','pink','aquamarine','orangered','salmon',
               'tan']
 MIN_SAT_NO = 1
-MAX_SAT_NO = len(SAT_COL_LST) - 1                  # limits of color array
-SHOW_MAP_HTML = DATA_PATH + 'showMap.html'         # default name for folium map
-CLOUD_MS = 0.1                                     # marker size of cloud points
+MAX_SAT_NO = len(SAT_COL_LST) - 1             # limits of color array
+SHOW_MAP_HTML = DATA_PATH + 'showMap.html'    # default name for folium map
+CLOUD_MS = 0.1                                # marker size of cloud points
+FIG_EDGE_COL = "gray"                         # edgecolor of matplotlib figure
 
 
 # ----- find free port for Webserver --------------------
@@ -113,6 +114,8 @@ class GpsUI():
         self.axSat = self.fig.add_subplot(spec[1, 1],projection='polar')
         self.fig.canvas.header_visible = False
         self.fig.canvas.manager.set_window_title(self.winTitle)
+        self.fig.patch.set_edgecolor(FIG_EDGE_COL)
+        self.fig.patch.set_linewidth(2)
         # initialize plots & Events
         self.initInfoText()
         self.initStatsText(noCodes,params['MIN_OUT_DIST'])
@@ -720,8 +723,9 @@ class GpsUI():
         
         with mpl.rc_context({'toolbar': 'None'}):
             fig_opt = plt.figure(figsize=(6, 4))
+        fig_opt.patch.set_edgecolor(FIG_EDGE_COL)
+        fig_opt.patch.set_linewidth(2)
         fig_opt.canvas.mpl_disconnect(fig_opt.canvas.manager.key_press_handler_id)
-
         win = fig_opt.canvas.manager.window
         main_win = self.fig.canvas.manager.window
         win.setParent(main_win, QtCore.Qt.WindowType.Dialog)
