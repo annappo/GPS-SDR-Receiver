@@ -97,6 +97,7 @@ class GpsUI():
 
         self.legHnd = []                        # legend handle for polar plot
         self.satPosLst = {}                     # positions in ecef coordinates
+        self.liveMode = False                   # is True if meas mode is live
         self.startTime = 0                      # time of first position fix
         self.mask = {}                          # saves refs of plot and events
         self.vdW,self.vdH = 750,150             # virtual text display W x H
@@ -535,6 +536,8 @@ class GpsUI():
 
 
     def clearAll(self):
+        self.clearPolarPlot()
+
         self.mask['est'].set_text('')
         for i in range(3):
             self.mask['mean'][i].set_text('')
@@ -559,6 +562,29 @@ class GpsUI():
         self.mask['outlier'].set_text(':')
         self.mask['lsfFail'].set_text(':')
         self.mask['phaseErr'].set_text(':')
+
+
+    def clearPolarPlot(self):
+        newModeIsLive = self.params['LIVE_MEAS'] \
+                        and not self.params['LOAD_PICKLE']
+
+        if newModeIsLive and self.liveMode:                # don't clear plot
+            return
+
+        self.liveMode = newModeIsLive
+        self.legHnd = []
+        leg = self.axSat.get_legend()
+        if leg is not None:
+            leg.remove()
+        self.satPosLst = {}
+        phiLst = np.asarray([0,.1])
+        thetaLst = np.asarray([150,150])  # outside graph
+        for satNo in range(MIN_SAT_NO,MAX_SAT_NO+1):
+            sat1L,sat2L = self.mask['sat'][satNo]
+            sat1L.set_xdata(phiLst)
+            sat1L.set_ydata(thetaLst)
+            sat2L.set_xdata(phiLst[0:1])
+            sat2L.set_ydata(thetaLst[0:1])
 
 
     def calcMapZoom(self,scale):
@@ -885,7 +911,8 @@ class GpsUI():
             fig_opt = plt.figure(figsize=figsize)
         fig_opt.patch.set_edgecolor(FIG_EDGE_COL)
         fig_opt.patch.set_linewidth(2)
-        fig_opt.canvas.mpl_disconnect(fig_opt.canvas.manager.key_press_handler_id)
+        fig_opt.canvas.mpl_disconnect(
+            fig_opt.canvas.manager.key_press_handler_id)
         win = fig_opt.canvas.manager.window
         main_win = self.fig.canvas.manager.window
         win.setParent(main_win, QtCore.Qt.WindowType.Dialog)
