@@ -115,7 +115,6 @@ SMP_CODE = SMP_RATE_KHZ         # (1,2,4) interpolated samples for C/A codes
 SMP_STREAM = NO_CODES*SMP_CODE  # (1,2,4) number of samples for each reading
 
 DLL_DIR    = r"C:\Airspy"       # (5) folder for airspy libraries on Windows
-SAVE_DATE = datetime.now().strftime("%d%m%y_%H%M") # (1,2) for data files
 
 MY_FLOAT = np.float32           # (1,2,4) for arrays; faster than 64-bit
 MY_COMPLEX = np.complex64       # (1,2,4)

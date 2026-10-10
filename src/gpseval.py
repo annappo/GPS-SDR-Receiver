@@ -38,7 +38,7 @@ PARAM_NAMES = (
     'LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED','CONF_HEIGHT',
     'HEIGHT','HEIGHT_DEV','LOCATION_AREA','SEND_OVER_UDP','UDP_IP','UDP_PORT',
     'UDP_PORT_2','UDP_ALL','UDP_BUFSIZE_1','UDP_BUFSIZE_2','BIN_DATA',
-    'DATA_PATH','BIN_PATH','PATH_IS_REL','SAVE_DATE','RTL_FREQ_CORR'
+    'DATA_PATH','BIN_PATH','PATH_IS_REL','RTL_FREQ_CORR'
 )
 
 def getGlobalParams():
@@ -163,10 +163,10 @@ def loadEphemerides(path,ephemfile,liveMeas):
             timeDist = ct_UTC.timestamp()-gpsTime
         else:
             timeDist = ct_UTC.timestamp()-evalTime
-            
+
         if timeDist > 2*3600:
             ephem = {}
-            
+
     except FileNotFoundError:
         pass
     except:
@@ -176,7 +176,7 @@ def loadEphemerides(path,ephemfile,liveMeas):
     return ephem
 
 
-# ----------- Load measured data from file ---- -------------------------
+# ----------- Load measured data from file ------------------------------
 
 def loadMeasData(path,datafile):
     try:
@@ -189,9 +189,35 @@ def loadMeasData(path,datafile):
     return measData
 
 
-# ----------- Save Positions, Frames and CodePhases ---------------------
+# ----------- Load and save global settings ------------------------------
 
-def saveResults(path,saveDate):
+def saveParameters(path,params):
+    try:
+        with open(f'{path}params.json','w') as file:
+            json.dump(params,file,indent=2,cls=MyEncoder)
+    except:
+        printException()
+
+
+def loadParameters(path):
+    try:
+        with open(f'{path}params.json','r') as file:
+            params = json.load(file)
+            
+    except FileNotFoundError:
+        params = getGlobalParams()
+    except:
+        printException()
+        params = getGlobalParams()
+
+    return params
+
+
+# ----------- Save Positions, Frames and CodePhases --------------------------
+
+def saveResults(path):
+    saveDate = datetime.now().strftime("%d%m%y_%H%M")
+
     try:
         with open(f'{path}{saveDate}_Subframes.json','w') as file:
             json.dump(FRAME_LIST,file,indent=2,cls=MyEncoder)
@@ -211,7 +237,8 @@ def saveResults(path,saveDate):
         printException()
 
 
-def saveGeoTrack(geoTrack,path,saveDate):
+def saveGeoTrack(geoTrack,path):
+    saveDate = datetime.now().strftime("%d%m%y_%H%M")
     gpx = gpxpy.gpx.GPX()
     gpx_track = gpxpy.gpx.GPXTrack()
     gpx.tracks.append(gpx_track)
@@ -249,19 +276,19 @@ def printException():
     print(EXC)
 
 
-# ------- exclude sats---------------------------------------------------------
+# ------- exclude sats -------------------------------------------------------
 
 def exclSats(frameLst,cpLst,satLst):
-        
+
     frameLst = [sf for sf in frameLst if sf['SAT'] not in satLst]
-        
+
     for sat in satLst:
         cpLst.pop(sat,None)
-        
+
     return frameLst,cpLst
 
 
-# ------- evaluate ------------------------------------------------------------
+# ------- evaluate -----------------------------------------------------------
 
 def getSatOrbit(satNo):
     global ORB_LIST
@@ -570,7 +597,7 @@ def processData():
            OUTLIER_LIST,CONF_HEIGHT,HEIGHT,EPHEMERIDES,MEAS_DATA
 
     # initalize user interface
-    params = getGlobalParams()
+    params = loadParameters(DATA_PATH)
     gpsUI = gpsui.GpsUI(params)
     resetAll = True
     recvAddr = None
@@ -644,10 +671,10 @@ def processData():
                 # typically once per second; frameLst != []
                 skipData,frameLst,coPhLst = pickle.loads(dataPck)
                 allSkipData += skipData
-                
+
                 if LOAD_PICKLE and EXCLUDE_SAT != []:
                     frameLst,coPhLst = exclSats(frameLst,coPhLst,EXCLUDE_SAT)
-                    
+
                 cpLst,noPhaseErr = prepCodePhase(coPhLst,noPhaseErr)
                 satPosLst,satResLst,errLst,swpLst,actSats,gpsTime \
                                   = evalData(frameLst,cpLst,errLst,swpLst)
@@ -740,9 +767,9 @@ def processData():
                 if recvAddr is not None:
                     sockUDP.sendto(b'STOP',(recvAddr[0],UDP_PORT_2))
                 if SAVE_EVAL_RES:
-                    saveResults(DATA_PATH,SAVE_DATE)
+                    saveResults(DATA_PATH)
                 if SAVE_TRACK:
-                    saveGeoTrack(geoSecTrack,DATA_PATH,SAVE_DATE)
+                    saveGeoTrack(geoSecTrack,DATA_PATH)
                 if SAVE_EPHEM:
                     saveEphemerides(DATA_PATH,EPHEM_FILE,gpsTime)
                 gpsUI.activateWidgets(True)
@@ -763,7 +790,7 @@ def processData():
     finally:
         MEAS_RUNNING = False
         sockUDP.close()
-
+        saveParameters(DATA_PATH,params)
 
 
 # ------- main ----------------------------------------------------------------

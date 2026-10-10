@@ -5,7 +5,7 @@ from gpsglob import (
     RECEIVER,RTL_SDR,AIRSPY_R2,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_DATA,
     MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,RTL_FREQ_CORR,
     CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,UDP_IP,UDP_PORT,UDP_PORT_2,UDP_BUFSIZE_2,
-    SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH,SAVE_DATE,MY_FLOAT
+    SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH,MY_FLOAT
     )
 import asyncio
 import numpy as np
@@ -491,7 +491,8 @@ class MyEncoder(json.JSONEncoder):
 
 # ----------- Save Results ---------------------------------------------------
 
-def saveResults(path,saveDate):
+def saveResults(path):
+    saveDate = datetime.now().strftime("%d%m%y_%H%M")
     try:
         with open(f'{path}{SMP_CODE}_{NO_CODES}_'\
                   f'{saveDate}.pickle','wb') as file:
@@ -854,7 +855,7 @@ async def processData(sockUDP,measParam):
     finally:
         MEAS_RUNNING = False
         if SAVE_PICKLE:
-            saveResults(DATA_PATH,SAVE_DATE)
+            saveResults(DATA_PATH)
         closeMultiProcPool(pool)
         print('Pool closed')
 

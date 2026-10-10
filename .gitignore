@@ -3,6 +3,8 @@ __pycache__/
 .DS_Store
 *.json
 *.pickle
+*.iq8
+*.iq16
 showMap.html
 
 
