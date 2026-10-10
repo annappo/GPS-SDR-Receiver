@@ -249,6 +249,18 @@ def printException():
     print(EXC)
 
 
+# ------- exclude sats---------------------------------------------------------
+
+def exclSats(frameLst,cpLst,satLst):
+        
+    frameLst = [sf for sf in frameLst if sf['SAT'] not in satLst]
+        
+    for sat in satLst:
+        cpLst.pop(sat,None)
+        
+    return frameLst,cpLst
+
+
 # ------- evaluate ------------------------------------------------------------
 
 def getSatOrbit(satNo):
@@ -632,7 +644,10 @@ def processData():
                 # typically once per second; frameLst != []
                 skipData,frameLst,coPhLst = pickle.loads(dataPck)
                 allSkipData += skipData
-
+                
+                if LOAD_PICKLE and EXCLUDE_SAT != []:
+                    frameLst,coPhLst = exclSats(frameLst,coPhLst,EXCLUDE_SAT)
+                    
                 cpLst,noPhaseErr = prepCodePhase(coPhLst,noPhaseErr)
                 satPosLst,satResLst,errLst,swpLst,actSats,gpsTime \
                                   = evalData(frameLst,cpLst,errLst,swpLst)
