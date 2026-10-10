@@ -24,7 +24,6 @@ import time
 MEAS_RUNNING = True          # if False, all processes are stopped
 
 EPHEM_FILE = 'ephem.json'    # filename of saved ephemerides
-EPHEMERIDES = {}             # orbit parameter of satellites
 BIN_PATH = DATA_PATH         # path to IQ and pickle data
 PATH_IS_REL = True           # if True add filename to DATA_PATH in GUI
 
@@ -73,6 +72,7 @@ def clearAllData():
     FAIL_LIST = []           # errors in fixing position;
                              # list of (tow,streamNo,cause);
                              # cause is either 'MAX_RESIDUAL' or 'EXCEPTION'
+    EPHEMERIDES = {}         # orbit parameter of satellites
 
 clearAllData()
 
@@ -109,13 +109,23 @@ def copyEphems(ephem):
     return ephem
 
 
-def saveEphemerides(path,ephemfile):
-    date = datetime.datetime.now(datetime.UTC)
+def saveEphemerides(path,ephemfile,gpsTime):
+    if gpsTime is None:
+        return
+ 
     ephem = {}
-    # for human readability
-    ephem['UTC-Time'] = date.strftime('%Y-%m-%d %H:%M:%S')
+    
+    # time of evaluation
+    date = datetime.datetime.now(datetime.UTC)
+    ephem['UTC-Time'] = date.strftime('%Y-%m-%d %H:%M:%S UTC')
     date_utc = date.replace(tzinfo=datetime.timezone.utc)
     ephem['POSIX-Time'] = int(date_utc.timestamp())
+    
+    # time of measurement
+    ephem['GPS-Time'] = gpsTime.strftime('%Y-%m-%d %H:%M:%S UTC')
+    gps_utc = gpsTime.replace(tzinfo=datetime.timezone.utc)
+    ephem['GPS-POSIX'] = int(gps_utc.timestamp())
+    
     ephem = copyEphems(ephem)
     try:
         with open(path+ephemfile,'w') as file:
@@ -124,17 +134,24 @@ def saveEphemerides(path,ephemfile):
         printException()
 
 
-def loadEphemerides(path,ephemfile):
-    currentTime = datetime.datetime.now(datetime.UTC)
+def loadEphemerides(path,ephemfile,liveMeas):
     ephem = {}
-    ephemTime = 0
+    evalTime = 0
+    gpsTime = 0
+    currentTime = datetime.datetime.now(datetime.UTC)
+    ct_UTC = currentTime.replace(tzinfo=datetime.timezone.utc)
+
     try:
         with open(path+ephemfile,'r') as file:
             ephDict = json.load(file)
 
         for key in ephDict:
-            if key == 'POSIX-Time':
-                ephemTime = ephDict[key]
+            if key == 'GPS-POSIX':
+                gpsTime = ephDict[key]
+            elif key == 'GPS-Time':
+                pass
+            elif key == 'POSIX-Time':
+                evalTime = ephDict[key]
             elif key == 'UTC-Time':
                 pass
             else:
@@ -142,9 +159,14 @@ def loadEphemerides(path,ephemfile):
                 ephem[int(key)] = ephDict[key]
 
         # Ephemeris is typically valid for ~2 h
-        ct_UTC = currentTime.replace(tzinfo=datetime.timezone.utc)
-        if ct_UTC.timestamp()-ephemTime > 2*3600:
+        if liveMeas:
+            timeDist = ct_UTC.timestamp()-gpsTime
+        else:
+            timeDist = ct_UTC.timestamp()-evalTime
+            
+        if timeDist > 2*3600:
             ephem = {}
+            
     except FileNotFoundError:
         pass
     except:
@@ -248,7 +270,7 @@ def getSatOrbit(satNo):
 def evalData(frameLst,cpLst,errLst,swpLst):
     satResLst = []
     satPosLst = []
-    gpsTime = 0
+    gpsTime = None
     # A frame list is generated once per second and then contains a subframe
     # for each sat. For sweeps frameLst is generated every NO_CODES millisec
     # and does NOT contain all sats.
@@ -284,7 +306,7 @@ def evalData(frameLst,cpLst,errLst,swpLst):
             actSats.add(satNo)
             _,tow,x,y,z,_,weekNum,dtms,_ = res[0]
             satPosLst += [[tow,satNo,(x,y,z)]]
-            if gpsTime == 0:
+            if gpsTime is None:
                 gpsTime = gpslib.gpsTime(tow,weekNum) \
                           + datetime.timedelta(seconds=dtms/1000)
 
@@ -560,6 +582,7 @@ def processData():
                 geoSecTrack,geoPosTrack = [],[]
                 gstStart = 0                   # first location to show on map
                 resetAll,resetStats = False,True
+                gpsTime = None
 
             if resetStats:
                 ecefAllPos,OUTLIER_LIST,FAIL_LIST = [],[],[]
@@ -679,8 +702,13 @@ def processData():
                 swpTime = 0
 
             if not evalStarted and trigStart:
+                clearAllData()
+                gpsUI.clearAll()
                 params = gpsUI.params.copy()
                 setGlobalParams(params)
+                liveMeas = LIVE_MEAS and not LOAD_PICKLE
+                if LOAD_EPHEM:
+                    EPHEMERIDES = loadEphemerides(DATA_PATH,EPHEM_FILE,liveMeas)
                 if LOAD_PICKLE:
                     MEAS_DATA = loadMeasData(BIN_PATH,BIN_DATA)
                 else:
@@ -688,10 +716,8 @@ def processData():
                     if recvAddr is not None:
                         sockUDP.sendto(b'START'+pckMeasParam,
                                        (recvAddr[0],UDP_PORT_2))
-                evalStarted = True
-                clearAllData()
-                gpsUI.clearAll()
                 gpsUI.activateWidgets(False)
+                evalStarted = True
                 resetAll=True
 
             if trigStop:
@@ -702,7 +728,8 @@ def processData():
                     saveResults(DATA_PATH,SAVE_DATE)
                 if SAVE_TRACK:
                     saveGeoTrack(geoSecTrack,DATA_PATH,SAVE_DATE)
-                EPHEMERIDES = copyEphems(EPHEMERIDES)
+                if SAVE_EPHEM:
+                    saveEphemerides(DATA_PATH,EPHEM_FILE,gpsTime)
                 gpsUI.activateWidgets(True)
 
             if trigClose:
@@ -721,18 +748,11 @@ def processData():
     finally:
         MEAS_RUNNING = False
         sockUDP.close()
-        if SAVE_EPHEM:
-            saveEphemerides(DATA_PATH,EPHEM_FILE)
 
 
 
 # ------- main ----------------------------------------------------------------
 
 if __name__=='__main__':
-    if LOAD_PICKLE:
-        MEAS_DATA = loadMeasData(BIN_PATH,BIN_DATA)
-
-    if LOAD_EPHEM:
-        EPHEMERIDES = loadEphemerides(DATA_PATH,EPHEM_FILE)
 
     processData()

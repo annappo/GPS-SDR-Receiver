@@ -509,7 +509,7 @@ class GpsUI():
 
 
     def printTime(self,gpsTime):
-        if gpsTime == 0:
+        if gpsTime is None:
             return
 
         if self.startTime == 0:
