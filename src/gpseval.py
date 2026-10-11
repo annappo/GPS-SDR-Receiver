@@ -16,6 +16,7 @@ import errno
 import pickle
 import gpxpy
 import time
+import argparse
 
 
 # ======== global variables ===================================================
@@ -36,7 +37,7 @@ PARAM_NAMES = (
     'MAX_SAT','EXCLUDE_SAT','CORR_AVG','CORR_MIN','SWEEP_CORR_AVG',
     'SAVE_TRACK','SAVE_EVAL_RES','LOAD_PICKLE','SAVE_PICKLE','SAVE_EPHEM',
     'LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED','CONF_HEIGHT',
-    'HEIGHT','HEIGHT_DEV','LOCATION_AREA','SEND_OVER_UDP','UDP_IP','UDP_PORT',
+    'HEIGHT','HEIGHT_DEV','LOCATION_AREA','SEND_OVER_UDP','UDP_PORT',
     'UDP_PORT_2','UDP_ALL','UDP_BUFSIZE_1','UDP_BUFSIZE_2','BIN_DATA',
     'DATA_PATH','BIN_PATH','PATH_IS_REL','RTL_FREQ_CORR'
 )
@@ -592,12 +593,13 @@ def prepCodePhase(coPhLst,noPhaseErr):
 
 # ------- main - process data  ------------------------------------------------
 
-def processData():
+def processData(params):
     global MEAS_RUNNING,FRAME_LIST,SATRES_LIST,POS_LIST,COPH_LIST,FAIL_LIST,\
            OUTLIER_LIST,CONF_HEIGHT,HEIGHT,EPHEMERIDES,MEAS_DATA
 
+    if params is None:
+        params = loadParameters(DATA_PATH)
     # initalize user interface
-    params = loadParameters(DATA_PATH)
     gpsUI = gpsui.GpsUI(params)
     resetAll = True
     recvAddr = None
@@ -787,14 +789,34 @@ def processData():
         if recvAddr is not None:
             sockUDP.sendto(b'CLOSE',(recvAddr[0],UDP_PORT_2))
 
-    finally:
-        MEAS_RUNNING = False
-        sockUDP.close()
+    else:
         saveParameters(DATA_PATH,params)
+
+    finally:
+        sockUDP.close()
 
 
 # ------- main ----------------------------------------------------------------
 
 if __name__=='__main__':
 
-    processData()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-p", type=str, help="path to parameter file (JSON)")
+    params = None
+
+    args = parser.parse_args()
+
+    if args.p is not None:
+
+        try:
+            with open(args.p, "r") as f:
+                p = json.load(f)
+
+        except FileNotFoundError:
+            print(f"Error: File '{args.p}' not found\n")
+        except json.JSONDecodeError:
+            print(f"Error: '{args.p}' is not a valid JSON file.\n")
+        else:
+            params = p
+
+    processData(params)

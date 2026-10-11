@@ -1,15 +1,23 @@
 import os
+import sys
 import subprocess
-from src.gpsglob import \
-    SRC_PATH,LOAD_PICKLE,SAVE_PICKLE,SEND_OVER_UDP
+import argparse
+from src.gpsglob import SRC_PATH
 
-if LOAD_PICKLE or SEND_OVER_UDP:
-    gpseval = os.path.join(SRC_PATH,'gpseval.py')
-    sub_eval = subprocess.Popen(['python',gpseval])
-    print()
-    print(f'GPS evaluation started (PID {sub_eval.pid})')
+parser = argparse.ArgumentParser()
+parser.add_argument("-p", type=str, help="path to parameter file (JSON)")
 
-if not LOAD_PICKLE and (SAVE_PICKLE or SEND_OVER_UDP):
-    gpsrecv = os.path.join(SRC_PATH,'gpsrecv.py')
-    sub_recv = subprocess.Popen(['python',gpsrecv])
-    print(f'GPS receiver started (PID {sub_recv.pid})')
+args = parser.parse_args()
+
+if args.p is not None and not os.path.isfile(args.p):
+    print(f"Error: File '{args.p}' not found\n")
+    exit(1)
+
+gpseval = os.path.join(SRC_PATH,'gpseval.py')
+sub_eval = subprocess.Popen(['python',gpseval] + sys.argv[1:])
+print()
+print(f'GPS evaluation started (PID {sub_eval.pid})')
+
+gpsrecv = os.path.join(SRC_PATH,'gpsrecv.py')
+sub_recv = subprocess.Popen(['python',gpsrecv])
+print(f'GPS receiver started (PID {sub_recv.pid})')

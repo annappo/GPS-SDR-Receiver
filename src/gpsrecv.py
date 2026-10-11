@@ -26,6 +26,7 @@ import signal
 import linecache
 import sys
 import platform
+import argparse
 
 
 # ======== global variables ==================================================
@@ -610,7 +611,7 @@ def runProc(inQ,outQ):
             global SATPROC
 
             satNo,freq,delay,measParam = msg[1]
-            updateGlobals(measParam)            
+            updateGlobals(measParam)
             SATPROC = gpslib.SatStream(satNo,NO_CODES,SMP_CODE,
                                        freq,delay=delay,
                                        itSweep=SWEEP_IT,
@@ -876,7 +877,7 @@ async def main():
     startMeas = False
 
     if SEND_OVER_UDP:
-        print('\nWaiting for start signal ...\n')
+        print('\nWaiting for start signal from IP %s\n'%(UDP_IP))
     elif not SAVE_PICKLE:
         print('\nNothing to do ...')
         return
@@ -936,7 +937,7 @@ async def main():
                 sockUDP.sendto(b'done', (UDP_IP, UDP_PORT))                
 
                 if not CLOSE_RECV:
-                    print('\nWaiting for start signal ...\n')
+                    print('\nWaiting for start signal from IP %s\n'%(UDP_IP))
 
     finally:
         sockUDP.close()
@@ -946,6 +947,14 @@ async def main():
 # -------- start here --------------------------------------------------------
 
 if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-ip", type=str, help="IP address of gpseval.py")
+
+    args = parser.parse_args()
+
+    if args.ip is not None:
+        UDP_IP = args.ip
 
     mp.set_start_method('spawn')   # default in POSIX is 'fork'
 
