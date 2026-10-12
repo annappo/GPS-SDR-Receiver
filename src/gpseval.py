@@ -22,6 +22,9 @@ import argparse
 # ======== global variables ===================================================
 # Only variables in gpsglob.py are intended for customization.
 
+MY_FLOAT = np.float32
+MY_COMPLEX = np.complex64
+
 MEAS_RUNNING = True          # if False, all processes are stopped
 
 EPHEM_FILE = 'ephem.json'    # filename of saved ephemerides
@@ -32,14 +35,13 @@ PATH_IS_REL = True           # if True add filename to DATA_PATH in GUI
 
 # SMP_STREAM is not an independent parameter (NO_CODES*SMP_CODE)
 PARAM_NAMES = (
-    'RECEIVER','RTL_SDR','AIRSPY_R2','SMP_RATE','NO_CODES','SMP_CODE',
-    'LIVE_MEAS','MEAS_TIME','SKIP_DATA','SWEEP_INTERVAL','MIN_SAT',
-    'MAX_SAT','EXCLUDE_SAT','CORR_AVG','CORR_MIN','SWEEP_CORR_AVG',
-    'SAVE_TRACK','SAVE_EVAL_RES','LOAD_PICKLE','SAVE_PICKLE','SAVE_EPHEM',
-    'LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED','CONF_HEIGHT',
-    'HEIGHT','HEIGHT_DEV','LOCATION_AREA','SEND_OVER_UDP','UDP_PORT',
-    'UDP_PORT_2','UDP_ALL','UDP_BUFSIZE_1','UDP_BUFSIZE_2','BIN_DATA',
-    'DATA_PATH','BIN_PATH','PATH_IS_REL','RTL_FREQ_CORR'
+    'RECEIVER','SMP_RATE','NO_CODES','SMP_CODE','LIVE_MEAS','MEAS_TIME',
+    'SKIP_DATA','SWEEP_INTERVAL','MIN_SAT','MAX_SAT','EXCLUDE_SAT','CORR_AVG',
+    'CORR_MIN','SWEEP_CORR_AVG','SAVE_TRACK','SAVE_EVAL_RES','LOAD_PICKLE',
+    'SAVE_PICKLE','SAVE_EPHEM','LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST',
+    'MAX_SPEED','CONF_HEIGHT','HEIGHT','HEIGHT_DEV','OBS_AREA','SEND_OVER_UDP',
+    'UDP_PORT','UDP_PORT_2','UDP_ALL','UDP_BUFSIZE_1','UDP_BUFSIZE_2',
+    'BIN_DATA','DATA_PATH','BIN_PATH','PATH_IS_REL','RTL_FREQ_CORR'
 )
 
 def getGlobalParams():
@@ -633,8 +635,8 @@ def processData(params):
                 allSkipData = 0
                 meanSec = (0,0)
                 locTrack,meanSecTrack = [(0,0)],[(0,0)]
-                ecefViewPos = gpslib.geoToEcef(LOCATION_AREA[0],
-                                               LOCATION_AREA[1],0)
+                ecefViewPos = gpslib.geoToEcef(OBS_AREA[0],
+                                               OBS_AREA[1],0)
                 gpsUI.printMeanSecTrack(meanSecTrack)
                 gpsUI.printTrack(locTrack)
                 gstStart,gptStart = len(geoSecTrack),len(geoPosTrack)
@@ -790,6 +792,7 @@ def processData(params):
             sockUDP.sendto(b'CLOSE',(recvAddr[0],UDP_PORT_2))
 
     else:
+        params = gpsUI.params.copy()
         saveParameters(DATA_PATH,params)
 
     finally:

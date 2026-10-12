@@ -5,40 +5,40 @@ from datetime import datetime
 import numpy as np
 from os.path import dirname,abspath,join,normpath
 
-# variables are imported by
+# globals are imported by
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
-# ========== supported devices (see device parameters) =======================
+# ========== supported devices ===============================================
 
-RTL_SDR    = 0              # (1) possible sample rates: 2048,2304
-AIRSPY_R2  = 1              # (1) possible sample rates: 2500,10000
+RTL_SDR    = 0               # (1,3) id of receiver RTL-SDR
+AIRSPY_R2  = 1               # (1,3) id of receiver Airspy R2
+RTL_SMP_RATES = (2048,2304)  # (1,3) kHz; possible sample rates of RTL-SDR
+AR2_SMP_RATES = (2500,10000) # (1,3) kHz; possible sample rates of Airspy R2
 
 # ---- parameters for measurement --------------------------------------------
 
-RECEIVER = RTL_SDR         # (1) used device
+RECEIVER = RTL_SDR         # (1,2) used device
 SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
 NO_CODES = 30              # (1,2) number of C/A codes in each reading;
                            # corresponds to length of sample stream in ms;
                            # rate of position fixings is ~1000/NO_CODES per s;
                            # available are (8,10,12,16,20,24,30,40,50)
-LIVE_MEAS = False          # (1) True: real-time positioning, False: BIN_DATA
-MEAS_TIME = 0              # (1) in sec; measurement time (0 is unlimited)
-SKIP_DATA = 0.1            # (1) in sec; skip initial samples
+LIVE_MEAS = False          # (1,2) True if real-time positioning
+MEAS_TIME = 0              # (1,2) in sec; measurement time (0 is unlimited)
+SKIP_DATA = 0.1            # (1,2) in sec; skip initial samples
 SWEEP_INTERVAL = 0         # (2) in s; period for searching new sats, 0=never
-MIN_SAT = 3                # (2) min number of satellites for positioning;
+MIN_SAT = 3                # (2) min number of sats for positioning;
                            # typically 4; 3 is possible if CONF_HEIGHT=True
-MAX_SAT = 11               # (1) max number of satellites (less demanding)
-EXCLUDE_SAT = ()           # (1) PRN list; exclude satellites (e.g. unhealthy)
+MAX_SAT = 11               # (1,2) max number of satellites
+EXCLUDE_SAT = ()           # (1,2) PRN list; exclude sats (e.g. unhealthy)
 
 # ---- saving and loading data -----------------------------------------------
 
 SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
 SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
                            # code phases, subframes, satellite infos, fixes
-                           # filenames are f'{SAVE_DATE}_(data type).json)'
-SAVE_PICKLE = False        # (1) save results of gpsrecv in pickle file
-                           # filename is f'..._{SAVE_DATE}.pickle'
+SAVE_PICKLE = False        # (1,2) save results of gpsrecv in pickle file
 LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
-SEND_OVER_UDP = True       # (1) can be set False if SAVE_PICKLE = True
+SEND_OVER_UDP = True       # (1,2) can be set False if SAVE_PICKLE = True
 SAVE_EPHEM = True          # (2) ephemerides from a first run can be used
 LOAD_EPHEM = True          # (2) for following measurements; valid for ~2h
 
@@ -52,10 +52,11 @@ DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')
                            # used for loading and saving data and ephemerides
 BIN_DATA = 'rtlsdr.iq8'    # (1,2) filename of IQ data or pickle data;
                            # IQ for RTL_SDR 2 x 8 bit and AIRSPY 2 x 16 bit
+DLL_DIR    = r"C:\Airspy"  # (5) folder for airspy libraries on Windows
 
 # ---- RTL-SDR ---------------------------------------------------------------
 
-RTL_FREQ_CORR = 0          # (1) in ppm; frequency correction of RTL-SDR
+RTL_FREQ_CORR = 0          # (1,2) in ppm; frequency correction of RTL-SDR
                            # typical values are between -2 and +2
 
 # ------- positioning --------------------------------------------------------
@@ -68,53 +69,30 @@ CONF_HEIGHT = False        # (2) if True, HEIGHT is used as another boundary
                            # condition for positioning
 HEIGHT = 0                 # (2) in m; GPS height (not mean sea level)
 HEIGHT_DEV = 5             # (2) in m; standard deviation of HEIGHT
-LOCATION_AREA = (49, 8)    # (2) lat/lon in deg; approx. location (> 100 km);
+OBS_AREA = (49, 8)         # (2) lat/lon in deg; approx. location (> 100 km);
                            # enables satellite view before position fixing
 
 # -------- C/A code correlation ----------------------------------------------
 
-CORR_AVG = 8               # (1) max is NO_CODES
+CORR_AVG = 8               # (1,2) max is NO_CODES
                            # average number of FFTs for C/A code correlation
-CORR_MIN = 8               # (1) required amplitude of correlation peak
+CORR_MIN = 8               # (1,2) required amplitude of correlation peak
                            # as signal-to-noise ratio
-SWEEP_CORR_AVG = 4         # (1) similar to CORR_AVG; for sat search
+SWEEP_CORR_AVG = 4         # (1,2) similar to CORR_AVG; for sat search
 
 # ------- UDP settings -------------------------------------------------------
 
 UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
-                           # default is local (127.0.0.1);
-                           # WSL: use IP of Windows computer
+                           # default is local (127.0.0.1)
 UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
                            # set to 49152 - 65536 if already assigned
 UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
 UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages
-UDP_BUFSIZE_2 = 1024       # (1) buffer size for single commands
+UDP_BUFSIZE_2 = 1024       # (1,2) buffer size for single commands
 UDP_ALL = ''               # (2) accept all IP addresses (gpsrecv)
-
-# ------ user interface  -----------------------------------------------------
-
-FIG_SIZE = (9,7)           # (3) in inch; initial size of canvas
-FONT_SIZE = 10             # (3) size of font
-PLOT_SCALE = 500           # (3) in m; scale of graph for track
-SCALE_THRES = 1500         # (3) in m; threshold for scaling of graph in km
-
-TRACK_MS = 1.0             # (3) marker size of track
-TRACK_LW = 0.1             # (3) line width of track
-TRACK_COL = 'red'          # (3) color of track (mean position, 1 sec)
-CLOUD_COL = 'blue'         # (3) color of point cloud (all positions)
-
-MAP_TRACK_LW = 3           # (3) line thickness on map
-MAP_TRACK_COL = 'red'      # (3) color of track on map
-MAP_LP_MS = 10             # (3) size of marker for last position on map
-MAP_LP_COL = 'blue'        # (3) color of marker for last position on map
 
 # ------ further system parameters  ------------------------------------------
 
 SMP_RATE = 1000*SMP_RATE_KHZ    # (1,4) samples per second
 SMP_CODE = SMP_RATE_KHZ         # (1,2,4) interpolated samples for C/A codes
 SMP_STREAM = NO_CODES*SMP_CODE  # (1,2,4) number of samples for each reading
-
-DLL_DIR    = r"C:\Airspy"       # (5) folder for airspy libraries on Windows
-
-MY_FLOAT = np.float32           # (1,2,4) for arrays; faster than 64-bit
-MY_COMPLEX = np.complex64       # (1,2,4)

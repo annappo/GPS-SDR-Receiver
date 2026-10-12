@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from gpsglob import MY_FLOAT,MY_COMPLEX
-    
 import numpy as np
 from scipy.fft import fft, ifft
 from scipy.optimize import curve_fit
@@ -10,6 +8,9 @@ import time
 import datetime
 import math
 from cacodes import cacodes
+
+MY_FLOAT = np.float32
+MY_COMPLEX = np.complex64
 
 WEEK_IN_SEC = 604800
 GPS_C  = 2.99792458e8           # as defined for GPS

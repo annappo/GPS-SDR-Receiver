@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
-    DATA_PATH,UDP_PORT,UDP_PORT_2,FIG_SIZE,FONT_SIZE,PLOT_SCALE,
-    SCALE_THRES,TRACK_MS,TRACK_LW,TRACK_COL,CLOUD_COL,
-    MAP_TRACK_LW,MAP_TRACK_COL,MAP_LP_MS,MAP_LP_COL)
-
+    DATA_PATH,UDP_PORT,UDP_PORT_2,RTL_SDR,AIRSPY_R2,
+    RTL_SMP_RATES,AR2_SMP_RATES)
 import logging
 logging.getLogger("matplotlib").setLevel(logging.ERROR)
 
@@ -32,6 +30,7 @@ import pyperclip
 from os.path import basename,dirname,abspath,join,normpath,isfile,relpath
 
 
+# ------ globals  ------------------------------------------------------------
 
 # a fixed color for each PRN number from 1 to 32 taken from CSS4_COLORS
 SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
@@ -40,15 +39,31 @@ SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
               'chocolate','gold','darkorange','greenyellow','darkgoldenrod',
               'sienna','teal','wheat','pink','aquamarine','orangered','salmon',
               'tan']
+
 MIN_SAT_NO = 1
 MAX_SAT_NO = len(SAT_COL_LST) - 1             # limits of color array
 SHOW_MAP_HTML = DATA_PATH + 'showMap.html'    # default name for folium map
-CLOUD_MS = 0.1                                # marker size of cloud points
 FIG_EDGE_COL = "gray"                         # edgecolor of matplotlib figure
 BIN_PATH = DATA_PATH                          # for IQ and pickle data
 
+FIG_SIZE = (9,7)           # in inch; initial size of canvas
+FONT_SIZE = 10             # size of font
+PLOT_SCALE = 500           # in m; scale of graph for track
+SCALE_THRES = 1500         # in m; threshold for scaling of graph in km
 
-# ----- find free port for Webserver --------------------
+TRACK_MS = 1.0             # marker size of track
+TRACK_LW = 0.1             # line width of track
+TRACK_COL = 'red'          # color of track (mean position, 1 sec)
+CLOUD_COL = 'blue'         # color of point cloud (all positions)
+CLOUD_MS = 0.1             # marker size of cloud points
+
+MAP_TRACK_LW = 3           # line thickness on map
+MAP_TRACK_COL = 'red'      # color of track on map
+MAP_LP_MS = 10             # size of marker for last position on map
+MAP_LP_COL = 'blue'        # color of marker for last position on map
+
+
+# ----- find free port for Webserver -----------------------------------------
 
 def find_free_port():
     port = 49152
@@ -68,7 +83,7 @@ def find_free_port():
     raise RuntimeError("No free port for Server available")
 
 
-# ----- class GpsUI for user interface ----------------
+# ----- class GpsUI for user interface ---------------------------------------
 
 class GpsUI():
     winTitle = 'GPS Tracking using SDR-Receiver'
@@ -79,7 +94,7 @@ class GpsUI():
         self.params = params.copy()
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
-        self.geoViewPos = params['LOCATION_AREA']
+        self.geoViewPos = params['OBS_AREA']
         self.ecefViewPos = [0,0,0]
         self.MaxPosDiff = 100000               # in m; for updating ecefViewPos
         self.plotCenter = None
@@ -263,7 +278,7 @@ class GpsUI():
         lStats,wStats = lSweep+wSweep+G,0.12
         lOpt,wOpt = lStats+wStats+G,0.12
         lMap,wMap,tMap = lSweep,0.12,0.47
-        lHeatM,wHeatM,tHeatM = lMap+wMap+0.01,0.10,tMap
+        lHeatM,wHeatM,tHeatM = lMap+wMap+0.01,0.12,tMap
         lStart,wStart = 0.70,0.08
         lStop,wStop = lStart+wStart+G,0.08
         lClose,wClose = lStop+wStop+G,0.08
@@ -772,17 +787,10 @@ class GpsUI():
 
             # sample rate of receiver
             params['RECEIVER'] = rbRecv.index_selected
-            if rbRecv.value_selected == 'RTL-SDR':
-                if (rbSrRTL.index_selected==0):
-                    params['SMP_CODE'] = 2048
-                else:
-                    params['SMP_CODE'] = 2304
+            if params['RECEIVER'] == RTL_SDR:
+                params['SMP_CODE'] = RTL_SMP_RATES[rbSrRTL.index_selected]
             else:
-                if (rbSrAS.index_selected==0):
-                    params['SMP_CODE'] = 2500
-                else:
-                    params['SMP_CODE'] = 10000
-                    
+                params['SMP_CODE'] = AR2_SMP_RATES[rbSrAS.index_selected]
             params['SMP_RATE'] = params['SMP_CODE'] * 1000
             params['NO_CODES'] = slFixTime.val
 
@@ -832,7 +840,7 @@ class GpsUI():
                 rectError(rect_LocArea,'red')
             else:
                 rectError(rect_LocArea,'black')
-                params['LOCATION_AREA'] = (lat,lon)
+                params['OBS_AREA'] = (lat,lon)
 
             # skip data
             txt = tbSkipData.text
@@ -981,7 +989,7 @@ class GpsUI():
         # text box freq correction (RTL-SDR)
         axFreqCorr = fig_opt.add_axes(rect_FreqCorr)
         tbFreqCorr = TextBox(axFreqCorr, 'Freq corr / ppm    ',
-                           initial=self.params['RTL_FREQ_CORR'],
+                           initial='%d'%(self.params['RTL_FREQ_CORR']),
                            textalignment='right')
         #tbFreqCorr.on_submit(onFreqCorr)
         self.mask['optFreqCorr'] = (axFreqCorr,tbFreqCorr)
@@ -991,15 +999,18 @@ class GpsUI():
         self.mask['gbSmpRate'] = (frame,label)
         
         # Sample rates - two radio groups for two receivers
-        if (self.params['SMP_CODE']==2048) or (self.params['SMP_CODE']==2500):
+        if (self.params['SMP_CODE'] == RTL_SMP_RATES[0]) \
+        or (self.params['SMP_CODE'] == AR2_SMP_RATES[0]):
             act = 0
         else:
             act = 1
         axSrRTL = fig_opt.add_axes(rect_gbSmpRate)
-        rbSrRTL = RadioButtons(axSrRTL,('2048 kHz','2304 kHz'),active=act)
+        srLst = ('%d kHz'%(RTL_SMP_RATES[0]),'%d kHz'%(RTL_SMP_RATES[1]))
+        rbSrRTL = RadioButtons(axSrRTL,srLst,active=act)
         self.mask['optSrRTL'] = (axSrRTL,rbSrRTL)
         axSrAS = fig_opt.add_axes(rect_gbSmpRate)
-        rbSrAS = RadioButtons(axSrAS,('2500 kHz','10000 kHz'),active=act)
+        srLst = ('%d kHz'%(AR2_SMP_RATES[0]),'%d kHz'%(AR2_SMP_RATES[1]))
+        rbSrAS = RadioButtons(axSrAS,srLst,active=act)
         self.mask['optSrAS'] = (axSrAS,rbSrAS)
         if rbRecv.index_selected==0:
             axSrAS.set_visible(False)
@@ -1023,7 +1034,7 @@ class GpsUI():
         # text box skipData
         axSkipData = fig_opt.add_axes(rect_SkipData)
         tbSkipData = TextBox(axSkipData, 'Skip first data / s  ',
-                           initial=f'{self.params['SKIP_DATA']:1.1f}',
+                           initial=f"{self.params['SKIP_DATA']:1.1f}",
                            textalignment='right')
         #tbSkipData.on_submit(onSkipData)
         self.mask['optSkipData'] = (axSkipData,tbSkipData)
@@ -1074,7 +1085,7 @@ class GpsUI():
 
         # text box locArea
         axLocArea = fig_opt.add_axes(rect_LocArea)
-        coord = self.params['LOCATION_AREA']
+        coord = self.params['OBS_AREA']
         strLoc = '%1.1f, %1.1f'%(coord[0],coord[1])
         tbLocArea = TextBox(axLocArea, 'Observation  \nArea       ',
                            initial=strLoc,

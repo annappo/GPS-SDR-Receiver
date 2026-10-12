@@ -5,7 +5,7 @@ from gpsglob import (
     RECEIVER,RTL_SDR,AIRSPY_R2,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_DATA,
     MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,RTL_FREQ_CORR,
     CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,UDP_IP,UDP_PORT,UDP_PORT_2,UDP_BUFSIZE_2,
-    SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH,MY_FLOAT
+    SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH
     )
 import asyncio
 import numpy as np
@@ -32,16 +32,14 @@ import argparse
 # ======== global variables ==================================================
 # Only variables in gpsglob.py are intended for customization.
 
+MY_FLOAT = np.float32
+MY_COMPLEX = np.complex64
+
 MEAS_RUNNING = True         # all processes are stopped after setting False
 CLOSE_RECV = False          # if True, close application
 BIN_PATH = DATA_PATH        # for IQ and pickle data
 
 NO_CODES_LST = (8,10,12,16,20,24,30,40,48,50) # list of available NO_CODES
-RTL_SR  = (2048,2304)       # kHz; sample rates of RTL-SDR; 2400 not working
-ASR2_SR = (2500,10000)      # kHz; sample rates of Airspy R2;
-                            # 5000 kHz possible by decimation
-
-ABR_RCV = {RTL_SDR:'RTL',AIRSPY_R2:'ASR2'} # abbreviations
 
 ASYNCIO_SLEEP_TIME = 1.e-4  # value must be > 0 in POSIX
 UDP_SLEEP_TIME = 0.5        # in sec; gpseval loop must be faster (gui update)
