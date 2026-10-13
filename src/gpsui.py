@@ -320,7 +320,7 @@ class GpsUI():
         self.mask['stop'] = (axStop,btStop)
 
         axClose = self.fig.add_axes([lClose,T,wClose,H])
-        btClose = Button(axClose, 'Close')
+        btClose = Button(axClose, 'Quit')
         btClose.on_clicked(self.onBtClose)
         self.mask['Close'] = (axClose,btClose)
 
@@ -721,14 +721,18 @@ class GpsUI():
 
     def onKeypress(self,event):
         sys.stdout.flush()
-        if event.key in ['f','F']:
-            self.trigSweep = True
         if event.key in ['s','S']:
+            self.trigSweep = True
+        if event.key in ['enter']:
             self.trigStart = True
         elif event.key in ['r','R']:
             self.resetStats = True
-        elif event.key in ['q','Q']:
+        elif event.key in ['o','O']:
+            self.onBtOptions(event)
+        elif event.key in ['escape']:
             self.trigStop = True
+        elif event.key in ['q','Q']:
+            self.trigClose = True
         elif event.key == '+':
             self.zoom = 0.5
         elif event.key == '-':
@@ -749,7 +753,11 @@ class GpsUI():
     def onBtOptions(self,event):
  
         def on_key(event):
-            if tbFile.capturekeystrokes:
+            if event.key == 'enter':
+                onBtOk(event)
+            elif event.key == 'escape':
+                onBtCancel(event)
+            elif tbFile.capturekeystrokes:
                 if event.key == 'ctrl+v' or event.key == 'cmd+v':
                     clipboard_text = pyperclip.paste()
                     new_text = tbFile.text + clipboard_text
@@ -760,6 +768,7 @@ class GpsUI():
                     pyperclip.copy(tbFile.text)
                     tbFile.set_val('')
                     fig_opt.canvas.draw_idle()
+
 
         def rectError(rect,col):
             x,y,w,h = rect

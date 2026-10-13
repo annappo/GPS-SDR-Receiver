@@ -12,7 +12,7 @@ import numpy as np
 import scipy as sp
 from scipy.fft import fft, ifft
 import time
-import datetime
+from datetime import datetime
 import gpslib
 from rtlsdr import RtlSdr
 import devlib as dev
