@@ -13,7 +13,7 @@ from matplotlib.widgets import (
     Button,CheckButtons,TextBox,Slider,RangeSlider,RadioButtons)
 import matplotlib.lines as mlines
 import matplotlib.colors as mcolors
-from matplotlib.backends.qt_compat import QtCore 
+from matplotlib.backends.qt_compat import QtCore,QtWidgets 
 from matplotlib.patches import Rectangle
 import gpslib
 import numpy as np
@@ -109,6 +109,7 @@ class GpsUI():
         self.txtHeight = str(params['HEIGHT'])
         self.confHeight = params['CONF_HEIGHT']
         self.heatMap = False
+        self.optSize = None
 
         self.legHnd = []                        # legend handle for polar plot
         self.satPosLst = {}                     # positions in ecef coordinates
@@ -121,9 +122,18 @@ class GpsUI():
         self.vdMaxSat = 12                      # max satellite no for display
         self.secTrack = None                    # for track in browser
 
-        # figure and axes for plots
+        # create figure for plots
         plt.rcParams.update({'font.size': FONT_SIZE})
         self.fig = plt.figure(figsize=FIG_SIZE)
+        # shift toolbar to bottom of figure
+        win = self.fig.canvas.manager.window
+        toolbar = self.fig.canvas.toolbar
+        win.addToolBar(QtCore.Qt.ToolBarArea.BottomToolBarArea, toolbar)     
+        for action in toolbar.actions():
+            widget = toolbar.widgetForAction(action)
+            if isinstance(widget, QtWidgets.QLabel):
+                action.setVisible(False)        # switch off coordinates 
+        # create axes for plots
         spec = self.fig.add_gridspec(2,2)
         self.axTxt = self.fig.add_subplot(spec[0, :])
         self.axTxt.set_axis_off()
@@ -145,8 +155,7 @@ class GpsUI():
         self.mapZoom = self.calcMapZoom(2*PLOT_SCALE)  # for track on map
         self.initSatPlot()
         self.initButtons(autoScale)
-        mpl.rcParams['keymap.save'] = ['ctrl+s']
-        mpl.rcParams['keymap.quit'] = []
+        self.changeKeymap()
         self.fig.canvas.mpl_connect('key_press_event', self.onKeypress)
         # bring window to foregrund; block is False for interactive mode on
         plt.ion()
@@ -157,6 +166,24 @@ class GpsUI():
         self.http_server = None
         self.http_thread = None
         self.startHttpServer()
+
+
+    def changeKeymap(self):
+        mpl.rcParams['keymap.save'] = ['ctrl+s','cmd+s']
+        mpl.rcParams['keymap.fullscreen'] = []
+        mpl.rcParams['keymap.home'] = []
+        mpl.rcParams['keymap.back'] = []
+        mpl.rcParams['keymap.forward'] = []
+        mpl.rcParams['keymap.pan'] = []
+        mpl.rcParams['keymap.zoom'] = []
+        mpl.rcParams['keymap.help'] = []
+        mpl.rcParams['keymap.quit'] = []
+        mpl.rcParams['keymap.quit_all'] = []
+        mpl.rcParams['keymap.grid'] = []
+        mpl.rcParams['keymap.grid_minor'] = []
+        mpl.rcParams['keymap.yscale'] = []
+        mpl.rcParams['keymap.xscale'] = []
+        mpl.rcParams['keymap.copy'] = []
 
 
     def initTrackPlot(self,plotScale,trk1ms,trk1col,trk2ms,trk2lw,trk2col):
@@ -176,7 +203,7 @@ class GpsUI():
 
     def initInfoText(self):
         # text output - satellite information
-        xs = np.asarray([0,50,100,150,220,280,310])/self.vdW   # tabs for data
+        xs = np.asarray([0,50,100,150,220,280,310])/self.vdW  # tabs for data
 
         startL = self.axTxt.text(xs[0],self.vdL[0],'')
         self.mask['startTime'] = startL
@@ -196,7 +223,7 @@ class GpsUI():
 
     def initStatsText(self):
         # statistics of calculated positions
-        xst = np.asarray([400,420,520,570])/self.vdW     # tabs for statistics
+        xst = np.asarray([400,420,520,570])/self.vdW    # tabs for statistics
         self.axTxt.text(xst[0],self.vdL[0],'ECEF coordinates / m')
         self.axTxt.text(xst[1],self.vdL[2],'MEAN')
         self.axTxt.text(xst[2],self.vdL[2],'SD')
@@ -219,7 +246,7 @@ class GpsUI():
         self.mask['sd'] = (sdXL,sdYL,sdZL)
         self.mask['sdm'] = (sdmXL,sdmYL,sdmZL)
 
-        xmp = np.asarray([400,470,620])/self.vdW     # tabs for mean positions
+        xmp = np.asarray([400,470,620])/self.vdW    # tabs for mean positions
         self.axTxt.text(xmp[0],self.vdL[7],'MEAN LAT/LON/HEIGHT')
         meanPosHL = self.axTxt.text(xmp[0],self.vdL[8],'')
         meanPosLL = self.axTxt.text(xmp[1],self.vdL[8],'')
@@ -273,18 +300,20 @@ class GpsUI():
 
     def initButtons(self,autoScale):
         # define buttons & events
-        T,H,G = 0.95, 0.04, 0.02
-        lSweep,wSweep = 0.125,0.12
+        T,H,G = 0.94, 0.04, 0.02
+        
+        lStart,wStart = G,0.08
+        lStop,wStop = lStart+wStart+G,0.08       
+        lOpt,wOpt = lStop+wStop+G+wStop/2,0.12
+        lSweep,wSweep = lOpt+wOpt+G,0.12
         lStats,wStats = lSweep+wSweep+G,0.12
-        lOpt,wOpt = lStats+wStats+G,0.12
-        lMap,wMap,tMap = lSweep,0.12,0.47
+        lClose,wClose = 1.0-0.08-G,0.08
+        lHelp,wHelp = lClose-0.08-G,0.08
+        lMap,wMap,tMap = 0.125,0.12,0.47
         lHeatM,wHeatM,tHeatM = lMap+wMap+0.01,0.12,tMap
-        lStart,wStart = 0.70,0.08
-        lStop,wStop = lStart+wStart+G,0.08
-        lClose,wClose = lStop+wStop+G,0.08
 
         axSweep = self.fig.add_axes([lSweep,T,wSweep,H])
-        btSweep = Button(axSweep,'Sat search')
+        btSweep = Button(axSweep,'Sat Search')
         btSweep.on_clicked(self.onBtSweep)
         self.mask['sweep'] = (axSweep,btSweep)
 
@@ -318,6 +347,11 @@ class GpsUI():
         btStop = Button(axStop, 'Stop')
         btStop.on_clicked(self.onBtStop)
         self.mask['stop'] = (axStop,btStop)
+
+        axHelp = self.fig.add_axes([lHelp,T,wHelp,H])
+        btHelp = Button(axHelp, 'Help')
+        btHelp.on_clicked(self.onBtHelp)
+        self.mask['Help'] = (axHelp,btHelp)
 
         axClose = self.fig.add_axes([lClose,T,wClose,H])
         btClose = Button(axClose, 'Quit')
@@ -539,9 +573,11 @@ class GpsUI():
         self.mask['time'].set_text('DT: %02d:%02d:%02d' % (mh,mm,ms))
 
 
-    def printErrors(self,skipData,outlier,lsfFails,noPhaseErr,noCodes=None,outDist=None):
+    def printErrors(self,skipData,outlier,lsfFails,noPhaseErr,
+                    noCodes=None,outDist=None):
         if noCodes is not None:
-            self.mask['noCodes'].set_text('Skipped data blocks (%dms)'%(noCodes))
+            self.mask['noCodes'].set_text('Skipped data blocks (%dms)'
+                                          %(noCodes))
         self.mask['skip'].set_text(': %d' % (skipData))
         self.mask['outlier'].set_text(': %d' % (outlier))
         self.mask['lsfFail'].set_text(': %d' % (lsfFails))
@@ -696,7 +732,7 @@ class GpsUI():
         event.accept()
 
 
-    # -------- callback functions for button events ----------------
+    # -------- callback functions for button events -------------------------
 
     def onShowMap(self,event):
         self.trigShowMap = True
@@ -713,32 +749,16 @@ class GpsUI():
     def onBtClose(self,event):
         self.trigClose = True
 
+    def onBtHelp(self,event):
+        file = 'help.html'
+        url = (f"http://127.0.0.1:{self.http_port}/{file}")
+        webbrowser.open(url)
+
     def onBtCopy(self,event):
         pyperclip.copy('%1.6f, %1.6f'%(self.geoMeanPosLat,self.geoMeanPosLon))
 
     def onBtSweep(self,event):
         self.trigSweep = True
-
-    def onKeypress(self,event):
-        sys.stdout.flush()
-        if event.key in ['s','S']:
-            self.trigSweep = True
-        if event.key in ['enter']:
-            self.trigStart = True
-        elif event.key in ['r','R']:
-            self.resetStats = True
-        elif event.key in ['o','O']:
-            self.onBtOptions(event)
-        elif event.key in ['escape']:
-            self.trigStop = True
-        elif event.key in ['q','Q']:
-            self.trigClose = True
-        elif event.key == '+':
-            self.zoom = 0.5
-        elif event.key == '-':
-            self.zoom = 2
-        elif event.key in ['m','M']:
-            self.trigShowMap = True
 
     def onBtReset(self,event):
         self.resetStats = True
@@ -746,6 +766,40 @@ class GpsUI():
         self.mask['meanPos'][0].set_text('')
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
+
+    def onKeypress(self,event):
+        sys.stdout.flush()
+        if event.key in ['s','S']:
+            self.trigSweep = True
+        elif event.key in ['enter']:
+            self.trigStart = True
+        elif event.key in ['r','R']:
+            self.onBtReset(event)
+        elif event.key in ['o','O']:
+            self.onBtOptions(event)
+        elif event.key in ['escape']:
+            self.trigStop = True
+        elif event.key in ['q','Q','ctrl+q','cmd+q']:
+            self.trigClose = True
+        elif event.key in ['m','M']:
+            self.trigShowMap = True
+        elif event.key in ['h','H']:
+            self.onBtHelp(event)
+        elif event.key in ['c','C']:
+            self.onBtCopy(event)
+        elif event.key == '+':
+            self.zoom = 0.5
+        elif event.key == '-':
+            self.zoom = 2
+        elif event.key in ['l','L']:
+            btHeatM = self.mask['HeatM'][1]
+            btHeatM.set_active(0)
+        elif event.key in ['a','A']:
+            btCheck = self.mask['check'][1]
+            btCheck.set_active(0)
+        elif event.key in ['1']:
+            btCheck = self.mask['check'][1]
+            btCheck.set_active(1)
 
 
 # ---- modal window 'Options' ---------------
@@ -896,12 +950,14 @@ class GpsUI():
                 # add a delay before closing fig, otherwise
                 # "AttributeError: 'FigureCanvasBase' object has no attribute"
                 plt.pause(0.1)
+                self.optSize = fig_opt.get_size_inches()
                 plt.close(fig_opt)
 
 
         def onBtCancel(event):
             plt.gcf().canvas.draw_idle()
             plt.pause(0.1)
+            self.optSize = fig_opt.get_size_inches()
             plt.close(fig_opt)
 
         def onSat(val):
@@ -923,9 +979,11 @@ class GpsUI():
             fig_opt.canvas.draw_idle()
             
             
-        figsize = (5.75,5.90)
+        figsize = np.array([5.75,5.90])
+        if self.optSize is None:
+            self.optSize = figsize
         with mpl.rc_context({'toolbar': 'None'}):
-            fig_opt = plt.figure(figsize=figsize)
+            fig_opt = plt.figure(figsize=self.optSize)
         fig_opt.patch.set_edgecolor(FIG_EDGE_COL)
         fig_opt.patch.set_linewidth(2)
         fig_opt.canvas.mpl_disconnect(
@@ -955,14 +1013,15 @@ class GpsUI():
         rect_Meas      = np.array([1.70/ws,2.10/hs,0.60/ws,0.20/hs])
         rect_SkipData  = np.array([1.70/ws,1.80/hs,0.60/ws,0.20/hs])
 
-        rect_gbSave    = np.array([2.70/ws,4.55/hs,2.80/ws,1.10/hs])
-        rect_Save      = np.array([2.70/ws,4.55/hs,2.80/ws,1.10/hs])
-        rect_gbPos     = np.array([2.70/ws,1.70/hs,2.80/ws,2.65/hs])
-        rect_fixTime   = np.array([3.65/ws,3.95/hs,1.20/ws,0.08/hs])
-        rect_satRange  = np.array([3.65/ws,3.40/hs,1.20/ws,0.08/hs])
-        rect_SweepDT   = np.array([3.65/ws,2.90/hs,1.20/ws,0.08/hs])
-        rect_SatExc    = np.array([3.80/ws,2.30/hs,1.50/ws,0.25/hs])
-        rect_LocArea   = np.array([3.80/ws,1.85/hs,1.50/ws,0.25/hs])
+        rect_gbPos     = np.array([2.70/ws,3.00/hs,2.80/ws,2.65/hs])
+        rect_fixTime   = np.array([3.65/ws,5.25/hs,1.20/ws,0.08/hs])
+        rect_satRange  = np.array([3.65/ws,4.70/hs,1.20/ws,0.08/hs])
+        rect_SweepDT   = np.array([3.65/ws,4.20/hs,1.20/ws,0.08/hs])
+        rect_SatExc    = np.array([3.80/ws,3.60/hs,1.50/ws,0.25/hs])
+        rect_LocArea   = np.array([3.80/ws,3.15/hs,1.50/ws,0.25/hs])
+
+        rect_gbSave    = np.array([2.70/ws,1.70/hs,2.80/ws,1.10/hs])
+        rect_Save      = np.array([2.70/ws,1.70/hs,2.80/ws,1.10/hs])
 
         rect_gbFiles   = np.array([0.25/ws,0.60/hs,5.25/ws,0.90/hs])
         rect_FilePath  = np.array([0.30/ws,1.10/hs,1.65/ws,0.30/hs])
@@ -1014,11 +1073,11 @@ class GpsUI():
         else:
             act = 1
         axSrRTL = fig_opt.add_axes(rect_gbSmpRate)
-        srLst = ('%d kHz'%(RTL_SMP_RATES[0]),'%d kHz'%(RTL_SMP_RATES[1]))
+        srLst = ('%d kS/s'%(RTL_SMP_RATES[0]),'%d kS/s'%(RTL_SMP_RATES[1]))
         rbSrRTL = RadioButtons(axSrRTL,srLst,active=act)
         self.mask['optSrRTL'] = (axSrRTL,rbSrRTL)
         axSrAS = fig_opt.add_axes(rect_gbSmpRate)
-        srLst = ('%d kHz'%(AR2_SMP_RATES[0]),'%d kHz'%(AR2_SMP_RATES[1]))
+        srLst = ('%d kS/s'%(AR2_SMP_RATES[0]),'%d kS/s'%(AR2_SMP_RATES[1]))
         rbSrAS = RadioButtons(axSrAS,srLst,active=act)
         self.mask['optSrAS'] = (axSrAS,rbSrAS)
         if rbRecv.index_selected==0:
@@ -1029,7 +1088,7 @@ class GpsUI():
             rbSrRTL.active = False
 
         # group box tracking
-        frame,label = create_groupbox(fig_opt,rect_gbMeas,'Tracking')
+        frame,label = create_groupbox(fig_opt,rect_gbMeas,'Time')
         self.mask['gbMeas'] = (frame,label)
 
         # text box meas time
@@ -1149,7 +1208,10 @@ class GpsUI():
         btCancel = Button(axCancel, 'Cancel')
         btCancel.on_clicked(onBtCancel)
         self.mask['optOk'] = (axOk,btOk)
-        self.mask['optCancel'] = (axCancel,btCancel)                
+        self.mask['optCancel'] = (axCancel,btCancel)
+        
+        if (self.optSize != figsize).any():
+            fig_opt.set_size_inches(self.optSize)
 
         fig_opt.show()
 

@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.12.1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Andreas Naber" />
+  <meta name="dcterms.date" content="2026-10-20" />
+  <title>Help on GPS-SDR-Receiver</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <style>
+    body {
+          line-height: 1.4;
+          max-width: 50em;
+          padding: 1em;
+        }
+    li { margin-bottom: 0.3em; }    
+    th, td { padding: 0.1em 1.5em; }
+    #TOC li {
+      margin-bottom: 0.1em;
+    }    
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Help on GPS-SDR-Receiver</h1>
+<p class="author">Andreas Naber</p>
+<p class="date">2026-10-20</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<h2 id="toc-title">Table of Contents</h2>
+<ul>
+<li><a href="#how-to-run-the-program"
+id="toc-how-to-run-the-program"><span
+class="toc-section-number">1</span> How to run the program</a></li>
+<li><a href="#visualization-and-gui"
+id="toc-visualization-and-gui"><span class="toc-section-number">2</span>
+Visualization and GUI</a></li>
+<li><a href="#shortcuts" id="toc-shortcuts"><span
+class="toc-section-number">3</span> Shortcuts</a></li>
+<li><a href="#options" id="toc-options"><span
+class="toc-section-number">4</span> Options</a>
+<ul>
+<li><a href="#data" id="toc-data"><span
+class="toc-section-number">4.1</span> Data</a>
+<ul>
+<li><a href="#live" id="toc-live"><span
+class="toc-section-number">4.1.1</span> Live</a></li>
+<li><a href="#iq-data" id="toc-iq-data"><span
+class="toc-section-number">4.1.2</span> IQ data</a></li>
+<li><a href="#pickle-data" id="toc-pickle-data"><span
+class="toc-section-number">4.1.3</span> Pickle data</a></li>
+</ul></li>
+<li><a href="#receiver-and-sample-rate"
+id="toc-receiver-and-sample-rate"><span
+class="toc-section-number">4.2</span> Receiver and Sample Rate</a>
+<ul>
+<li><a href="#rtl-sdr" id="toc-rtl-sdr"><span
+class="toc-section-number">4.2.1</span> RTL-SDR</a></li>
+<li><a href="#airspy-r2" id="toc-airspy-r2"><span
+class="toc-section-number">4.2.2</span> Airspy R2</a></li>
+</ul></li>
+<li><a href="#time" id="toc-time"><span
+class="toc-section-number">4.3</span> Time</a></li>
+<li><a href="#iq-pickle-file" id="toc-iq-pickle-file"><span
+class="toc-section-number">4.4</span> IQ / Pickle file</a></li>
+<li><a href="#positioning" id="toc-positioning"><span
+class="toc-section-number">4.5</span> Positioning</a>
+<ul>
+<li><a href="#fixing-interval" id="toc-fixing-interval"><span
+class="toc-section-number">4.5.1</span> Fixing Interval</a></li>
+<li><a href="#satellites-minmax" id="toc-satellites-minmax"><span
+class="toc-section-number">4.5.2</span> Satellites min/max</a></li>
+<li><a href="#sat-search-interval" id="toc-sat-search-interval"><span
+class="toc-section-number">4.5.3</span> Sat search interval</a></li>
+<li><a href="#exclude-satellites" id="toc-exclude-satellites"><span
+class="toc-section-number">4.5.4</span> Exclude satellites</a></li>
+<li><a href="#observation-area" id="toc-observation-area"><span
+class="toc-section-number">4.5.5</span> Observation area</a></li>
+</ul></li>
+<li><a href="#input-output" id="toc-input-output"><span
+class="toc-section-number">4.6</span> Input / Output</a></li>
+</ul></li>
+</ul>
+</nav>
+<h2 data-number="1" id="how-to-run-the-program"><span
+class="header-section-number">1</span> How to run the program</h2>
+<p>The program consists of two largely independent scripts. The first
+script, <em>gpsrecv.py</em>, receives and decodes the satellite signals.
+The results are serialized as <em>pickle</em> data and sent to the
+second script, <em>gpseval.py</em>, via the network interface
+(<em>UDP</em> protocol). <em>gpseval.py</em> analyzes the data and
+displays the results in a graphical user interface (GUI). Normally, both
+scripts are started together with</p>
+<pre><code>python gpssdr.py [-h] [-p parameter-file]</code></pre>
+<p>Without arguments, <em>gpseval.py</em> loads the default parameter
+file <em>data/params.json</em>, which contains the settings made in
+<em>Options</em> during the previous run. An alternative parameter file
+can be specified with the command-line argument “-p”. After
+initialization, <em>gpsrecv.py</em> waits for input from
+<em>gpseval.py</em>.</p>
+<p>In an advanced setup, <em>gpsrecv.py</em> and <em>gpseval.py</em> can
+be run on different computers:</p>
+<pre><code>python src/gpsrecv.py [-h] [-ip IP-address]         # 1st computer</code></pre>
+<pre><code>python src/gpseval.py [-h] [-p parameter-file]      # 2nd computer</code></pre>
+<p>The IP address of the 2nd computer must be passed to
+<em>gpsrecv.py</em> as a command-line argument; otherwise
+<em>gpsrecv.py</em> does not know where to send the data.</p>
+<p><em>Note:</em> Not all application parameters can be set in
+<em>Options</em>. To check and change these parameters, edit the file
+<em>params.json</em> in a text editor. For example, it might be
+necessary to change the default UDP ports because they are already in
+use by another application.</p>
+<h2 data-number="2" id="visualization-and-gui"><span
+class="header-section-number">2</span> Visualization and GUI</h2>
+<p>The GUI is divided into four areas:</p>
+<ol type="1">
+<li>A text field shows satellite information: signal and correlation
+amplitude (both as SNR), doppler frequency, time of week (TOW), subframe
+ID and the status of the ephemeris table. An asterisk (’*’) marks
+satellites that currently contribute to the position fix.</li>
+<li>A second text field displays the mean position in Earth-centered,
+Earth-fixed (ECEF) and geographic coordinates (MEAN), as well as the
+standard deviation (SD) and the standard error of the mean (SD of MEAN).
+It also reports skipped data, outliers and phase errors.</li>
+<li>A track of the receiver’s mean position in local coordinates,
+averaged over one second, is displayed as a line plot (red). Optionally,
+a point cloud (blue) of all calculated position fixes can be
+overlaid.</li>
+<li>A second plot shows the current and past satellite positions as seen
+from the receiver in a polar diagram (elevation and azimuth angle).</li>
+</ol>
+<p>The user interacts with the program via buttons and keyboard
+shortcuts (see <em>Shortcuts</em> below). The following actions are
+available:</p>
+<ul>
+<li><em>Start</em>: Start a new measurement using the parameters set in
+<em>Options</em>.</li>
+<li><em>Stop</em>: Stop the current measurement.</li>
+<li><em>Sat search</em>: Search for new satellites (removing inactive
+and unhealthy satellites).</li>
+<li><em>Reset track</em>: Reset the statistics and delete the track in
+the plot. The results and the track saved when the program exits are not
+affected.</li>
+<li><em>Options</em>: Open a new window in which the measurement
+parameters can be changed. The parameters are saved in
+<em>params.json</em> when the program is quit.</li>
+<li><em>Height</em>: If known, the height above the WGS84 ellipsoid can
+be entered and activated as an additional constraint for
+positioning.</li>
+<li><em>Show on Map</em>: Display the track on a map (OpenStreetMap) in
+a web browser. An internet connection is required to generate the map.
+If <em>Line (1s)</em> is checked, the calculated positions are connected
+by a line; otherwise, a heat map of the positions is created.</li>
+<li><em>Help</em>: Display this help file in a browser.</li>
+<li><em>Quit</em>: Close the application.</li>
+<li><em>Navigation toolbar</em>: The tools can be used to adjust the
+plot view (e.g. zoom and pan).</li>
+</ul>
+<h2 data-number="3" id="shortcuts"><span
+class="header-section-number">3</span> Shortcuts</h2>
+<p>Instead of clicking with the mouse, the following keys can be
+used:</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Shortcut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>enter</td>
+</tr>
+<tr>
+<td>Stop</td>
+<td>esc</td>
+</tr>
+<tr>
+<td>Sat search</td>
+<td>s, S</td>
+</tr>
+<tr>
+<td>Reset track</td>
+<td>r, R</td>
+</tr>
+<tr>
+<td>Options</td>
+<td>o, O</td>
+</tr>
+<tr>
+<td>Help</td>
+<td>h, H</td>
+</tr>
+<tr>
+<td>Copy</td>
+<td>c, C</td>
+</tr>
+<tr>
+<td>Quit</td>
+<td>q, Q, ctrl-q</td>
+</tr>
+<tr>
+<td>Show on Map</td>
+<td>m, M</td>
+</tr>
+<tr>
+<td>+</td>
+<td>+</td>
+</tr>
+<tr>
+<td>-​</td>
+<td>-​</td>
+</tr>
+<tr>
+<td>Toggle ‘Line (1s)’</td>
+<td>l, L</td>
+</tr>
+<tr>
+<td>Toggle ‘all’</td>
+<td>a, A</td>
+</tr>
+<tr>
+<td>Toggle ‘1s’</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="4" id="options"><span
+class="header-section-number">4</span> Options</h2>
+<h3 data-number="4.1" id="data"><span
+class="header-section-number">4.1</span> Data</h3>
+<p>Different data sources can be used for evaluating the GPS signals.
+The data can be acquired in real time by a receiver (<em>Live</em>
+mode), loaded from a file containing receiver data (<em>IQ data</em>),
+or taken from <em>pickle data</em> saved by <em>gpsrecv.py</em>.</p>
+<h4 data-number="4.1.1" id="live"><span
+class="header-section-number">4.1.1</span> Live</h4>
+<p>Position fixing using real-time data from a connected receiver is the
+normal case. For this, a receiver and a sample rate must be selected in
+<em>Options</em>. If the receiver is not detected when the measurement
+is started, check that the required libraries are installed (see
+README.md).</p>
+<h4 data-number="4.1.2" id="iq-data"><span
+class="header-section-number">4.1.2</span> IQ data</h4>
+<p>Instead of processing the data stream in real time, a receiver
+recording made previously with a separate program can be processed. The
+IQ data contain the digitized signals of all satellites visible during
+the recording period. Accordingly, the file size can easily grow to many
+gigabytes within just a few minutes (for the Airspy at 2500 kS/s, the
+data rate is 10 MB/s). One advantage of this method is that the data can
+be analyzed in depth using different settings.</p>
+<p>For the evaluation, the same sample rate as used for the data
+acquisition must be set in <em>Options</em>.</p>
+<h4 data-number="4.1.3" id="pickle-data"><span
+class="header-section-number">4.1.3</span> Pickle data</h4>
+<p>The script <em>gpsrecv.py</em> analyzes the IQ data and generates
+information on the satellite orbits and the reception times of their
+signals (code phases). In <em>Live</em> mode, this output is sent as
+pickle packets to <em>gpseval.py</em> via the UDP interface for further
+processing. Alternatively or additionally, it can be saved to a data
+file so that the evaluation can also be performed later.</p>
+<p>Like the original IQ data, it can thus be used for later analysis.
+However, an important advantage of pickle data over IQ data is that the
+data rate to be stored is much lower (approx. 26 kB/s for a fixing
+interval of 10 ms), and the subsequent evaluation with
+<em>gpseval.py</em> is considerably faster.</p>
+<p>For the evaluation in <em>Pickle data</em> mode, the receiver, sample
+rate and fixing interval must match the settings used by
+<em>gpsrecv.py</em> when generating the pickle file.</p>
+<h3 data-number="4.2" id="receiver-and-sample-rate"><span
+class="header-section-number">4.2</span> Receiver and Sample Rate</h3>
+<p>An RTL-SDR or an Airspy R2 can be used as a receiver for the GPS
+signals. In both cases, the tuner chip is a Rafael Micro R820T2. Because
+of its limited sensitivity at the very low signal levels of GPS signals,
+an active antenna (30 dB gain) is required.</p>
+<p>Various sample rates can be set for digitizing the analog signal. The
+RTL-SDR produces 2 × 1 byte per sample (IQ8) with 8-bit ADC resolution
+per component; the Airspy produces 2 × 2 bytes per sample (IQ16) with
+12-bit ADC resolution.</p>
+<p>Thanks to its higher sample rate, the Airspy provides better temporal
+resolution of the GPS timing signals and thus improved positioning;
+however, a correspondingly powerful computer is required.</p>
+<h4 data-number="4.2.1" id="rtl-sdr"><span
+class="header-section-number">4.2.1</span> RTL-SDR</h4>
+<p>For the RTL-SDR, sample rates of 2048 kS/s (4.096 MB/s) and 2304 kS/s
+(4.608 MB/s) are permitted. It is also usually necessary to correct the
+frequency offset of the individual receiver (error of the reference
+oscillator), which is typically between −2 ppm and +2 ppm.</p>
+<h4 data-number="4.2.2" id="airspy-r2"><span
+class="header-section-number">4.2.2</span> Airspy R2</h4>
+<p>The Airspy R2 supports sample rates of 2500 kS/s (10 MB/s) and 10000
+kS/s (40 MB/s). An Airspy Mini may also be usable, but the author has
+not been able to test it. To try it, the supported sample rates of the
+Airspy must be adapted in the file <em>gpsglob.py</em>.</p>
+<h3 data-number="4.3" id="time"><span
+class="header-section-number">4.3</span> Time</h3>
+<ul>
+<li><em>Measurement time</em>: For an unattended real-time measurement
+in <em>Live</em> mode, the measurement duration is set here in minutes.
+Zero means unlimited measurement time.<br />
+</li>
+<li><em>Skip first data</em>: The first measurement data can be skipped,
+e.g. to avoid initial receiver drift. This setting can also be used to
+restrict the data range when evaluating saved IQ data.</li>
+</ul>
+<h3 data-number="4.4" id="iq-pickle-file"><span
+class="header-section-number">4.4</span> IQ / Pickle file</h3>
+<p>If <em>IQ data</em> or <em>Pickle data</em> mode is used, the name of
+the corresponding data file must be entered here. The path to the file
+can be given relative to the data folder if the corresponding checkbox
+is ticked.</p>
+<h3 data-number="4.5" id="positioning"><span
+class="header-section-number">4.5</span> Positioning</h3>
+<h4 data-number="4.5.1" id="fixing-interval"><span
+class="header-section-number">4.5.1</span> Fixing Interval</h4>
+<p>The fixing interval determines the time interval at which the
+receiver’s position is updated. Possible values in milliseconds are DT =
+8, 10, 12, 16, 20, 24, 30, 40, 50. The advantage of small values is, in
+particular, that the one-second mean becomes more accurate. However, the
+computational load increases accordingly, so smaller DT values require a
+more powerful computer. If the computer is overloaded, the number of
+errors increases and the number of successful position fixes
+decreases.</p>
+<h4 data-number="4.5.2" id="satellites-minmax"><span
+class="header-section-number">4.5.2</span> Satellites min/max</h4>
+<p>To reduce the computational load, the maximum number of satellites
+used can be decreased. From the visible satellites, those with the best
+signal-to-noise ratio (SNR) are then selected. However, this is not
+always the best choice (see <em>Exclude satellites</em>). With fewer
+than five or six satellites, the positioning accuracy can degrade
+significantly.</p>
+<p>In general, at least four satellites are required for a fix; three
+are sufficient, however, if the current height is known and is used as
+an additional constraint. The minimum number can be increased if
+temporarily inaccurate position fixes are to be avoided.</p>
+<h4 data-number="4.5.3" id="sat-search-interval"><span
+class="header-section-number">4.5.3</span> Sat search interval</h4>
+<p>If the receiver is moving, e.g. in a vehicle, the satellites
+currently visible in the sky may change frequently. In this case, it can
+be useful to update the set of used satellites at regular intervals
+(doppler frequency sweep). The interval is given in minutes; Zero
+deactivates a regular search.</p>
+<p>The global search for visible satellites interrupts the continuous
+tracking and reading of the signals for only a fraction of a second;
+however, it disrupts the readout of satellite data (subframes), which
+requires uninterrupted decoding for at least 6 s. Thus, if the
+ephemerides are not yet complete, the search interval should be set to
+more than one minute.</p>
+<h4 data-number="4.5.4" id="exclude-satellites"><span
+class="header-section-number">4.5.4</span> Exclude satellites</h4>
+<p>A comma-separated list of satellites (PRN) to be excluded from
+positioning can be entered here. These can be, e.g., satellites that
+flag themselves as unhealthy in their broadcast navigation message and
+are therefore unsuitable for positioning. Decoding them would only add
+unnecessary computational load.</p>
+<p>One can also deliberately exclude satellites that do not improve, or
+may even degrade, the positioning precision. As a general rule,
+satellites should be selected that are widely spread across the sky
+(good satellite geometry, i.e. low dilution of precision, DOP) but not
+too close to the horizon (elevation &gt; 10°–15°). The polar plot of the
+satellite positions as seen from the receiver’s current location can be
+used to select suitable satellites.</p>
+<p>An automatic selection of the best satellites is not yet implemented
+in the current version of the program.</p>
+<h4 data-number="4.5.5" id="observation-area"><span
+class="header-section-number">4.5.5</span> Observation area</h4>
+<p>The latitude and longitude of the area in which the receiver is
+located can be entered here (an accuracy better than 0.1° is not
+required). This makes it possible to display the positions of detected
+satellites in the polar plot before the exact receiver position has been
+determined. This information also supports the position calculation,
+which, when only a few satellites are available, does not always find
+the correct solution because of ambiguity.</p>
+<h3 data-number="4.6" id="input-output"><span
+class="header-section-number">4.6</span> Input / Output</h3>
+<p>The following options can be selected by ticking the checkboxes:</p>
+<ul>
+<li><em>Load Ephemerides</em>: The previously determined satellite orbit
+data (ephemerides) are loaded from <em>data/ephems.json</em> and reused.
+This is particularly useful for real-time measurements that follow each
+other directly. If the time difference to the current time exceeds 2
+hours, the outdated ephemerides are discarded.</li>
+<li><em>Save GPS Track</em>: The positions averaged over one second are
+saved as a track in a GPX file in the folder <em>data</em>. The track
+can be viewed or processed further with suitable software.</li>
+<li><em>Results as JSON file</em>: At the end of a measurement, all data
+generated by <em>gpseval.py</em> are saved as JSON files in the folder
+<em>data</em> (subframes, satellite data, position fixes, C/A code
+phases, outliers). These can be used for further analysis or to help
+with debugging in case of errors.<br />
+</li>
+<li><em>Results as Pickle file</em>: The pickle data generated by
+<em>gpsrecv.py</em> are saved in the folder <em>data</em> and can be
+used to compute the GPS track with different parameters
+(cf. <em>Options: Data / Pickle data</em>).</li>
+</ul>
+</body>
+</html>
