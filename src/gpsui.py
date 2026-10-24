@@ -766,9 +766,13 @@ class GpsUI():
         self.mask['meanPos'][0].set_text('')
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
-
+        
     def onKeypress(self,event):
         sys.stdout.flush()
+        tbHeight = self.mask['height'][1]
+        if tbHeight.capturekeystrokes:
+            return
+            
         if event.key in ['s','S']:
             self.trigSweep = True
         elif event.key in ['enter']:
