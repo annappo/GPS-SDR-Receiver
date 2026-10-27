@@ -11,13 +11,13 @@ from os.path import dirname,abspath,join,normpath
 
 RTL_SDR    = 0               # (1,3) id of receiver RTL-SDR
 AIRSPY_R2  = 1               # (1,3) id of receiver Airspy R2
-RTL_SMP_RATES = (2048,2304)  # (1,3) kHz; possible sample rates of RTL-SDR
-AR2_SMP_RATES = (2500,10000) # (1,3) kHz; possible sample rates of Airspy R2
+RTL_SMP_RATES = (2048,2400)  # (1,3) kS/s; possible sample rates of RTL-SDR
+AR2_SMP_RATES = (2500,10000) # (1,3) kS/s; possible sample rates of Airspy R2
 
 # ---- parameters for measurement --------------------------------------------
 
 RECEIVER = RTL_SDR         # (1,2) used device
-SMP_RATE_KHZ = 2048        # (1,2,4) sample rate in kHz (see above)
+SMP_RATE_KSPS = 2048       # (1,2,4) sample rate in kS/s (see above)
 NO_CODES = 30              # (1,2) number of C/A codes in each reading;
                            # corresponds to length of sample stream in ms;
                            # rate of position fixings is ~1000/NO_CODES per s;
@@ -93,6 +93,6 @@ UDP_ALL = ''               # (2) accept all IP addresses (gpsrecv)
 
 # ------ further system parameters  ------------------------------------------
 
-SMP_RATE = 1000*SMP_RATE_KHZ    # (1,4) samples per second
-SMP_CODE = SMP_RATE_KHZ         # (1,2,4) interpolated samples for C/A codes
+SMP_RATE = 1000*SMP_RATE_KSPS   # (1,4) samples per second
+SMP_CODE = SMP_RATE_KSPS        # (1,2,4) interpolated samples for C/A codes
 SMP_STREAM = NO_CODES*SMP_CODE  # (1,2,4) number of samples for each reading

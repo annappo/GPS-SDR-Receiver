@@ -304,14 +304,31 @@ async def streamLive():
         loop = asyncio.get_running_loop()
         start_time = loop.time()
         end_time = start_time+measTime
-        skipStreams = int(1000*SKIP_DATA/NO_CODES)
+
+        # see librtlsdr/rtlsdr.h: buffer length must be multiple of 512
+        # and should be a multiple of 16384 (URB size)
+        # for SMP_CODE = 2400 only NO_CODES in n*8 fulfills this
+        smpStream = (SMP_STREAM // 512) * 512
+        smpPending = np.array([],dtype=np.complex64)
+        skipStreams = int(1000*SKIP_DATA/NO_CODES)  # no longer exact (~1ms)
+
         sno = 0
         try:
-            async for samples in sdr.stream(num_samples_or_bytes=SMP_STREAM,
+            async for samples in sdr.stream(num_samples_or_bytes=smpStream,
                                             format='samples'):
                 sno += 1
                 if sno > skipStreams:
-                    pushToBuffer(samples)
+
+                    if smpStream==SMP_STREAM:
+                        pushToBuffer(samples)
+
+                    else:
+                        smpPending = np.concatenate((smpPending,samples))
+                        if len(smpPending) >= SMP_STREAM:
+                            samples = smpPending[:SMP_STREAM]
+                            smpPending = smpPending[SMP_STREAM:]
+                            pushToBuffer(samples)
+
                 if loop.time()>end_time:
                     MEAS_RUNNING = False
                     print('Timeout')
