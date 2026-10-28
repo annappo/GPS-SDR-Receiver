@@ -290,7 +290,14 @@ async def streamLive():
     measTime = MEAS_TIME if MEAS_TIME > 0 else 1E6
 
     if RECEIVER == RTL_SDR:
-        sdr = RtlSdr()
+    
+        try:
+            sdr = RtlSdr()
+        except Exception as e:
+            print(e)
+            MEAS_RUNNING = False
+            return
+            
         sdr.set_bias_tee(True)
         sdr.sample_rate = SMP_RATE
         if RTL_FREQ_CORR != 0:
@@ -349,12 +356,19 @@ async def streamLive():
                 #print('sdr closed')
 
     if RECEIVER == AIRSPY_R2:
+    
+        try:
+            sdr = dev.Airspy()
+        except Exception as e:
+            print(e)
+            MEAS_RUNNING = False
+            return
+
         factor = 1
         if SMP_CODE==5000:
             factor = 2
             if FIR_FILTER:
                 dec = FIRDecimator(2*SMP_RATE, f_pass=1.5e6)
-        sdr = dev.Airspy()
         sdr.set_rf_bias(RF_BIAS)
         sdr.set_sample_type(dev.AIRSPY_SAMPLE_FLOAT32_IQ)
         sdr.set_samplerate(factor*SMP_RATE)
@@ -376,8 +390,6 @@ async def streamLive():
             while MEAS_RUNNING:
                 sno += 1
                 samples = sdr.get_samples(factor*SMP_STREAM)
-                #if samples is dev.DROPPED:
-                #    raise ValueError("dropped Samples")
                 if samples is not None:
                     if sno>skipStreams:
                         if SMP_CODE==5000 and samples is not dev.DROPPED:
