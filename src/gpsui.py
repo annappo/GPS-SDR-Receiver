@@ -120,6 +120,7 @@ class GpsUI():
         self.vdL = (self.vdH-np.asarray(
                     range(0,170,10)))/self.vdH  # general line numbers
         self.vdMaxSat = 12                      # max satellite no for display
+        self.maxSatPos = 20                     # max length of satPosLst 
         self.secTrack = None                    # for track in browser
 
         # create figure for plots
@@ -463,7 +464,7 @@ class GpsUI():
                 if abs(tow-ptow) > self.satPosUpdate:
                     newPlot = True
                     self.satPosLst[satNo].append((tow,satPos))
-            elif len(self.satPosLst) < self.vdMaxSat:
+            elif len(self.satPosLst) < self.maxSatPos:
                 newPlot = True
                 self.satPosLst[satNo] = [(tow,satPos)]
                 self.legendPlot(satNo)
