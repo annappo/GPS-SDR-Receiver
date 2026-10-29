@@ -1118,7 +1118,7 @@ class SatStream():
     MIN_DIFF_PHASE = 2.0               # if phase jump > minDiff, add pi
     THRES_LOCKED_PHASE = 0.1           # threshold for locked state
 
-    def __init__(self,satNo,noCodes,smpCode,freq=0,itSweep=20,corrMin=8,\
+    def __init__(self,satNo,noCodes,smpCode,freq=0,corrMin=8,\
                  corrAvg=8,sweepCorrAvg=4,delay=0):
         self.SAT_NO = satNo
         self.NO_CODES = noCodes
@@ -1158,7 +1158,6 @@ class SatStream():
         self.SWEEP = False
         self.SWEEP_DT = 0.7*noCodes            # ms; limit sweep time to avoid
                                                # missing the next sample stream
-        self.IT_SWEEP = itSweep                # limit max. sweep iterations
         self.PREV_STREAM_NO = 0
         self.PREV_SIGNAL = 0                   # used in decodeData
         self.DF_NO = self.NO_SEC               # no of entries in DF
@@ -1261,8 +1260,8 @@ class SatStream():
         if self.SWEEP:                           # start or continue sweep
             self.REP_SWEEP = self.SWEEP          # for report in frameLst
 
-            # A call of sweepFrequencies() tries IT_SWEEP different
-            # frequencies in steps of STEP_FREQ. SWEEP is set False if a
+            # A call of sweepFrequencies() tries all frequencies in the
+            # possible range in steps of STEP_FREQ. SWEEP is set False if a
             # correlation was found (delay > 0) or entire range FREQ_MIN
             # to FREQ_MAX was tested in several calls without success.
             self.SWEEP,self.FREQ,self.MAX_CORR,\
@@ -1497,18 +1496,16 @@ class SatStream():
 
     def sweepFrequency(self,data,freq):
         sweepFreq = True
-        j = 0
         delay = -1
         coPh = -1
         dt = 0
 
         t0 = time.perf_counter()
-        while delay < 0 and (j < self.IT_SWEEP and dt < self.SWEEP_DT):
+        while delay < 0 and dt < self.SWEEP_DT:
             delay,maxCorr,coPh,normMaxCorr = self.getCorrMax(\
                                              data,self.SWEEP_CORR_AVG,freq)
             if delay < 0:
                 freq = freq+self.STEP_FREQ
-            j += 1
             dt = (time.perf_counter()-t0)*1000         # sweep time in ms
 
         if delay >= 0:

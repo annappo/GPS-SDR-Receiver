@@ -52,9 +52,6 @@ SEC_TIME = np.linspace(1,SMP_STREAM,SMP_STREAM,endpoint=True,
                             # used in demodDoppler for frequency sweep
 SAT_ALL = list(range(1,33)) # currently active GPS satellites (PRN)
 RESULT_LIST = []            # only used if SAVE_PICKLE = True
-SWEEP_IT = 40               # max. sweep iterations for search of doppler freq
-                            # in single satellite in case the time limit fails
-SWEEP_ALL_IT = 20           # the same for global search of visible satellites
 SWEEP_ALL_DT = 0.7*NO_CODES if NO_CODES>12 else 0.5*NO_CODES
                             # in ms; limits time for single sweep iteration to
                             # below length of sample stream (NO_CODES in ms)
@@ -556,16 +553,15 @@ def demodDoppler(data,dopplerFreq,dopplerPhase,N):
 # -------- sweep frequency ---------------------------------------------------
 
 
-def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
+def sweepAllSats(data,freq,satLst,satFound):
     sweepReady = False
     avg = min(SWEEP_CORR_AVG,NO_CODES)
     N = avg*SMP_CODE
 
     phase = 0
-    it = 0
     dt = 0
     t0 = time.perf_counter()
-    while freq < MAX_FREQ and (it < itSweep and dt < SWEEP_ALL_DT):
+    while freq < MAX_FREQ and dt < SWEEP_ALL_DT:
         newData,_ = demodDoppler(data,freq,phase,N)
         df = 0
         for i in range(avg):
@@ -589,8 +585,7 @@ def sweepAllSats(data,freq,satLst,satFound,itSweep=2):
             sweepReady = True
             freq -= MAX_FREQ - MIN_FREQ
 
-        it += 1
-        dt = (time.perf_counter() - t0)*1000      # in ms
+        dt = abs(time.perf_counter() - t0)*1000      # in ms
 
     return sweepReady,freq,sorted(satFound,reverse=True)
 
@@ -641,7 +636,6 @@ def runProc(inQ,outQ):
             updateGlobals(measParam)
             SATPROC = gpslib.SatStream(satNo,NO_CODES,SMP_CODE,
                                        freq,delay=delay,
-                                       itSweep=SWEEP_IT,
                                        corrMin=CORR_MIN,
                                        corrAvg=CORR_AVG,
                                        sweepCorrAvg=SWEEP_CORR_AVG)
@@ -802,8 +796,7 @@ async def processData(sockUDP,measParam):
                 if sweepAllFreq:
                     t0 = time.perf_counter()
                     sweepReady,dopplerFreq,foundSats \
-                        = sweepAllSats(data,dopplerFreq,satLst,
-                                       foundSats,itSweep=SWEEP_ALL_IT)
+                        = sweepAllSats(data,dopplerFreq,satLst,foundSats)
                     sweepDT.append(time.perf_counter() - t0)
 
                     if sweepReady:
@@ -936,7 +929,6 @@ async def main():
                         measParam = pickle.loads(msg[5:])
                         msg = ''
                         updateGlobals(measParam)
-                        print('NO_CODES = %d'%measParam['NO_CODES'])
                         startMeas = True
 
                     elif (msg==b'CLOSE'):
@@ -947,6 +939,7 @@ async def main():
                 startMeas = False
                 setStartConditions()
                 startTime = time.time()
+                print('Started at %s' % time.strftime('%H:%M:%S',time.localtime())) 
                 loop = asyncio.get_event_loop()
                 task2 = loop.create_task(processData(sockUDP,measParam))
 
