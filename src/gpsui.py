@@ -342,12 +342,12 @@ class GpsUI():
         axStart = self.fig.add_axes([lStart,T,wStart,H])
         btStart = Button(axStart, 'Start')
         btStart.on_clicked(self.onBtStart)
-        self.mask['start'] = (axStart,btStart)
+        self.mask['Start'] = (axStart,btStart)
 
         axStop = self.fig.add_axes([lStop,T,wStop,H])
         btStop = Button(axStop, 'Stop')
         btStop.on_clicked(self.onBtStop)
-        self.mask['stop'] = (axStop,btStop)
+        self.mask['Stop'] = (axStop,btStop)
 
         axHelp = self.fig.add_axes([lHelp,T,wHelp,H])
         btHelp = Button(axHelp, 'Help')
@@ -400,7 +400,7 @@ class GpsUI():
 
 
     def activateWidgets(self,actState):
-        self.mask['start'][1].set_active(actState)
+        self.mask['Start'][1].set_active(actState)
         self.mask['Close'][1].set_active(actState)
         self.mask['Options'][1].set_active(actState)
 
@@ -775,17 +775,17 @@ class GpsUI():
             return
             
         if event.key in ['s','S']:
-            self.trigSweep = True
-        elif event.key in ['enter']:
-            self.trigStart = True
+            self.onBtSweep(event)
+        elif event.key in ['enter'] and self.mask['Start'][1].active:
+            self.onBtStart(event)
         elif event.key in ['r','R']:
             self.onBtReset(event)
-        elif event.key in ['o','O']:
+        elif event.key in ['o','O'] and self.mask['Options'][1].active:
             self.onBtOptions(event)
-        elif event.key in ['escape']:
-            self.trigStop = True
-        elif event.key in ['q','Q','ctrl+q','cmd+q']:
-            self.trigClose = True
+        elif event.key in ['escape'] and self.mask['Stop'][1].active:
+            self.onBtStop(event)
+        elif event.key in ['q','Q','ctrl+q','cmd+q'] and self.mask['Close'][1].active:
+            self.onBtClose(event)
         elif event.key in ['m','M']:
             self.trigShowMap = True
         elif event.key in ['h','H']:
