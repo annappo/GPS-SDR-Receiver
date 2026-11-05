@@ -46,10 +46,11 @@ LOAD_EPHEM = True          # (2) for following measurements; valid for ~2h
 
 SRC_PATH = dirname(abspath(__file__))
                            # absolute path to source files
-REL_PATH = '../data'       # relative path from 'src' to 'data' folder
-DATA_PATH = join(normpath(join(SRC_PATH,REL_PATH)),'')
-                           # (1,2,3) absolute path to data folder;
+DATA_PATH = join(normpath(join(SRC_PATH,'../data')),'')
                            # used for loading and saving data and ephemerides
+                           # (1,2,3) absolute path to data folder
+WEB_PATH = join(normpath(join(SRC_PATH,'../web')),'')
+                           # (3) home directory of web server; html files
 BIN_DATA = 'rtlsdr.iq8'    # (1,2) filename of IQ data or pickle data;
                            # IQ for RTL_SDR 2 x 8 bit and AIRSPY 2 x 16 bit
 DLL_DIR    = r"C:\Airspy"  # (5) folder for airspy libraries on Windows

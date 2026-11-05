@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
-    DATA_PATH,UDP_PORT,UDP_PORT_2,RTL_SDR,AIRSPY_R2,
+    DATA_PATH,WEB_PATH,UDP_PORT,UDP_PORT_2,RTL_SDR,AIRSPY_R2,
     RTL_SMP_RATES,AR2_SMP_RATES)
 import logging
 logging.getLogger("matplotlib").setLevel(logging.ERROR)
@@ -13,7 +13,7 @@ from matplotlib.widgets import (
     Button,CheckButtons,TextBox,Slider,RangeSlider,RadioButtons)
 import matplotlib.lines as mlines
 import matplotlib.colors as mcolors
-from matplotlib.backends.qt_compat import QtCore,QtWidgets 
+from matplotlib.backends.qt_compat import QtCore,QtWidgets
 from matplotlib.patches import Rectangle
 import gpslib
 import numpy as np
@@ -42,9 +42,10 @@ SAT_COL_LST = [None,'lightgray','blue','brown','cyan','darkblue','crimson',
 
 MIN_SAT_NO = 1
 MAX_SAT_NO = len(SAT_COL_LST) - 1             # limits of color array
-SHOW_MAP_HTML = DATA_PATH + 'showMap.html'    # default name for folium map
-FIG_EDGE_COL = "gray"                         # edgecolor of matplotlib figure
+SHOW_MAP_HTML = WEB_PATH + 'showMap.html'     # default name for folium map
+HELP_HTML = 'help.html'                       # help web page based on help.md
 BIN_PATH = DATA_PATH                          # for IQ and pickle data
+FIG_EDGE_COL = "gray"                         # edgecolor of matplotlib figure
 
 FIG_SIZE = (9,7)           # in inch; initial size of canvas
 FONT_SIZE = 10             # size of font
@@ -120,7 +121,7 @@ class GpsUI():
         self.vdL = (self.vdH-np.asarray(
                     range(0,170,10)))/self.vdH  # general line numbers
         self.vdMaxSat = 12                      # max satellite no for display
-        self.maxSatPos = 20                     # max length of satPosLst 
+        self.maxSatPos = 20                     # max length of satPosLst
         self.secTrack = None                    # for track in browser
 
         # create figure for plots
@@ -129,11 +130,11 @@ class GpsUI():
         # shift toolbar to bottom of figure
         win = self.fig.canvas.manager.window
         toolbar = self.fig.canvas.toolbar
-        win.addToolBar(QtCore.Qt.ToolBarArea.BottomToolBarArea, toolbar)     
+        win.addToolBar(QtCore.Qt.ToolBarArea.BottomToolBarArea, toolbar)
         for action in toolbar.actions():
             widget = toolbar.widgetForAction(action)
             if isinstance(widget, QtWidgets.QLabel):
-                action.setVisible(False)        # switch off coordinates 
+                action.setVisible(False)        # switch off coordinates
         # create axes for plots
         spec = self.fig.add_gridspec(2,2)
         self.axTxt = self.fig.add_subplot(spec[0, :])
@@ -302,9 +303,9 @@ class GpsUI():
     def initButtons(self,autoScale):
         # define buttons & events
         T,H,G = 0.94, 0.04, 0.02
-        
+
         lStart,wStart = G,0.08
-        lStop,wStop = lStart+wStart+G,0.08       
+        lStop,wStop = lStart+wStart+G,0.08
         lOpt,wOpt = lStop+wStop+G+wStop/2,0.12
         lSweep,wSweep = lOpt+wOpt+G,0.12
         lStats,wStats = lSweep+wSweep+G,0.12
@@ -698,9 +699,6 @@ class GpsUI():
             f"http://127.0.0.1:{self.http_port}/{self.html_path.name}"
         )
         webbrowser.open(url)
-        # previous code no longer accepted by OSM (firefox, no referer)
-        # path = Path.cwd() / SHOW_MAP_HTML
-        # webbrowser.open('file://%s' % (path.as_posix()))
 
 
     def startHttpServer(self):
@@ -751,8 +749,7 @@ class GpsUI():
         self.trigClose = True
 
     def onBtHelp(self,event):
-        file = 'help.html'
-        url = (f"http://127.0.0.1:{self.http_port}/{file}")
+        url = (f"http://127.0.0.1:{self.http_port}/{HELP_HTML}")
         webbrowser.open(url)
 
     def onBtCopy(self,event):
@@ -767,13 +764,13 @@ class GpsUI():
         self.mask['meanPos'][0].set_text('')
         self.geoMeanPosLat = 0
         self.geoMeanPosLon = 0
-        
+
     def onKeypress(self,event):
         sys.stdout.flush()
         tbHeight = self.mask['height'][1]
         if tbHeight.capturekeystrokes:
             return
-            
+
         if event.key in ['s','S']:
             self.onBtSweep(event)
         elif event.key in ['enter'] and self.mask['Start'][1].active:
@@ -810,7 +807,7 @@ class GpsUI():
 # ---- modal window 'Options' ---------------
 
     def onBtOptions(self,event):
- 
+
         def on_key(event):
             if event.key == 'enter':
                 onBtOk(event)
@@ -836,7 +833,7 @@ class GpsUI():
                                edgecolor=col, facecolor="none")
             fig_opt.patches.append(errRect)
             fig_opt.canvas.draw_idle()
-        
+
         def onBtOk(event):
             ok = True
             params=self.params.copy()
@@ -873,7 +870,7 @@ class GpsUI():
                 rectError(rect_File,'black')
             else:
                 rectError(rect_File,'red')
-            
+
             # Exclude Sat
             txt = tbSatExc.text
             try:
@@ -892,7 +889,7 @@ class GpsUI():
             else:
                 rectError(rect_SatExc,'black')
                 params['EXCLUDE_SAT'] = prnLst
-            
+
             # location area
             txt = tbLocArea.text
             try:
@@ -922,7 +919,7 @@ class GpsUI():
             else:
                 rectError(rect_SkipData,'black')
                 params['SKIP_DATA'] = h
-            
+
             # frequency correction
             txt = tbFreqCorr.text
             try:
@@ -982,8 +979,8 @@ class GpsUI():
             self.mask['optSrAS'][0].set_visible(not vis)
             self.mask['optSrAS'][1].active = not vis
             fig_opt.canvas.draw_idle()
-            
-            
+
+
         figsize = np.array([5.75,5.90])
         if self.optSize is None:
             self.optSize = figsize
@@ -998,13 +995,13 @@ class GpsUI():
         win.setParent(main_win, QtCore.Qt.WindowType.Dialog)
         win.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
         win.setWindowTitle("Options")
-        geo = main_win.geometry()          
+        geo = main_win.geometry()
         x = geo.x() + (geo.width()  - win.width())  // 2
         y = geo.y() + (geo.height() - win.height()) // 2
-        win.move(x, y)        
+        win.move(x, y)
         self.mask['fig_opt'] = fig_opt
         fig_opt.canvas.mpl_connect('key_press_event', on_key)
- 
+
         # numbers in inch; fontsize 10 pt = 0.14 inch (10/72)
         # screen 100 dpi (matplotlib)
         ws,hs = figsize
@@ -1040,7 +1037,7 @@ class GpsUI():
 
         # radio button acquisition mode
         actData = 2 if self.params['LOAD_PICKLE'] \
-                    else int(not self.params['LIVE_MEAS']) 
+                    else int(not self.params['LIVE_MEAS'])
         axData = fig_opt.add_axes(rect_Data)
         axData.set_frame_on(False)
         rbData = RadioButtons(axData,('Live','IQ data','Pickle data'),
@@ -1070,7 +1067,7 @@ class GpsUI():
         # group box sample rate
         frame,label = create_groupbox(fig_opt,rect_gbSmpRate,'Sample rate')
         self.mask['gbSmpRate'] = (frame,label)
-        
+
         # Sample rates - two radio groups for two receivers
         if (self.params['SMP_CODE'] == RTL_SMP_RATES[0]) \
         or (self.params['SMP_CODE'] == AR2_SMP_RATES[0]):
@@ -1214,7 +1211,7 @@ class GpsUI():
         btCancel.on_clicked(onBtCancel)
         self.mask['optOk'] = (axOk,btOk)
         self.mask['optCancel'] = (axCancel,btCancel)
-        
+
         if (self.optSize != figsize).any():
             fig_opt.set_size_inches(self.optSize)
 
@@ -1306,8 +1303,8 @@ class GpsUI():
             ytl = np.int32(yt) if dec == 0 else np.round(yt,dec)
             self.axPos.set_yticks(yt,ytl)
             self.axPos.set_ylabel('Distance (North) / m')
-            
-            
+
+
 # ---- Helper ----------------------------------------------------------------
 
 
