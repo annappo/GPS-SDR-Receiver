@@ -14,10 +14,10 @@ if args.p is not None and not os.path.isfile(args.p):
     exit(1)
 
 gpseval = os.path.join(SRC_PATH,'gpseval.py')
-sub_eval = subprocess.Popen(['python',gpseval] + sys.argv[1:])
+sub_eval = subprocess.Popen([sys.executable,gpseval] + sys.argv[1:])
 print()
 print(f'GPS evaluation started (PID {sub_eval.pid})')
 
 gpsrecv = os.path.join(SRC_PATH,'gpsrecv.py')
-sub_recv = subprocess.Popen(['python',gpsrecv])
+sub_recv = subprocess.Popen([sys.executable,gpsrecv])
 print(f'GPS receiver started (PID {sub_recv.pid})')
