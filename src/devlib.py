@@ -123,7 +123,8 @@ lib.airspy_set_rf_bias.argtypes = [DevicePtr, ctypes.c_uint8]
 lib.airspy_set_rf_bias.restype = ctypes.c_int
 lib.airspy_error_name.argtypes = [ctypes.c_int]
 lib.airspy_error_name.restype = ctypes.c_char_p
-
+lib.airspy_set_packing.argtypes = [DevicePtr, ctypes.c_uint8]
+lib.airspy_set_packing.restype = ctypes.c_int
 
 # --------------------------------
 # class
@@ -305,7 +306,8 @@ class Airspy:
         return block
 
 
-    # Parameter value: 2_500_000 or 10_000_000
+    # R2  : 2.5, 6, 10, and 12 * 1_000_000 (6 and 12 is inofficial)
+    # mini: 3 and 6 * 1_000_000 (10 MSPS inofficial?)
     def set_samplerate(self, samplerate):
         if not self._closed:
             self.check(
@@ -438,3 +440,14 @@ class Airspy:
             )
         )
         return list(values)
+
+
+    # Parameter value: 0=Disable Packing or 1=Enable Packing
+    def set_packing(self, bit_pack):
+        if not self._closed:
+            self.check(
+                lib.airspy_set_packing(
+                    self.dev_ptr,
+                    int(bit_pack)
+                )
+            )
