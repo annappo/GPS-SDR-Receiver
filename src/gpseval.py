@@ -187,7 +187,7 @@ def loadMeasData(path,datafile):
             measData = pickle.load(file)
     except:
         measData = None
-        printException()
+        print('Error: pickle file is not valid\n')
 
     return measData
 
@@ -757,14 +757,16 @@ def processData(params):
                     EPHEMERIDES = loadEphemerides(DATA_PATH,EPHEM_FILE,liveMeas)
                 if LOAD_PICKLE:
                     MEAS_DATA = loadMeasData(BIN_PATH,BIN_DATA)
+                    trigStart = MEAS_DATA is not None
                 else:
                     pckMeasParam = pickle.dumps(params)
                     if recvAddr is not None:
                         sockUDP.sendto(b'START'+pckMeasParam,
                                        (recvAddr[0],UDP_PORT_2))
-                gpsUI.activateWidgets(False)
-                evalStarted = True
-                resetAll=True
+                if trigStart:
+                    gpsUI.activateWidgets(False)
+                    evalStarted = True
+                    resetAll=True
 
             if trigStop:
                 evalStarted = False
