@@ -188,19 +188,18 @@ async def streamLive():
     
         try:
             sdr = RtlSdr()
+            sdr.set_bias_tee(True)
+            sdr.sample_rate = SMP_RATE
+            if RTL_FREQ_CORR != 0:
+                sdr.freq_correction = RTL_FREQ_CORR
+            sdr.center_freq = GPS_FREQ_L1
+            sdr.gain = SDR_GAIN
+            sdr.bandwidth = SDR_BANDWIDTH
         except Exception as e:
             print(e)
             MEAS_RUNNING = False
             return
             
-        sdr.set_bias_tee(True)
-        sdr.sample_rate = SMP_RATE
-        if RTL_FREQ_CORR != 0:
-            sdr.freq_correction = RTL_FREQ_CORR
-        sdr.center_freq = GPS_FREQ_L1
-        sdr.gain = SDR_GAIN
-        sdr.bandwidth = SDR_BANDWIDTH
-
         sdrClosed = False
         measTimeout = False
         loop = asyncio.get_running_loop()
@@ -254,20 +253,19 @@ async def streamLive():
     
         try:
             sdr = dev.Airspy()
+            bitPacking = BIT_PACK if SMP_CODE > 6000 else NO_BIT_PACK
+            sdr.set_packing(bitPacking)
+            sdr.set_rf_bias(RF_BIAS)
+            sdr.set_sample_type(dev.AIRSPY_SAMPLE_FLOAT32_IQ)
+            sdr.set_samplerate(SMP_RATE)
+            sdr.set_frequency(GPS_FREQ_L1)
+            sdr.set_lna_gain(LNA_GAIN)
+            sdr.set_mixer_gain(MIXER_GAIN)
+            sdr.set_vga_gain(VGA_GAIN)
         except Exception as e:
             print(e)
             MEAS_RUNNING = False
             return
-
-        bitPacking = BIT_PACK if SMP_CODE > 6000 else NO_BIT_PACK
-        sdr.set_packing(bitPacking)
-        sdr.set_rf_bias(RF_BIAS)
-        sdr.set_sample_type(dev.AIRSPY_SAMPLE_FLOAT32_IQ)
-        sdr.set_samplerate(SMP_RATE)
-        sdr.set_frequency(GPS_FREQ_L1)
-        sdr.set_lna_gain(LNA_GAIN)
-        sdr.set_mixer_gain(MIXER_GAIN)
-        sdr.set_vga_gain(VGA_GAIN)
 
         sdrClosed = False
         measTimeout = False
