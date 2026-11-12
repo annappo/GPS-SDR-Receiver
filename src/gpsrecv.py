@@ -89,12 +89,11 @@ SDR_BANDWIDTH = 0           # tuner bandwidth
 # --- Airspy R2 --------------------------------------------------------------
 
 RF_BIAS    =  1            # bias-tee, 0 .. 1
+BIT_PACK   =  1            # bit packing 3 * 12 bit --> 2 * 16 bit
+NO_BIT_PACK = 0            # no bit packing
 LNA_GAIN   = 14            # default 14;  tuner gain, 0 .. 15 (1. stage)
 MIXER_GAIN = 12            # default 12; mixer gain, 0 .. 15 (2. stage)
 VGA_GAIN   = 13            # default 13; general gain 0.. 15 (before ADC)
-
-FIR_FILTER = True          # (1) aliasing filter for decimation mode (5000kHz)
-                           # filter reduces noise but needs processing power
 
 # --- variables for data buffer ---------------------------------------------
 
@@ -178,107 +177,6 @@ def pullFromBuffer():
 
     return data,skip
 
-
-# ----------- FIR-Fiter for data decimation at high sample rates --------------
-
-def design_fir_lowpass(sample_rate,f_pass,f_stop,ripple_db=0.5,atten_db=60):
-    """
-    Designs a linear-phase FIR low-pass filter (Parks-McClellan/Remez)
-    with a freely selectable passband edge and a fixed stopband edge, with
-    automatic (iterative) search for the minimum required number of taps.
-    """
-    delta_f = f_stop - f_pass
-    if delta_f <= 0:
-        raise ValueError("f_stop must be larger than f_pass.")
-
-    delta_pass = (10**(ripple_db/20) - 1) / (10**(ripple_db/20) + 1)
-    delta_stop = 10**(-atten_db/20)
-
-    n_est = int((atten_db - 7.95) / (14.36 * delta_f / sample_rate)) + 1
-    n = max(n_est - 20, 5) | 1
-
-    for _ in range(300):
-        n |= 1
-        h = sp.signal.remez(n, [0, f_pass, f_stop, sample_rate/2], [1, 0],
-                          weight=[1/delta_pass, 1/delta_stop], fs=sample_rate)
-        w, H = sp.signal.freqz(h, worN=4000, fs=sample_rate)
-        pass_mask = w <= f_pass
-        stop_mask = w >= f_stop
-        max_pass_ripple_db = 20*np.log10(np.max(np.abs(np.abs(H[pass_mask]) \
-                                         - 1)) + 1e-16)
-        max_stop_db = 20*np.log10(np.max(np.abs(H[stop_mask])) + 1e-16)
-        if max_pass_ripple_db <= ripple_db and max_stop_db <= -atten_db:
-            return h
-        n += 2
-    raise RuntimeError("design_fir_lowpass does nor converge.")
-
-
-class FIRDecimator:
-    """
-    Decimates a continuous complex baseband IQ data stream (e.g., complex64) by
-    a factor of 2, using a linear-phase FIR filter for alias suppression.
-    Efficiency: Polyphase decomposition into two subfilters (half the number of
-    taps, half the rate) instead of “filter fully, then discard” -> approx. 2x
-    less computational effort. Streaming via lfilter with persistent zi state.
-    """
-
-    def __init__(self, sample_rate, f_pass,
-                 f_stop=None,
-                 ripple_db=0.5,
-                 atten_db=60):
-        self.sample_rate = sample_rate
-        if f_stop is None:
-            f_stop = sample_rate / 4.0
-        if f_stop > sample_rate / 4.0 + 1e-6:
-            raise ValueError("FIRDecimator: f_stop larger than sample_rate/4.")
-
-        h = design_fir_lowpass(sample_rate,f_pass,f_stop,ripple_db,atten_db)
-        if len(h) % 2 == 0:
-            h = sp.signal.remez(len(h)+1, [0, f_pass, f_stop, sample_rate/2],\
-                                          [1, 0], fs=sample_rate)
-
-        self.h = h
-        self.numtaps = len(h)
-        self.f_pass = f_pass
-        self.f_stop = f_stop
-        self.group_delay_samples = (self.numtaps - 1) / 2
-
-        self.h_even = h[0::2].astype(np.float64)
-        self.h_odd = h[1::2].astype(np.float64)
-
-        self._zi_even = (sp.signal.lfilter_zi(self.h_even,
-                         [1.0]) * 0).astype(np.complex64)
-        self._zi_odd = (sp.signal.lfilter_zi(self.h_odd, \
-                                             [1.0]) * 0).astype(np.complex64)
-        self._last_odd_branch_sample = np.complex64(0)
-
-    def process(self, x):
-        x = np.asarray(x, dtype=np.complex64)
-        if len(x) % 2 != 0:
-            raise ValueError("FIRDecimator: need even block length.")
-        if len(x) == 0:
-            return x
-
-        x_even = x[0::2]
-        x_odd = x[1::2]
-        a, self._zi_even = sp.signal.lfilter(self.h_even, [1.0],
-                                             x_even, zi=self._zi_even)
-        b, self._zi_odd = sp.signal.lfilter(self.h_odd, [1.0], x_odd,
-                                            zi=self._zi_odd)
-        b_delayed = np.empty_like(b)
-        b_delayed[0] = self._last_odd_branch_sample
-        b_delayed[1:] = b[:-1]
-        self._last_odd_branch_sample = b[-1]
-
-        y = a + b_delayed
-        return y.astype(np.complex64)
-
-    def reset(self):
-        self._zi_even = self._zi_even * 0
-        self._zi_odd = self._zi_odd * 0
-        self._last_odd_branch_sample = np.complex64(0)
-
-
 # ----------- Streaming real-time data ---------------------------------------
 
 async def streamLive():
@@ -361,14 +259,11 @@ async def streamLive():
             MEAS_RUNNING = False
             return
 
-        factor = 1
-        if SMP_CODE==5000:
-            factor = 2
-            if FIR_FILTER:
-                dec = FIRDecimator(2*SMP_RATE, f_pass=1.5e6)
+        bitPacking = BIT_PACK if SMP_CODE > 6000 else NO_BIT_PACK
+        sdr.set_packing(bitPacking)
         sdr.set_rf_bias(RF_BIAS)
         sdr.set_sample_type(dev.AIRSPY_SAMPLE_FLOAT32_IQ)
-        sdr.set_samplerate(factor*SMP_RATE)
+        sdr.set_samplerate(SMP_RATE)
         sdr.set_frequency(GPS_FREQ_L1)
         sdr.set_lna_gain(LNA_GAIN)
         sdr.set_mixer_gain(MIXER_GAIN)
@@ -386,14 +281,9 @@ async def streamLive():
         try:
             while MEAS_RUNNING:
                 sno += 1
-                samples = sdr.get_samples(factor*SMP_STREAM)
+                samples = sdr.get_samples(SMP_STREAM)
                 if samples is not None:
                     if sno>skipStreams:
-                        if SMP_CODE==5000 and samples is not dev.DROPPED:
-                            if FIR_FILTER:
-                                samples = dec.process(samples)
-                            else:
-                                samples = samples[0::2]
                         pushToBuffer(samples)
                 else:
                     await asyncio.sleep(ASYNCIO_SLEEP_TIME)
@@ -452,35 +342,20 @@ async def streamData(path,dataFile):
                     await asyncio.sleep(ASYNCIO_SLEEP_TIME)
 
         if RECEIVER==AIRSPY_R2:
-            factor = 1
-            if SMP_CODE==5000:
-                factor = 2
-                if FIR_FILTER:
-                    dec = FIRDecimator(2*SMP_RATE, f_pass=1.5e6)
-
             with open(path+dataFile,'rb') as f1:
                 while k <= skipStreams:
                     rawData = np.fromfile(f1,dtype=np.int16,
-                                        count=factor*2*SMP_STREAM)
+                                        count=2*SMP_STREAM)
                     k += 1
 
                 while MEAS_RUNNING:
                     if NBUF < 1:
                         rawData = np.fromfile(f1, dtype=np.int16,
-                                            count=factor*2*SMP_STREAM)
+                                            count=2*SMP_STREAM)
 
-                        if len(rawData)==factor*2*SMP_STREAM:
-                            if factor==1:
-                                samples = (rawData[0::2].astype(np.float32)
-                                    + 1j * rawData[1::2].astype(np.float32))
-                            else:
-                                if FIR_FILTER:
-                                    samples = (rawData[0::2].astype(np.float32)
-                                       + 1j * rawData[1::2].astype(np.float32))
-                                    samples = dec.process(samples)
-                                else:
-                                    samples = (rawData[0::4].astype(np.float32)
-                                       + 1j * rawData[1::4].astype(np.float32))
+                        if len(rawData)==2*SMP_STREAM:
+                            samples = (rawData[0::2].astype(np.float32)
+                                + 1j * rawData[1::2].astype(np.float32))
                             pushToBuffer(samples/1000)
                         else:
                             MEAS_RUNNING = False
