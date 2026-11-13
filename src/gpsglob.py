@@ -9,10 +9,10 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
 # ========== supported devices ===============================================
 
-RTL_SDR    = 0               # (1,3) id of receiver RTL-SDR
-AIRSPY_R2  = 1               # (1,3) id of receiver Airspy R2
-RTL_SMP_RATES = (2048,2400)  # (1,3) kS/s; possible sample rates of RTL-SDR
-AR2_SMP_RATES = (2500,10000) # (1,3) kS/s; possible sample rates of Airspy R2
+RTL_SDR = 0                       # (1,3) id of receiver RTL-SDR
+AIRSPY  = 1                       # (1,3) id of receiver Airspy
+RTL_SMP_RATES = (2048,2304,2400)  # (1,3) kS/s; sample rates (max 4 entries)
+SPY_SMP_RATES = (2500,6000,10000) # (1,3) kS/s; sample rates (max 4 entries)
 
 # ---- parameters for measurement --------------------------------------------
 
@@ -28,7 +28,7 @@ SKIP_DATA = 0.1            # (1,2) in sec; skip initial samples
 SWEEP_INTERVAL = 0         # (2) in s; period for searching new sats, 0=never
 MIN_SAT = 3                # (2) min number of sats for positioning;
                            # typically 4; 3 is possible if CONF_HEIGHT=True
-MAX_SAT = 11               # (1,2) max number of satellites
+MAX_SAT = 12               # (1,2) max number of satellites
 EXCLUDE_SAT = ()           # (1,2) PRN list; exclude sats (e.g. unhealthy)
 
 # ---- saving and loading data -----------------------------------------------

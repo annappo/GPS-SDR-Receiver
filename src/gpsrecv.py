@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
-    RECEIVER,RTL_SDR,AIRSPY_R2,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_DATA,
+    RECEIVER,RTL_SDR,AIRSPY,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_DATA,
     MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,RTL_FREQ_CORR,
     CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,UDP_IP,UDP_PORT,UDP_PORT_2,UDP_BUFSIZE_2,
     SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH
@@ -86,7 +86,7 @@ GPS_FREQ_L1 = 1575.42e6  # in Hz, L1 band of GPS
 SDR_GAIN = 50               # tuner gain in dB
 SDR_BANDWIDTH = 0           # tuner bandwidth
 
-# --- Airspy R2 --------------------------------------------------------------
+# --- Airspy -----------------------------------------------------------------
 
 RF_BIAS    =  1            # bias-tee, 0 .. 1
 BIT_PACK   =  1            # bit packing 3 * 12 bit --> 2 * 16 bit
@@ -95,7 +95,7 @@ LNA_GAIN   = 14            # default 14;  tuner gain, 0 .. 15 (1. stage)
 MIXER_GAIN = 12            # default 12; mixer gain, 0 .. 15 (2. stage)
 VGA_GAIN   = 13            # default 13; general gain 0.. 15 (before ADC)
 
-# --- variables for data buffer ---------------------------------------------
+# --- variables for data buffer ----------------------------------------------
 
 MAXBUFSIZE = 16             # max. number of buffer slots for samples
 BUFFER = deque([], maxlen=MAXBUFSIZE)
@@ -249,7 +249,7 @@ async def streamLive():
                 #sdr.close()
                 #print('sdr closed')
 
-    if RECEIVER == AIRSPY_R2:
+    if RECEIVER == AIRSPY:
     
         try:
             sdr = dev.Airspy()
@@ -339,7 +339,7 @@ async def streamData(path,dataFile):
                             MEAS_RUNNING = False
                     await asyncio.sleep(ASYNCIO_SLEEP_TIME)
 
-        if RECEIVER==AIRSPY_R2:
+        if RECEIVER==AIRSPY:
             with open(path+dataFile,'rb') as f1:
                 while k <= skipStreams:
                     rawData = np.fromfile(f1,dtype=np.int16,

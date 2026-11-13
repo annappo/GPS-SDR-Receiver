@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
-    DATA_PATH,WEB_PATH,UDP_PORT,UDP_PORT_2,RTL_SDR,AIRSPY_R2,
-    RTL_SMP_RATES,AR2_SMP_RATES)
+    DATA_PATH,WEB_PATH,UDP_PORT,UDP_PORT_2,RTL_SDR,AIRSPY,
+    RTL_SMP_RATES,SPY_SMP_RATES)
 import logging
 logging.getLogger("matplotlib").setLevel(logging.ERROR)
 
@@ -855,7 +855,7 @@ class GpsUI():
             if params['RECEIVER'] == RTL_SDR:
                 params['SMP_CODE'] = RTL_SMP_RATES[rbSrRTL.index_selected]
             else:
-                params['SMP_CODE'] = AR2_SMP_RATES[rbSrAS.index_selected]
+                params['SMP_CODE'] = SPY_SMP_RATES[rbSrAS.index_selected]
             params['SMP_RATE'] = params['SMP_CODE'] * 1000
             params['NO_CODES'] = slFixTime.val
 
@@ -967,9 +967,9 @@ class GpsUI():
             if min < 3:
                 min = 3
                 slSat.set_min(3)
-            if max > 11:
-                max = 11
-                slSat.set_max(11)
+            if max > 12:
+                max = 12
+                slSat.set_max(12)
             return (min,max)
 
         def onRecv(label):
@@ -1051,7 +1051,7 @@ class GpsUI():
         # radio button receiver
         axRecv = fig_opt.add_axes(rect_Recv)
         axRecv.set_frame_on(False)
-        rbRecv = RadioButtons(axRecv,('RTL-SDR', 'Airspy R2'),
+        rbRecv = RadioButtons(axRecv,('RTL-SDR', 'Airspy'),
                              active=self.params['RECEIVER'])
         rbRecv.on_clicked(onRecv)
         self.mask['optRecv'] = (axRecv,rbRecv)
@@ -1069,18 +1069,24 @@ class GpsUI():
         self.mask['gbSmpRate'] = (frame,label)
 
         # Sample rates - two radio groups for two receivers
-        if (self.params['SMP_CODE'] == RTL_SMP_RATES[0]) \
-        or (self.params['SMP_CODE'] == AR2_SMP_RATES[0]):
-            act = 0
+        act0,act1 = 0,0
+        if self.params['RECEIVER'] == RTL_SDR:
+            for i,r in enumerate(RTL_SMP_RATES):
+                if self.params['SMP_CODE'] == r:
+                    act0 = i
         else:
-            act = 1
+            for i,r in enumerate(SPY_SMP_RATES):
+                if self.params['SMP_CODE'] == r:
+                    act1 = i
         axSrRTL = fig_opt.add_axes(rect_gbSmpRate)
-        srLst = ('%d kS/s'%(RTL_SMP_RATES[0]),'%d kS/s'%(RTL_SMP_RATES[1]))
-        rbSrRTL = RadioButtons(axSrRTL,srLst,active=act)
+        srLst = ['%d kS/s'%(r) for r in RTL_SMP_RATES]
+        layout = None if len(RTL_SMP_RATES)<3 else (2,2)
+        rbSrRTL = RadioButtons(axSrRTL,srLst,layout=layout,active=act0)
         self.mask['optSrRTL'] = (axSrRTL,rbSrRTL)
         axSrAS = fig_opt.add_axes(rect_gbSmpRate)
-        srLst = ('%d kS/s'%(AR2_SMP_RATES[0]),'%d kS/s'%(AR2_SMP_RATES[1]))
-        rbSrAS = RadioButtons(axSrAS,srLst,active=act)
+        srLst = ['%d kS/s'%(r) for r in SPY_SMP_RATES]
+        layout = None if len(SPY_SMP_RATES)<3 else (2,2)
+        rbSrAS = RadioButtons(axSrAS,srLst,layout=layout,active=act1)
         self.mask['optSrAS'] = (axSrAS,rbSrAS)
         if rbRecv.index_selected==0:
             axSrAS.set_visible(False)
@@ -1127,7 +1133,7 @@ class GpsUI():
         # Range slider for MIN_SAT, MAX_SAT
         axSat = fig_opt.add_axes(rect_satRange)
         slSat = RangeSlider(axSat, 'Satellites  \nmin/max  ',
-                    valmin=1, valmax=12,
+                    valmin=1, valmax=13,
                     valinit=(self.params['MIN_SAT'],self.params['MAX_SAT']),
                     valstep=1,valfmt=' %d',orientation='horizontal')
         slSat.on_changed(onSat)
@@ -1136,7 +1142,7 @@ class GpsUI():
         # Slider for sweep interval
         axSweepDT = fig_opt.add_axes(rect_SweepDT)
         slSweepDT = Slider(axSweepDT, 'Sat search  \ninterval  ',
-                           valmin=0, valmax=20,
+                           valmin=0, valmax=15,
                            valinit=self.params['SWEEP_INTERVAL'] // 60,
                            valstep=1,
                            valfmt=' %d min',
