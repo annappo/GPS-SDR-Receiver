@@ -863,10 +863,12 @@ class GpsUI():
             filename = tbFile.text
             if params['PATH_IS_REL']:
                 filename = normpath(join(params['DATA_PATH'],filename))
-            ok = isfile(filename) or tbFile.text ==''
-            if ok:
+            fileOk = isfile(filename)
+            if fileOk:
                 params['BIN_DATA'] = basename(filename)
                 params['BIN_PATH'] = join(normpath(dirname(filename)),'')
+            ok =  fileOk or (rbData.value_selected=='Live')
+            if ok:
                 rectError(rect_File,'black')
             else:
                 rectError(rect_File,'red')
