@@ -1164,9 +1164,9 @@ class SatStream():
         self.DF = [0]                          # drift of doppler frequeny
         self.MAX_DF_DRIFT = 20/self.NO_SEC     # 20Hz/s; limit for freq change
         self.CORR_Q = 0                        # -1..+1; mean of corr results
-                                               # of last 60 sec (CORRLST_NO)
+                                               # of last 30 sec (CORRLST_NO)
         self.CORR_L = 0                        # ditto, but only last second
-        self.CORRLST_NO = 60*self.NO_SEC       # no of entries in CORRLST
+        self.CORRLST_NO = 30*self.NO_SEC       # no of entries in CORRLST
         self.CORRLST = [0]                     # codePhase correlations
         self.REP_SWEEP = False                 # report sweep in sent data
         self.CALC_PLOT = False                 # calc plot data of amplitude
