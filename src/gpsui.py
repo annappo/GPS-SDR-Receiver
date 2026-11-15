@@ -1289,7 +1289,7 @@ class GpsUI():
         xmin,xmax = self.axPos.get_xlim()
         if xmax-xmin > SCALE_THRES:
             xt,dec = self.linScale(xmin,xmax)
-            xtl = 0.001*np.round(xt,dec)
+            xtl = np.round(xt/1000.0,dec+3)
             self.axPos.set_xticks(xt,xtl)
             self.axPos.set_xlabel('Distance (East) / km')
         else:
@@ -1305,7 +1305,7 @@ class GpsUI():
         ymin,ymax = self.axPos.get_ylim()
         if ymax-ymin > SCALE_THRES:
             yt,dec = self.linScale(ymin,ymax)
-            ytl = 0.001*np.round(yt,dec)
+            ytl = np.round(yt/1000.0,dec+3)
             self.axPos.set_yticks(yt,ytl)
             self.axPos.set_ylabel('Distance (North) / km')
         else:
