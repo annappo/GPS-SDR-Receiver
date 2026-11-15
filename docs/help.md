@@ -1,7 +1,7 @@
 ---
 title: Help on GPS-SDR-Receiver
 author: Andreas Naber
-date: 2026-10-20
+date: 2026-11-15
 toc-title: Table of Contents
 header-includes: |
   <style>
@@ -123,7 +123,7 @@ The Airspy R2 supports sample rates of 2500 kS/s (10 MB/s) and 10000 kS/s (40 MB
 - *Skip first data*: The first measurement data can be skipped, e.g. to avoid initial receiver drift. This setting can also be used to restrict the data range when evaluating saved IQ data. 
 
 ### IQ / Pickle file
-If *IQ data* or *Pickle data* mode is used, the name of the corresponding data file must be entered here. The path to the file can be given relative to the data folder if the corresponding checkbox is ticked.
+If *IQ data* or *Pickle data* mode is used, the name of the corresponding data file must be entered here. The path to the file can be given relative to the data folder if the corresponding checkbox is ticked. The textbox can be cleared with `ctrl+d` and the clipboard shortcuts `ctrl+x` and `ctrl+v` can be used.
 
 ### Positioning
 

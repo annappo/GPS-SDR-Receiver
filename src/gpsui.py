@@ -818,10 +818,12 @@ class GpsUI():
                     clipboard_text = pyperclip.paste()
                     new_text = tbFile.text + clipboard_text
                     tbFile.set_val(new_text)
-                    # tbFile.text_disp.set_text(new_text) no on_submit!
                     fig_opt.canvas.draw_idle()
-                if event.key == 'ctrl+x' or event.key == 'cmd+x':
+                elif event.key == 'ctrl+x' or event.key == 'cmd+x':
                     pyperclip.copy(tbFile.text)
+                    tbFile.set_val('')
+                    fig_opt.canvas.draw_idle()
+                elif event.key == 'ctrl+d' or event.key == 'cmd+d':
                     tbFile.set_val('')
                     fig_opt.canvas.draw_idle()
 
