@@ -252,7 +252,7 @@ def saveGeoTrack(geoTrack,path):
         gpx_segment.points.append(gpxpy.gpx.GPXTrackPoint(
                                   lon,lat, elevation=elev))
     try:
-        with open(f'{path}{saveDate}_gpsTrack.gpx','w') as file:
+        with open(f'{path}{saveDate}.gpx','w') as file:
             file.write(gpx.to_xml())
 
     except:
