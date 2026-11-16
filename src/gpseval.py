@@ -219,7 +219,7 @@ def loadParameters(path):
 # ----------- Save Positions, Frames and CodePhases --------------------------
 
 def saveResults(path):
-    saveDate = datetime.now().strftime("%d%m%y_%H%M")
+    saveDate = datetime.datetime.now().strftime("%d%m%y_%H%M")
 
     try:
         with open(f'{path}{saveDate}_Subframes.json','w') as file:
@@ -241,7 +241,7 @@ def saveResults(path):
 
 
 def saveGeoTrack(geoTrack,path):
-    saveDate = datetime.now().strftime("%d%m%y_%H%M")
+    saveDate = datetime.datetime.now().strftime("%d%m%y_%H%M")
     gpx = gpxpy.gpx.GPX()
     gpx_track = gpxpy.gpx.GPXTrack()
     gpx.tracks.append(gpx_track)
