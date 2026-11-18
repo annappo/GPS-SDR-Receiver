@@ -31,6 +31,8 @@ EPHEM_FILE = 'ephem.json'    # filename of saved ephemerides
 BIN_PATH = DATA_PATH         # path to IQ and pickle data
 PATH_IS_REL = True           # if True add filename to DATA_PATH in GUI
 
+SAVE_LOC_TRACK = False       # if True all position fixes are saved as JSON
+
 # --- global lists and dictionairies ------------------------------------------
 
 # SMP_STREAM is not an independent parameter (NO_CODES*SMP_CODE)
@@ -255,6 +257,19 @@ def saveGeoTrack(geoTrack,path):
         with open(f'{path}{saveDate}.gpx','w') as file:
             file.write(gpx.to_xml())
 
+    except:
+        printException()
+        
+        
+def saveLocTrack(locTrack,meanSecTrack,path):
+    saveDate = datetime.datetime.now().strftime("%d%m%y_%H%M")
+    
+    try:
+        with open(f'{path}{saveDate}_AllPos.json','w') as file:
+            json.dump(locTrack,file,indent=2,cls=MyEncoder)
+
+        with open(f'{path}{saveDate}_MeanPos.json','w') as file:
+            json.dump(meanSecTrack,file,indent=2,cls=MyEncoder)
     except:
         printException()
 
@@ -776,6 +791,8 @@ def processData(params):
                     saveResults(DATA_PATH)
                 if SAVE_TRACK:
                     saveGeoTrack(geoSecTrack,DATA_PATH)
+                if SAVE_LOC_TRACK:
+                    saveLocTrack(locTrack,meanSecTrack,DATA_PATH)
                 if SAVE_EPHEM:
                     saveEphemerides(DATA_PATH,EPHEM_FILE,gpsTime)
                 gpsUI.activateWidgets(True)
