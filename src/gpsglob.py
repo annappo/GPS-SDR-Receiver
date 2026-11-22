@@ -87,7 +87,6 @@ IP_EVAL = '127.0.0.1'      # (1) IP address of computer running gpseval;
                            # default is local (127.0.0.1)
 PORT_EVAL = 61431          # (1,2,3) port for sending to gpseval
                            # set to 49152 - 65536 if already assigned
-PORT_RECV = PORT_EVAL + 1  # (1,2,3) port for sending to gpsrecv
 UDP_BUF_DATA = 65504       # (2) max payload for udp messages
 UDP_BUF_MSG = 1024         # (1,2) buffer size for single commands
 IP_ALL = ''                # (2) gpseval accepts data from all IP addresses

@@ -750,7 +750,7 @@ def processData(params):
 
             if trigSweep or (swpTime>=SWEEP_INTERVAL and SWEEP_INTERVAL>0):
                 if recvAddr is not None:
-                    sockUDP.sendto(b'SWEEP',(recvAddr[0],PORT_RECV))
+                    sockUDP.sendto(b'SWEEP',recvAddr)
                 swpTime = 0
 
             if not evalStarted and trigStart:
@@ -767,8 +767,7 @@ def processData(params):
                 else:
                     pckMeasParam = pickle.dumps(params)
                     if recvAddr is not None:
-                        sockUDP.sendto(b'START'+pckMeasParam,
-                                       (recvAddr[0],PORT_RECV))
+                        sockUDP.sendto(b'START'+pckMeasParam,recvAddr)
                 if trigStart:
                     gpsUI.activateWidgets(False)
                     evalStarted = True
@@ -777,7 +776,7 @@ def processData(params):
             if trigStop:
                 evalStarted = False
                 if recvAddr is not None:
-                    sockUDP.sendto(b'STOP',(recvAddr[0],PORT_RECV))
+                    sockUDP.sendto(b'STOP',recvAddr)
                 if SAVE_EVAL_RES:
                     saveResults(locTrack,meanSecTrack,DATA_PATH)
                 if SAVE_TRACK:
@@ -788,7 +787,7 @@ def processData(params):
 
             if trigClose:
                 if recvAddr is not None:
-                    sockUDP.sendto(b'CLOSE',(recvAddr[0],PORT_RECV))
+                    sockUDP.sendto(b'CLOSE',recvAddr)
                 MEAS_RUNNING = False
 
             gpsUI.setPrintScale(meanSec,zoom)
@@ -797,7 +796,7 @@ def processData(params):
     except BaseException:
         printException()
         if recvAddr is not None:
-            sockUDP.sendto(b'CLOSE',(recvAddr[0],PORT_RECV))
+            sockUDP.sendto(b'CLOSE',recvAddr)
 
     else:
         params = gpsUI.params.copy()

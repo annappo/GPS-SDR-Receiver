@@ -4,7 +4,7 @@
 from gpsglob import (
     RECEIVER,RTL_SDR,AIRSPY,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_DATA,
     MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,RTL_FREQ_CORR,
-    CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,IP_EVAL,PORT_EVAL,PORT_RECV,UDP_BUF_MSG,
+    CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,IP_EVAL,PORT_EVAL,UDP_BUF_MSG,
     SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH
     )
 import asyncio
@@ -27,6 +27,7 @@ import linecache
 import sys
 import platform
 import argparse
+import ipaddress
 
 
 # ======== global variables ==================================================
@@ -763,7 +764,6 @@ async def main():
         raise ValueError("Value for NO_CODES is not available")
 
     sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sockUDP.bind(('', PORT_RECV))          # accept all
     sockUDP.setblocking(0)                 # no blocking
 
     msg = ''
@@ -785,7 +785,7 @@ async def main():
                 CLOSE_RECV = True
 
             else:
-                # dummy message to send IP address to gpseval
+                # dummy message to send address to gpseval
                 sockUDP.sendto(b'addr', (IP_EVAL, PORT_EVAL))
                 time.sleep(UDP_SLEEP_TIME)   # wait for gpseval
 
