@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
-    DATA_PATH,WEB_PATH,PORT_EVAL,RTL_SDR,AIRSPY,
+    DATA_PATH,WEB_PATH,PORT_MIN,PORT_MAX,RTL_SDR,AIRSPY,
     RTL_SMP_RATES,SPY_SMP_RATES)
 import logging
 logging.getLogger("matplotlib").setLevel(logging.ERROR)
@@ -67,19 +67,15 @@ MAP_LP_COL = 'blue'        # color of marker for last position on map
 # ----- find free port for Webserver -----------------------------------------
 
 def find_free_port():
-    port = 49152
-
-    while port < 65535:
-        if port == PORT_EVAL:
-            port += 1
-            continue
+    port = PORT_MIN
+    while port < PORT_MAX:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             try:
                 s.bind(("127.0.0.1", port))
+                return port
             except OSError:
                 port += 1
                 continue
-        return port
 
     raise RuntimeError("No free port for Server available")
 

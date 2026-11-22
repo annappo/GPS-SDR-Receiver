@@ -5,7 +5,7 @@ from gpsglob import (
     RECEIVER,RTL_SDR,AIRSPY,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_DATA,
     MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,RTL_FREQ_CORR,
     CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,IP_EVAL,PORT_EVAL,UDP_BUF_MSG,
-    SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH
+    PORT_MIN,PORT_MAX,SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH
     )
 import asyncio
 import numpy as np
@@ -832,6 +832,8 @@ async def main():
                 if not CLOSE_RECV:
                     print('\nWaiting for start signal from IP %s\n'%(IP_EVAL))
 
+    except BaseException:
+        printException()
     finally:
         sockUDP.close()
         print('udp socket closed')
@@ -842,12 +844,27 @@ async def main():
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("-ip", type=str, help="IP address of gpseval.py")
+    parser.add_argument("--ip",type=str,
+                        help="IP address of gpseval.py")
+    parser.add_argument("--port", type=int,
+                        help="UDP port number of gpseval.py")
 
     args = parser.parse_args()
 
-    if args.ip is not None:
-        IP_EVAL = args.ip
+    try:
+        if args.ip is not None:
+            ipaddress.ip_address(args.ip)
+            IP_EVAL = args.ip
+
+        if args.port is not None:
+            if args.port<PORT_MIN or args.port>PORT_MAX:
+                raise ValueError(f"PORT must be in range {PORT_MIN} " +
+                                 f"to {PORT_MAX}\n")
+            PORT_EVAL = args.port
+
+    except Exception as e:
+        print('error:',e)
+        exit(1)
 
     mp.set_start_method('spawn')   # default in POSIX is 'fork'
 

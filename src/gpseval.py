@@ -811,22 +811,30 @@ def processData(params):
 if __name__=='__main__':
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("-p", type=str, help="path to parameter file (JSON)")
+    parser.add_argument("--param", type=str,
+                        help="path to parameter file (JSON)")
+    parser.add_argument("--port", type=int,
+                        help="UDP port number")
     params = None
 
     args = parser.parse_args()
 
-    if args.p is not None:
-
+    if args.param is not None:
         try:
-            with open(args.p, "r") as f:
-                p = json.load(f)
+            with open(args.param, "r") as f:
+                params = json.load(f)
 
         except FileNotFoundError:
-            print(f"Error: File '{args.p}' not found\n")
+            print(f"error: file '{args.param}' not found\n")
+            exit(1)
         except json.JSONDecodeError:
-            print(f"Error: '{args.p}' is not a valid JSON file.\n")
-        else:
-            params = p
+            print(f"error: '{args.param}' is not a valid JSON file.\n")
+            exit(1)
+
+    if args.port is not None:
+        if args.port<PORT_MIN or args.port>PORT_MAX:
+            print(f"error: PORT must be in range {PORT_MIN} to {PORT_MAX}\n")
+            exit(1)
+        PORT_EVAL = args.port
 
     processData(params)
