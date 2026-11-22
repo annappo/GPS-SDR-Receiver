@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
-    DATA_PATH,WEB_PATH,UDP_PORT,UDP_PORT_2,RTL_SDR,AIRSPY,
+    DATA_PATH,WEB_PATH,PORT_EVAL,PORT_RECV,RTL_SDR,AIRSPY,
     RTL_SMP_RATES,SPY_SMP_RATES)
 import logging
 logging.getLogger("matplotlib").setLevel(logging.ERROR)
@@ -70,7 +70,7 @@ def find_free_port():
     port = 49152
 
     while port < 65535:
-        if port in {UDP_PORT,UDP_PORT_2}:
+        if port in {PORT_EVAL,PORT_RECV}:
             port += 1
             continue
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:

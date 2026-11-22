@@ -4,7 +4,7 @@
 from gpsglob import (
     RECEIVER,RTL_SDR,AIRSPY,NO_CODES,LIVE_MEAS,MEAS_TIME,SKIP_DATA,
     MAX_SAT,EXCLUDE_SAT,SAVE_PICKLE,SEND_OVER_UDP,BIN_DATA,RTL_FREQ_CORR,
-    CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,UDP_IP,UDP_PORT,UDP_PORT_2,UDP_BUFSIZE_2,
+    CORR_AVG,CORR_MIN,SWEEP_CORR_AVG,IP_EVAL,PORT_EVAL,PORT_RECV,UDP_BUF_MSG,
     SMP_RATE,SMP_CODE,SMP_STREAM,DATA_PATH
     )
 import asyncio
@@ -712,14 +712,14 @@ async def processData(sockUDP,measParam):
                             RESULT_LIST.append(res)
                         if SEND_OVER_UDP:
                             try:
-                                sockUDP.sendto(res, (UDP_IP, UDP_PORT))
+                                sockUDP.sendto(res, (IP_EVAL, PORT_EVAL))
                             except socket.error:
                                 printException()
                         coPhLst = {}
                         skippedData = 0
 
                 try:
-                    msg,addr = sockUDP.recvfrom(UDP_BUFSIZE_2)
+                    msg,addr = sockUDP.recvfrom(UDP_BUF_MSG)
                 except ConnectionResetError:
                     pass
                 except socket.error as err:
@@ -760,17 +760,17 @@ async def main():
     global CLOSE_RECV,NO_CODES
 
     if NO_CODES not in NO_CODES_LST:
-        raise ValueError("Value of NO_CODES is not available")
+        raise ValueError("Value for NO_CODES is not available")
 
     sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sockUDP.bind(('', UDP_PORT_2))         # accept all
+    sockUDP.bind(('', PORT_RECV))          # accept all
     sockUDP.setblocking(0)                 # no blocking
 
     msg = ''
     startMeas = False
 
     if SEND_OVER_UDP:
-        print('\nWaiting for start signal from IP %s\n'%(UDP_IP))
+        print('\nWaiting for start signal from IP %s\n'%(IP_EVAL))
     elif not SAVE_PICKLE:
         print('\nNothing to do ...')
         return
@@ -786,11 +786,11 @@ async def main():
 
             else:
                 # dummy message to send IP address to gpseval
-                sockUDP.sendto(b'addr', (UDP_IP, UDP_PORT))
+                sockUDP.sendto(b'addr', (IP_EVAL, PORT_EVAL))
                 time.sleep(UDP_SLEEP_TIME)   # wait for gpseval
 
                 try:
-                    msg,addr = sockUDP.recvfrom(UDP_BUFSIZE_2)
+                    msg,addr = sockUDP.recvfrom(UDP_BUF_MSG)
                 except ConnectionResetError:
                     pass
                 except socket.error as err:
@@ -827,10 +827,10 @@ async def main():
                 await asyncio.wait_for(task1,1)
                 print('Task1 finished')
                 print(time.time()-startTime)
-                sockUDP.sendto(b'done', (UDP_IP, UDP_PORT))                
+                sockUDP.sendto(b'done', (IP_EVAL, PORT_EVAL))                
 
                 if not CLOSE_RECV:
-                    print('\nWaiting for start signal from IP %s\n'%(UDP_IP))
+                    print('\nWaiting for start signal from IP %s\n'%(IP_EVAL))
 
     finally:
         sockUDP.close()
@@ -847,7 +847,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.ip is not None:
-        UDP_IP = args.ip
+        IP_EVAL = args.ip
 
     mp.set_start_method('spawn')   # default in POSIX is 'fork'
 

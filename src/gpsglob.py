@@ -83,14 +83,14 @@ SWEEP_CORR_AVG = 4         # (1,2) similar to CORR_AVG; for sat search
 
 # ------- UDP settings -------------------------------------------------------
 
-UDP_IP = '127.0.0.1'       # (1) IP address of computer running gpseval;
+IP_EVAL = '127.0.0.1'      # (1) IP address of computer running gpseval;
                            # default is local (127.0.0.1)
-UDP_PORT = 61431           # (1,2,3) port for sending to gpseval
+PORT_EVAL = 61431          # (1,2,3) port for sending to gpseval
                            # set to 49152 - 65536 if already assigned
-UDP_PORT_2 = UDP_PORT + 1  # (1,2,3) port for sending to gpsrecv
-UDP_BUFSIZE_1 = 65504      # (2) max payload for udp messages
-UDP_BUFSIZE_2 = 1024       # (1,2) buffer size for single commands
-UDP_ALL = ''               # (2) accept all IP addresses (gpsrecv)
+PORT_RECV = PORT_EVAL + 1  # (1,2,3) port for sending to gpsrecv
+UDP_BUF_DATA = 65504       # (2) max payload for udp messages
+UDP_BUF_MSG = 1024         # (1,2) buffer size for single commands
+IP_ALL = ''                # (2) gpseval accepts data from all IP addresses
 
 # ------ further system parameters  ------------------------------------------
 
