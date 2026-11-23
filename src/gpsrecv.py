@@ -845,18 +845,12 @@ async def main():
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--ip",type=str,
-                        help="IP address of gpseval.py")
     parser.add_argument("--port", type=int,
                         help="UDP port number of gpseval.py")
 
     args = parser.parse_args()
 
     try:
-        if args.ip is not None:
-            ipaddress.ip_address(args.ip)
-            IP_EVAL = args.ip
-
         if args.port is not None:
             if args.port<PORT_MIN or args.port>PORT_MAX:
                 raise ValueError(f"PORT must be in range {PORT_MIN} " +

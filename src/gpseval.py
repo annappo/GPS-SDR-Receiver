@@ -613,7 +613,11 @@ def processData(params):
     recvAddr = None
     sockUDP = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        sockUDP.bind((IP_ALL, PORT_EVAL))      # for receiving messages
+        # Security: data is deserialized with pickle, which can execute
+        # arbitrary code when given malicious input. Default is loopback
+        # (127.0.0.1) only. Bind to a non-local address only in a trusted
+        # network and restrict access to this UDP port by firewall.
+        sockUDP.bind((IP_EVAL, PORT_EVAL))     # for receiving messages
     except:
         printException()
         plt.close()

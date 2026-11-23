@@ -83,14 +83,12 @@ SWEEP_CORR_AVG = 4         # (1,2) similar to CORR_AVG; for sat search
 
 # ------- UDP settings -------------------------------------------------------
 
-IP_EVAL = '127.0.0.1'      # (1) IP address of computer running gpseval;
-                           # default is local (127.0.0.1)
+IP_EVAL = '127.0.0.1'      # (1,2) Localhost for UDP (see README!)
 PORT_EVAL = 61431          # (1,2,3) default port of gpseval
 PORT_MIN = 49152           # (1,2,3) allowed range for PORT_EVAL
 PORT_MAX = 65535           # (1,2,3)
 UDP_BUF_DATA = 65504       # (2) max payload for udp messages
 UDP_BUF_MSG = 1024         # (1,2) buffer size for single commands
-IP_ALL = ''                # (2) gpseval accepts data from all IP addresses
 
 # ------ further system parameters  ------------------------------------------
 
