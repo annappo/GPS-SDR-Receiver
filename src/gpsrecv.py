@@ -752,7 +752,7 @@ async def processData(sockUDP,measParam):
         if SAVE_PICKLE:
             saveResults(DATA_PATH)
         closeMultiProcPool(pool)
-        print('Pool closed')
+        print('gpsrecv: pool closed')
 
 
 # --------------- Main -------------------------------------------------------
@@ -770,9 +770,9 @@ async def main():
     startMeas = False
 
     if SEND_OVER_UDP:
-        print('\nWaiting for start signal from IP %s\n'%(IP_EVAL))
+        print('\ngpsrecv: waiting for start signal from IP %s\n'%(IP_EVAL))
     elif not SAVE_PICKLE:
-        print('\nNothing to do ...')
+        print('\ngpsrecv: nothing to do ...')
         return
 
     try:
@@ -822,21 +822,22 @@ async def main():
                     task1 = loop.create_task(streamData(BIN_PATH,BIN_DATA))
 
                 await task2
-                print('Task2 finished')
+                print('gpsrecv: task2 finished')
 
                 await asyncio.wait_for(task1,1)
-                print('Task1 finished')
-                print(time.time()-startTime)
+                print('gpsrecv: task1 finished')
+                print('gpsrecv: %1.2f s' %(time.time()-startTime))
                 sockUDP.sendto(b'done', (IP_EVAL, PORT_EVAL))                
 
                 if not CLOSE_RECV:
-                    print('\nWaiting for start signal from IP %s\n'%(IP_EVAL))
+                    print('\ngpsrecv: waiting for start signal '+
+                          'from IP %s\n'%(IP_EVAL))
 
     except BaseException:
         printException()
     finally:
         sockUDP.close()
-        print('udp socket closed')
+        print('gpsrecv: udp socket closed')
 
 
 # -------- start here --------------------------------------------------------

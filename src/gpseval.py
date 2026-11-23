@@ -836,5 +836,8 @@ if __name__=='__main__':
             print(f"error: PORT must be in range {PORT_MIN} to {PORT_MAX}\n")
             exit(1)
         PORT_EVAL = args.port
+        
+    print()
+    print(f'gpseval: udp port is {PORT_EVAL}\n')
 
     processData(params)

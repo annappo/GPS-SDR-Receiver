@@ -5,6 +5,7 @@ import argparse
 from src.gpsglob import PORT_MIN,PORT_MAX,PORT_EVAL,SRC_PATH
 import random
 import socket
+import time
 
 def free_udp_port():
     port = PORT_EVAL
@@ -29,7 +30,6 @@ try:
     if args.param is not None and not os.path.isfile(args.param):
         raise ValueError(f"error: File {args.param} not found\n")
     port = free_udp_port()
-    print(f'\nUDP port is {port}')
 except Exception as e:
     print(e)
     exit(1)
@@ -37,7 +37,9 @@ except Exception as e:
 gpseval = os.path.join(SRC_PATH,'gpseval.py')
 sub_eval = subprocess.Popen([sys.executable,gpseval]+sys.argv[1:] \
                             + ["--port", str(port)])
-print(f'GPS evaluation started (PID {sub_eval.pid})')
+print(f'\nGPS evaluation started (PID {sub_eval.pid})')
+
+time.sleep(1)
 
 gpsrecv = os.path.join(SRC_PATH,'gpsrecv.py')
 sub_recv = subprocess.Popen([sys.executable,gpsrecv]+["--port", str(port)])
