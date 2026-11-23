@@ -20,27 +20,29 @@ header-includes: |
 
 ## How to run the program
 
-The program consists of two largely independent scripts. The first script, *gpsrecv.py*, receives and decodes the satellite signals. The results are serialized as *pickle* data and sent to the second script, *gpseval.py*, via the network interface (*UDP* protocol). *gpseval.py* analyzes the data and displays the results in a graphical user interface (GUI). Normally, both scripts are started together with
+The program consists of two largely independent scripts. The first script, *gpsrecv.py*, receives and decodes the satellite signals. The results are serialized as *pickle* data and sent to the second script, *gpseval.py*, via the network interface (*UDP* protocol). The script *gpseval.py* analyzes the data and displays the results in a graphical user interface (GUI). 
+
+For simplicity, both scripts are usually launched by a third script, *gpssdr.py*. This makes it possible to select an available *UDP* port for communication and to notify the *gpseval.py* and *gpsrecv.py* scripts via a command-line parameter. The startup script is called by
 
 ```
-python gpssdr.py [-h] [-p parameter-file]
+python gpssdr.py [-h] [--param <parameter-file>]
 ```
 
-Without arguments, *gpseval.py* loads the default parameter file *data/params.json*, which contains the settings made in *Options* during the previous run. An alternative parameter file can be specified with the command-line argument "-p". After initialization, *gpsrecv.py* waits for input from *gpseval.py*.
+If no arguments are provided, *gpseval.py* loads the default parameter file *data/params.json*, which contains the settings specified under *Options* during the last run. The command-line argument `--param` can be used to specify an alternative parameter file. After initialization, *gpsrecv.py* waits for input from *gpseval.py*.   
 
-In an advanced setup, *gpsrecv.py* and *gpseval.py* can be run on different computers:
+As an alternative, the scripts *gpseval.py* and *gpsrecv.py* can be started also manually in the background,
   
 ```
-python src/gpsrecv.py [-h] [-ip IP-address]         # 1st computer
+python gpseval.py [-h] [--port <UDP-port>] [--param <parameter-file>] &
 ```
 
 ```
-python src/gpseval.py [-h] [-p parameter-file]      # 2nd computer
+python gpsrecv.py [-h] [--port <UDP-port>] &
 ```
 
-The IP address of the 2nd computer must be passed to *gpsrecv.py* as a command-line argument; otherwise *gpsrecv.py* does not know where to send the data.
+If the default UDP port is already in use, you can specify an available *UDP* port in the range 49152–65535. First, run *gpseval.py* to verify this. 
 
-*Note:* Not all application parameters can be set in *Options*. To check and change these parameters, edit the file *params.json* in a text editor.   
+**Note:** Not all application parameters can be set in *Options*. To change these parameters, edit the file *params.json* in a text editor.   
 
 ## GUI
 
