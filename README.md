@@ -1,221 +1,347 @@
-# GPS-SDR-Receiver: Real-Time GPS Tracking using RTL-SDR and Python
+# GPS-SDR-Receiver: Real-Time GPS Tracking Using a Software-Defined Radio
 
 ## Overview
 
-GPS-SDR-Receiver is a Python software for real-time positioning using a low-budget USB stick (RTL-SDR) as GPS receiver. The RTL-SDR receives the radio signals of the GPS satellites on the L1 band (1575.42 MHz), digitizes them and sends the data to a computer (*Software Defined Radio*, SDR). The Python software then decodes the satellite data and determines the geodetic coordinates of the receiver position. The complex calculation in real-time is made possible by the parallel use of all available processor cores of the computer. The GPS track as well as information about the observed satellites is displayed on a graphical user interface and updated every second.
+GPS-SDR-Receiver is a Python program for real-time positioning that uses a low-cost RTL-SDR or Airspy device to receive the radio signals of GPS satellites (L1 band). The signals of the available satellites are digitized, transferred to a computer, and decoded in real time (*software-defined radio*). The geodetic coordinates of the receiver position are calculated, and the GPS track as well as information about the observed satellites are displayed and updated every second. The algorithms for decoding the GPS signals and computing the position fix were implemented from scratch to keep the code easy to understand and to minimize dependencies.
 
 ## Table of Contents
 
-- [Features](#Features)
-- [Requirements](#Requirements)
-- [Help & Docs](#Help-&-Docs)
-- [Installation](#Installation)
-- [How to run the program](#How-to-run-the-program)
-- [Jupyter notebook](#Jupyter-notebook)
-- [Visualization and GUI](#Visualization-and-GUI)
-- [Screenshot](#Screenshot)
-- [Test run with sample data](#Test-run-with-sample-data)
-- [Windows, Linux or MacOS?](#Windows,-Linux-or-MacOS?)
-- [RTL-SDR](#RTL-SDR)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+    - [Drivers and Libraries](#drivers-and-libraries)
+    - [Program Code](#program-code)
+- [Usage](#usage)
+    - [Command Line](#command-line)
+    - [User Interface](#user-interface)
+    - [First Run](#first-run)
+- [SDR Devices](#sdr-devices)
+    - [RTL-SDR](#rtl-sdr)
+    - [Airspy](#airspy)
+    - [GPS Antenna](#gps-antenna)
+    - [Performance](#performance)
+- [Tips for Good Reception](#tips-for-good-reception)
+- [Documentation](#documentation)
+- [License](#license)
 
 ## Features
 
-- Depending on the computer system up to 12 satellites are used for positioning in real-time.
-- Typically the receiver position is measured every 32 ms. With powerful computers, 16 ms or 8 ms are also possible.
-- A mean position is determined every second with a standard deviation of 1-5 m depending on the number of used satellites.
-- The accuracy of the mean position is in the range of 1-10 m. Larger deviations are obtained when the number of active satellites falls below 6. Better results are achieved with 10 or more satellites. However, since transient signal delays in the atmosphere are not accounted for, the systematic deviation can exceed 20 m in rare cases.
+- Cross-platform (Windows, macOS, Linux)
+- Real-time positioning with up to 12 satellites, using all available processor cores
+- Support for RTL-SDR and Airspy receivers with selectable sample rates
+- Position updates every 8–50 ms, depending on the performance of the computer
+- Mean position calculated every second, with a standard deviation down to ~0.5 m depending on the receiver and the number of satellites used
+- GUI with an *Options* menu, a *Help* page, satellite information, live receiver position, and GPS track
+- Track and *heat map* display on Leaflet/OpenStreetMap in a web browser (requires an internet connection)
+
+> **What's new in 2.0:** Airspy device support, multiple measurements without restarting, an *Options* menu replacing manual edits of the parameters in `gpsglob.py`, periodic satellite search, a *Help* page, and a *heat map* of all calculated positions.
+> See the [Changelog](CHANGELOG.md) for the full list of changes.
 
 ## Requirements
 
-The program runs in Python 3.11.6 or higher and has been tested on Ubuntu 24.04, Windows 10 & 11, and MacOs 15. 
+GPS-SDR-Receiver requires Python 3.11 or higher. It has been successfully tested on Ubuntu 24.04, Windows 10 and 11, and macOS 15, 26, and 27.
 
-To use the program, you need
+To use the program, you need:
 
-- an installation of the Python code --> [Installation](#Installation) 
-- an RTL-SDR device and a GPS antenna --> [RTL-SDR](#RTL-SDR)
+- an RTL-SDR or Airspy receiver and a GPS antenna (see [SDR Devices](#sdr-devices))
+- the drivers and libraries for your receiver (see [Drivers and Libraries](#drivers-and-libraries))
+- the Python code and its dependencies (see [Program Code](#program-code))
 
-If you do not have an RTL-SDR for real-time measurements, you can try out the program using the sample data provided in the data folder (see [Test run with sample data](#Test-run-with-sample-data)).
-
-
-## Help & Docs
-
-The program code is documented in detail as part of an interactive tutorial (Jupyter notebook) published on Github:
-
-https://github.com/annappo/GPS-Tutorial
-
-The tutorial is intended as an introduction to satellite navigation. The systematic approach with a step-by-step description of the basics is well suited as accompanying material for introductory courses at colleges or universities. The focus is on the development of Python code for measuring and decoding GPS data. For beginners, help is provided for installing the software.
+If you do not have an SDR device yet, you can try out the program with the sample data provided in the `data` folder (see [First Run](#first-run)).
 
 ## Installation
 
-The files and folders of the project are organized in the following way:
+### Drivers and Libraries
 
-    .
-    ├── LICENSE
-    ├── README.md
-    ├── requirements.txt
-    ├── gpssdr.py
-    ├── src
-    │   ├── __init__.py
-    │   ├── cacodes.py
-    │   ├── gpsbin.py
-    │   ├── gpseval.ipynb
-    │   ├── gpseval.py
-    │   ├── gpsglob.py
-    │   ├── gpslib.py
-    │   ├── gpsrecv.py
-    │   └── gpsui.py
-    └── data
-        ├── Screenshot.png
-        └── test.bin
+#### Linux
 
-Simply copy all files to a directory of your choice by retaining the given folder structure. This can be done by downloading the project as ZIP file or by cloning the repository, 
+Depending on the Linux distribution and the pre-installed software, the RTL-SDR receiver may be blocked or inaccessible. On *Debian* and *Ubuntu*, such problems can usually be avoided by installing the package `rtl-sdr`, which includes the library `librtlsdr`:
 
 ```
-git clone https://github.com/annappo/GPS-SDR-Receiver
+sudo apt install rtl-sdr
 ```
 
-Furthermore, the following modules are required:
- 
-        pyrtlsdr[lib]    # Python interface to librtlsdr
-        setuptools       # required by pyrtlsdr
-        numpy            # library for scientific computing
-        scipy            # ditto
-        gpxpy            # library of GPS track exchange format
-        matplotlib       # graphical user interface and plots
-        folium           # visualization of tracks on OpenStreetMap
-        PyQt5            # set of Python bindings for Qt v5
+The package installs suitable *udev rules* and a blacklist that prevents the kernel's DVB-T drivers from claiming the RTL-SDR. With a connected device, the command-line tool `rtl_test` can be used to check the installation.
 
-If these modules are not yet available on your system, it is recommended to use a virtual environment for installation, e.g. 
+Alternatively, copy the required [udev rules](https://gitea.osmocom.org/sdr/rtl-sdr/src/branch/master/rtl-sdr.rules) to `/etc/udev/rules.d/` and create the blacklist manually:
 
 ```
-python -m venv (env name)
+echo -e "\nblacklist dvb_usb_rtl28xxu\nblacklist rtl2832\nblacklist rtl2830" | sudo tee -a /etc/modprobe.d/rtl_blacklist.conf
 ```
 
-After activation of the virtual environment, all modules can be installed at once by 
+*Airspy* receivers require two packages:
 
 ```
-pip install -r requirements.txt
+sudo apt install airspy libairspy0
 ```
 
-For a manual installation of single modules use
+With an *Airspy* device connected, the installation can be checked with `airspy_info`.
+
+It is generally recommended to install the required Python modules in a virtual environment (e.g., `venv` or `conda`). However, this is not always possible. On a Raspberry Pi, for example, it was necessary to install some of the modules through the package manager:
 
 ```
-pip install (module name)
+sudo apt install python3-<module-name>
 ```
 
-On the MacOS operating system, Python and most of the required modules can be installed with the [HomeBrew](https://brew.sh) package manager. To access the RTL-SDR via the USB interface, the driver libusb is required, which is also installed with Homebrew. Please note that the maximum UDP message length on MacOS (default is 9216 Byte) must be increased, e.g. by 
+Such *system site packages* can be used together with a virtual environment if this is specified when the environment is created (see [Program Code](#program-code)).
+
+#### Windows
+
+On Windows, a WinUSB driver is required to access the RTL-SDR receiver. It can be installed with the [Zadig](https://zadig.akeo.ie/) software. Please read the [instructions](https://github.com/pbatard/libwdi/wiki/Zadig) carefully before installing.
+
+*Airspy* receivers require the libraries `airspy.dll`, `libusb-1.0.dll`, and `pthreadVC2.dll`, which are included in the [latest firmware release](https://github.com/airspy/airspyone_firmware/releases/tag/v1.0.0-rc10-6). Copy these files to the default folder `C:\Airspy` so that they are found by the wrapper `devlib.py`. If you prefer a different folder, adjust the parameter `DLL_DIR` in `data/params.json`.
+
+If Python is not yet installed on your system, you can obtain an installer from [python.org](https://www.python.org) or [WinPython](https://winpython.github.io). WinPython has the advantage of being portable (it does not change any system settings), but it requires considerably more disk space.
+
+#### WSL
+
+GPS-SDR-Receiver runs on Windows without problems, but it turned out to run almost twice as fast under the *Windows Subsystem for Linux* (WSL). The [installation of WSL](https://learn.microsoft.com/en-us/windows/wsl/install) and the required [access to USB devices](https://learn.microsoft.com/en-us/windows/wsl/connect-usb) are well documented and usually pose no difficulties. Several system settings of the Linux subsystem can be adjusted in Windows with the *WSL Settings* app.
+
+On the author's system, using the Qt platform required additional libraries for the *xcb* plugin. They can be installed with:
+
+```
+sudo apt-get install '^libxcb.*-dev' libx11-xcb-dev libglu1-mesa-dev libxrender-dev libxi-dev libxkbcommon-dev libxkbcommon-x11-dev
+```
+
+For the installation of the receiver libraries, see [Linux](#linux).
+
+#### macOS
+
+Installation on macOS requires the *Xcode Command Line Tools* from Apple, which are installed in a terminal with:
+
+```
+xcode-select --install
+```
+
+To install software that is not available through the Apple App Store, use the package manager [Homebrew](https://brew.sh):
+
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+Python and the required receiver libraries are then installed with:
+
+```
+brew install python libusb airspy
+```
+
+For GPS-SDR-Receiver to work correctly on macOS, the maximum UDP datagram size must be increased (the default is 9216 bytes):
 
 ```
 sudo sysctl -w net.inet.udp.maxdgram=65500
 ```
 
-An installation on Windows requires a WinUSB driver for accessing the RTL-SDR. This is installed using the [Zadig](https://zadig.akeo.ie/) software. Read the [Instructions](https://github.com/pbatard/libwdi/wiki/Zadig) carefully before installation. 
+Note that this setting is not persistent and must be repeated after a reboot.
 
-Depending on the operating system or Python distribution used, problems may occur, especially when installing the RTL-SDR drivers. You can find help on this in the GPS tutorial (see [Help & Docs](#Help-&-Docs)).
-	
-## How to run the program
+### Program Code
 
-The program code consists of two largely independent parts. The script *gpsrecv.py* receives and decodes the satellite signals. The results are serialized as *pickle* data and transferred to the script *gpseval.py* via the network interface (*UDP* protocol). The data is analyzed and the results displayed on a graphical user interface (GUI). Both scripts are started together by 
+The files and folders of the project are organized as follows:
 
 ```
-python gpssdr.py
+.
+├── LICENSE
+├── README.md
+├── CHANGELOG.md
+├── requirements.txt
+├── gpssdr.py
+├── src/
+│   ├── __init__.py
+│   ├── cacodes.py
+│   ├── devlib.py
+│   ├── gpsbin.py
+│   ├── gpseval.py
+│   ├── gpsglob.py
+│   ├── gpslib.py
+│   ├── gpsrecv.py
+│   └── gpsui.py
+├── docs/
+│   ├── RTLSDR_vs_AIRSPY.png
+│   ├── Screenshot.png
+│   └── help.md
+├── web/
+│   └── help.html
+└── data/
+    └── rtlsdr.iq8
 ```
 
-The relevant parameters of the program are defined as global variables in the module *gpsglob*. Before running the program, the values should be checked and changed if necessary. In particular, the settings of the following variables should be inspected (indicated here with default values):
-
-    MEAS_TIME = 6000        # measurement time in seconds
-    LIVE_MEAS = False       # True for real-time tracking 
-    BIN_DATA = 'test.bin'   # filename for IQ data
-    SAVE_TRACK = False      # save track of fixed positions as gpx file 
-    REL_PATH = '../data'    # folder for loading and saving data given
-                            # as relative path to 'src' directory
-    SDR_FREQCORR = 0        # in ppm; offset correction of RTL-SDR
-    UDP_PORT = 61431        # two consecutive ports for data transfer
-    MAX_SAT = 11            # max number of used satellites 
-
-When using the RTL-SDR for real-time tracking (*LIVE_MEAS=True*), it is important to set the correct offset correction for the frequency, otherwise you may not be able to use all currently available satellites (see [RTL-SDR](#RTL-SDR)). If the default UDP ports are already in use, you can select two other consecutive ports from the range of 49152 to 65534. The *MAX_SAT* parameter should be set according to the performance of your computer processor. In case of many (phase-) errors, you should reduce the value. 
-
-If *LIVE_MEAS* is set *False*, the RTL-SDR device is not accessed and the file in *BIN_DATA* is used as the data source instead. There are further global variables to control the program flow, e.g. *SAVE_PICKLE* and *LOAD_PICKLE*. These can be used to save the receiver results and evaluate them later.
-
-The receiver is terminated either because the measurement time has expired (*MEAS_TIME*), *EOF* has been reached in the data file, or by clicking on the *Stop* button of the user interface (see [Visualization and GUI](#Visualization-and-GUI)). The program is closed by the *Close* button. The results are saved before exiting according to the settings in the module *gpsglob*. 	
-
-
-## Jupyter notebook
-
-Instead of using the Python script *gpseval.py*, which is based on the PyQt5 library, the program can also be executed in a *JupyterLab* environment using the notebook *gpseval.iypnb*. The script *gpsrecv.py* is started as a subprocess within the notebook. An interesting feature of the notebook is that the measurement results can be further analyzed in parallel to the GPS tracking, even with the creation of additional graphics. Due to the use of concurrent processes (*asyncio*) for the evaluation, the code is not identical in all parts to the PyQt5 version. To use the notebook version, *JupyterLab* and the module *ipympl* must be installed beforehand.
-
-
-## Visualization and GUI
-
-The GUI is divided into four areas (see *Screenshot* below):
-  
-  1. A text output shows satellite information with signal and correlation amplitude, Doppler frequency, time of week TOW, subframe ID and status of the ephemeris table. An asterisk ("*") indicates whether a satellite currently contributes to the position fixing.
-  2. A second text output displays the mean position in ECEF and geographical coordinates (MEAN) as well as the standard deviation (SD) and standard deviation of the mean (SD of MEAN). Information on skipped data, outliers and phase errors is reported.
-  3. A track of mean positions in local coordinates averaged over a second is displayed as a line plot (red). Optionally, a point cloud (blue) of all positions can be overlayed.
-  4. A second plot shows the current and past satellite positions from the receiver's point of view in a polar diagram (elevation and azimuth angle).
-
-The user interacts with the program via buttons and keystrokes. The following actions can be triggered:
-
-  1. *Navigation toolbar*: The tools can be used to change the plot settings.
-  2. *Sweep*: Search for new satellites (with removal of inactive satellites).
-  3. *Clear stats & track*: Reset the statistics and delete the track in the plot. The results and the track saved at the end of the program are not affected.
-  4. *Height*: If known, the height (as defined in the WGS84 model of the Earth) can be set and activated as an additional condition for the positioning.
-  5. *Show on Map*: The track is displayed on a geographical map in a browser (OpenStreetMap). An Internet connection is required to generate the map.
-  6. *Stop*: Stop the GPS receiver.
-  7. *Close*: Close the program.
-
-
-## Screenshot
- 
-<img src="data/Screenshot.png" width="600" style="margin-left:auto; margin-right:auto"/>
-
-The left window shows the user interface during real-time tracking of a car journey in Karlsruhe, Germany. The red line in the graph displays the track of the measured mean positions and is updated every second. A polar plot shows the positions of the satellites (with PRN numbers) from the viewpoint of the receiver. Of the 10 satellites found, 7 are active, i.e. their ephemerides have been successfully read ("Ok") and they regularly contribute to the position fixing ("*"). The required information for the remaining satellites is not yet complete, as satellites PRN02 and PRN28 have only just been found in a frequency sweep and satellite PRN11 has too weak a signal. The signal strengths given for amplitude and correlation refer to their mean noise amplitude (rms) and are direct measures of their signal-to-noise ratios. The figures for TOW and ID show whether a subframe was decoded in the passed 6 seconds. 
-
-If an Internet connection is available, the GPS track can be displayed on a geographical map at any time using the button *Show on Map* (right window). This is a simple way of checking the quality of the positioning - the example shown is reasonably representative of this.  
-
-
-## Test run with sample data
-
-The default values in *gpsglob* are set so that the sample data *test.bin* provided in the data folder is used when the program is excuted, e.g. by 
+Clone the repository,
 
 ```
-python gpssdr.py
+git clone https://github.com/annappo/GPS-SDR-Receiver
 ```
 
-If everything goes smoothly, several subframes from 11 satellites are calculated and displayed. However, the permitted file size on Github is too small for positioning. As an alternative you can download a larger data file from [HiDrive Share](https://my.hidrive.com/share/ngox89fz9p). The result for the geodetic coordinates of the mean position is (49.082961°N, 8.307581°E) with an SD of MEAN of about 1 m.
+or download the [ZIP archive of the latest release](https://github.com/annappo/GPS-SDR-Receiver/releases/tag/v2.0) and extract it, keeping the folder structure intact.
 
-The sample data was created by saving the output of an RTL-SDR (stream of IQ values, 2x8 bit) to a file using the Python script *gpsbin.py* from the *pycode* folder.
+The following Python modules are required (see `requirements.txt`):
 
+```
+pyrtlsdr[lib]    # Python interface to librtlsdr for RTL-SDR
+setuptools       # required by pyrtlsdr
+numpy            # numerical computing
+scipy            # scientific algorithms
+gpxpy            # reading and writing the GPX track exchange format
+matplotlib       # graphical user interface and plots
+folium           # visualization of tracks on Leaflet/OpenStreetMap
+PyQt5            # Python bindings for Qt 5
+pyperclip        # clipboard functions (copy and paste)
+```
 
-## Windows, Linux or MacOS?
+It is recommended to install them in a virtual environment, e.g.:
 
-GPS-SDR-Receiver can be operated under Windows without any problems, but it turned out to run about twice as fast under Linux and MacOS (on the author's systems). Thus, real-time tracking was possible on the same computer with 11 satellites under Linux, but at best with 7 under Windows. If you are a Windows user, it is therefore recommended to use GPS-SDR-Receiver in a WSL environment under Windows (Windows subsystem for Linux, see [Help & Docs](#Help-&-Docs)).
+```
+python -m venv [--system-site-packages] <env-name>
+```
 
+Depending on your Python installation, you may have to replace `python` with an alias such as `py` or `python3`. The option `--system-site-packages` is required if you want to use modules that are already installed on the system by a package manager (see [Linux](#linux)). Activate the environment with
 
-## RTL-SDR
+```
+source <env-name>/bin/activate     # Linux and macOS
+<env-name>\Scripts\activate        # Windows
+```
 
-The RTL-SDR is a low-budget USB stick that was originally developed for the reception of radio programs and television via DVB-T (Digital Video Broadcasting - Terrestrial). It can be used to receive signals from GPS satellites though this was not originally intended. For general information and first steps for its use, see [Help & Docs](#Help-&-Docs) or, e.g. 
+and install all modules at once with
 
-- https://osmocom.org/projects/rtl-sdr/wiki
-- https://www.rtl-sdr.com
+```
+pip install -r requirements.txt
+```
 
-### Properties
+To install individual modules manually, use
 
-Three different RTL-SDR dongles were used to measure the GPS signals, all of which show similar performance (signal-to-noise ratio): RTL-SDR Blog V3, Nooelec NESDR SMArTee (both with R820T2 tuner) and Nooelec NESDR SMArTee XTR (E4000 tuner). Their common features are:
+```
+pip install <module-name>
+```
 
-- Temperature compensated oscillator (TCXO) < 1 ppm . Offset and drift are around +- 2 ppm.
-- Power supply of 4.5 V through coaxial cable for active antennas or low-noise preamplifiers (bias tee).
+Remember to activate the virtual environment each time before running GPS-SDR-Receiver. To deactivate it, run `deactivate`.
 
-### GPS antenna
+## Usage
 
-An active antenna with integrated amplifier for the L1 band is required to receive the weak GPS signals. Such antennas are available for little money. The required features are
+### Command Line
 
-- GPS 1575.42 MHz ± 3 MHz; gain: approx. 30 dB; power supply: 3-5 V; 3 m cable; SMA connector
+The program consists of two largely independent parts. The script `gpsrecv.py` receives and decodes the satellite signals. The results are serialized with *pickle* and sent to the script `gpseval.py` via the network interface (UDP). The latter analyzes the data and displays the results in a graphical user interface (GUI). Both scripts are normally started together from a terminal window with
 
-### Usage
+```
+python gpssdr.py [-h] [-p <param-file>]
+```
 
-Satellite signals are only received if there is direct visual contact. Buildings can therefore impair reception, especially if the satellites are close to the horizon. It is also important to set the frequency offset correctly. With a mismatch of 1 ppm, the received Doppler frequencies change by 1542.42 Hz, so that some of them may lie outside the searched range of ±5 kHz. A comparison with a map of the currently visible satellites can be helpful for the correction (see e.g. [Live World Map of Satellite Positions](https://in-the-sky.org/satmap_radar.php)).
+If no `<param-file>` is specified, the default file `data/params.json` is loaded; if it does not exist, default values from `gpsglob.py` are used. The parameters can be checked and changed in the *Options* menu of the GUI. A measurement is started by clicking `Start`. The parameters are saved to `params.json` when the app is closed.
 
+Further command-line options are described in the [Help](docs/help.md).
 
+> [!NOTE]
+> **Security note:** `gpsrecv.py` and `gpseval.py` exchange data as *pickle* objects via UDP. Unpickling data from an untrusted source can execute arbitrary code. For this reason, the communication is restricted to the loopback address `127.0.0.1`, so the data cannot be sent from or to other computers. 
+>
+> However, any program or user account on the same computer can still send data to the UDP port. Run GPS-SDR-Receiver only on a computer you trust, and do not modify the code to bind the socket to other addresses (e.g., `0.0.0.0` or a LAN address) unless you understand the risks.
 
+### User Interface
 
+The GUI is divided into four areas (see the screenshot below):
+
+1. A text output shows satellite information: signal and correlation amplitude, Doppler frequency, time of week (TOW), subframe ID, and the status of the ephemeris table. An asterisk (`*`) indicates that a satellite currently contributes to the position fix.
+2. A second text output shows the mean position in ECEF and geographic coordinates (MEAN) together with the standard deviation (SD) and the standard deviation of the mean (SD of MEAN). It also reports skipped data, outliers, least-squares fit failures, and phase errors.
+3. A line plot (red) shows the track of the mean positions, averaged over one second, in local coordinates. Optionally, a point cloud (blue) of all individual positions can be overlaid.
+4. A polar diagram shows the current and past satellite positions (elevation and azimuth) from the receiver's point of view.
+
+The user interacts with the program via buttons and keyboard shortcuts. The parameters for the next measurement are specified in the `Options` window.
+
+**Screenshot**
+
+<p align="center">
+  <img src="docs/Screenshot.png" width="600" alt="Screenshot of the GPS-SDR-Receiver GUI during real-time tracking of a car journey, with the Options window, the track plot, the polar satellite plot, and two map views">
+</p>
+
+The upper part of the screenshot shows the GUI during real-time tracking of a car journey in Karlsruhe, Germany. The `Options` window on the left shows the chosen parameters. The red line in the graph is the track of the measured mean positions and is updated every second. The polar plot shows the slowly changing positions of the satellites (labeled with their PRN numbers) as seen from the receiver. The constantly updated PRN list reports the current tracking status. Of the 10 satellites in view, 9 are active, i.e., their ephemerides have been read successfully (`Ok`), and 8 currently contribute to the position fix (`*`). The signal of PRN07 is being improved by re-tuning to its Doppler frequency (sweep); however, the satellite is already close to the horizon and will soon be out of sight (see the polar plot). PRN18 has just been found, but its amplitude and correlation signal are not yet sufficient for decoding subframes. The signal strengths given for amplitude and correlation are relative to the mean noise amplitude (rms) and are therefore direct measures of the signal-to-noise ratio. The TOW and ID columns show whether a subframe (ID 1 to 5) was decoded within the past 6 seconds.
+
+If an internet connection is available, the GPS track can be displayed on a map in a web browser at any time with the `Show-on-Map` button (see the lower part of the screenshot). This is a simple way to check the quality of the positioning. The map on the right shows the same track as the graph in the app. The map on the left shows a zoomed-in section at an intersection where the car stopped at a traffic light. Here, the track is not displayed as a line of mean positions but as a heat map of all calculated positions (about 100 per second): the position density is lowest for blue-gray and highest for red. This makes it easy to pinpoint the position of the waiting car with high accuracy.
+
+A more detailed description of the user interface and of the parameters is given in the [Help](docs/help.md). While the app is running, the help can be opened in a web browser by clicking `Help`.
+
+### First Run
+
+With the default settings, the sample file in the `data` folder is evaluated. If everything works, several subframes from 12 satellites are decoded and displayed. Because of GitHub's file size limit, however, the sample file is too small for a position fix. For this purpose, you can download a larger data file from [HiDrive Share](https://my.hidrive.com/share/ngox89fz9p). The sample data was recorded from an RTL-SDR (stream of IQ values, 2 × 8 bit; sample rate 2.048 MSPS) and saved to a file with the Python script `gpsbin.py` in the `src` folder.
+
+For real-time measurements, connect an SDR device with an active antenna to a USB port. In *Options*, select your device (Airspy or RTL-SDR) and set the data acquisition mode to *Live*. Choose a sample rate and a fixing interval that match your computer's performance; 2.5 or 2.048 MSPS with a 30 ms interval should be sufficient even on slower systems. Close *Options* by clicking `Ok`, then click `Start`.
+
+## SDR Devices
+
+Both supported receivers, RTL-SDR and Airspy, are well suited for receiving and digitizing GPS signals, although the RTL-SDR is considerably less expensive. Technically, they differ mainly in their maximum sample rate and, consequently, in the accuracy of the position fix. The Airspy performs better in this respect (see [Performance](#performance)) but requires a more powerful computer for decoding.
+
+### RTL-SDR
+
+The RTL-SDR is a low-cost USB dongle originally developed for receiving radio and television broadcasts via DVB-T (Digital Video Broadcasting – Terrestrial). Although it was not designed for this purpose, it can also receive signals from GPS satellites. For general information and first steps, see [osmocom.org](https://osmocom.org/projects/rtl-sdr/wiki) or [rtl-sdr.com](https://www.rtl-sdr.com).
+
+Three different RTL-SDR dongles were used to receive GPS signals, all with similar performance (signal-to-noise ratio): RTL-SDR Blog V3 and Nooelec NESDR SMArTee (both with an R820T2 tuner), and Nooelec NESDR SMArTee XTR (E4000 tuner). Their common properties are:
+
+**Properties**
+
+- Tuner: Rafael Micro R820T2 or Elonics E4000
+- ADC: 8 bit
+- IQ sample: 2 × 8 bit
+- Sample rates up to 2.4 MSPS
+- Temperature-compensated crystal oscillator (TCXO), specified at < 1 ppm; in practice, offset and drift of about ±2 ppm
+- 4.5 V software-switchable bias tee
+
+### Airspy
+
+The supported devices, *Airspy R2* and *Airspy Mini*, also receive GPS signals via an R820T2 tuner. Compared to the RTL-SDR, they stand out for their better frequency stability and higher sample rates, which potentially allow a more accurate position fix. However, this also means a higher data rate and a greater computational load; sampling at 12 bits instead of 8 bits increases the data rate further. Both Airspy models use the same drivers and libraries and differ mainly in bandwidth and supported sample rates.
+
+**Common properties**
+
+- Tuner: Rafael Micro R820T2 (or R860)
+- ADC: 12 bit
+- IQ sample: 2 × 16 bit
+- 4.5 V software-switchable bias tee
+
+**Airspy R2**
+
+- 0.5 ppm high-precision TCXO, low-phase-noise clock
+- Usable bandwidth: 9 MHz
+- Sample rates: 2.5 MSPS, 10 MSPS (possibly 6 MSPS, 12 MSPS)
+
+**Airspy Mini**
+
+- 0.5 ppm high-precision TCXO
+- Usable bandwidth: 5 MHz
+- Sample rates: 3 MSPS, 6 MSPS (possibly 10 MSPS)
+
+The sample rates in parentheses are unofficial and may only be available if the [most recent firmware](https://github.com/airspy/airspyone_firmware/releases/tag/v1.0.0-rc10-6) is installed on the device.
+
+**Note:** The selectable sample rates in GPS-SDR-Receiver are preset for an *Airspy R2*. For an *Airspy Mini*, adjust the values of `SPY_SMP_RATES` in `gpsglob.py`.
+
+### GPS Antenna
+
+An active antenna with an integrated amplifier for the L1 band is required to receive the weak GPS signals. Such antennas are inexpensive and widely available. The required specifications are:
+
+- Frequency range: 1575.42 MHz ± 3 MHz
+- Gain: approx. 30 dB
+- Power supply: 3–5 V
+- Cable length: 1–3 m; SMA connector
+
+### Performance
+
+<p align="center">
+  <img src="docs/RTLSDR_vs_AIRSPY.png" width="600" alt="Heat maps of the position estimates measured with an Airspy R2 and an RTL-SDR at the same location">
+</p>
+
+To compare their performance as GPS receivers, the coordinates of a fixed location were measured over a 5-minute period with both an Airspy R2 and an RTL-SDR. The sample rates were 10 MSPS for the Airspy R2 and 2.048 MSPS for the RTL-SDR. The fixing interval was 10 ms in both cases, and at least 10 satellites were required for a position fix (on average 75 estimates per second). The figure shows the histograms of all estimates as *heat maps*; the color represents the number of position estimates that fall into a 0.2 m × 0.2 m bin.
+
+Mainly because of its higher bandwidth and sample rate, the Airspy is significantly more accurate than the RTL-SDR. The standard deviations along the principal axes of the elliptical Gaussian distribution of the Airspy histogram (1.6 m and 2.3 m) are only about 0.4 times those of the RTL-SDR. For the one-second mean positions of the GPS track, the Airspy achieves an uncertainty of approximately 0.4–0.6 m.
+
+## Tips for Good Reception
+
+Satellite signals are only received with a direct line of sight. Buildings can therefore impair reception, especially when satellites are close to the horizon.
+
+It is also important to set the frequency offset of the RTL-SDR correctly. A frequency error of 1 ppm shifts the received Doppler frequencies by about 1575 Hz, so that some of them may fall outside the searched range of ±5 kHz. A comparison with a map of the currently visible satellites can help with calibration (see, e.g., the [Live World Map of Satellite Positions](https://in-the-sky.org/satmap_radar.php)).
+
+## Documentation
+
+The basic program code of the [first release](https://github.com/annappo/GPS-SDR-Receiver/releases/tag/v1.0) of GPS-SDR-Receiver is documented in detail in an interactive tutorial (Jupyter notebook) on GitHub:
+
+[https://github.com/annappo/GPS-Tutorial](https://github.com/annappo/GPS-Tutorial)
+
+The tutorial is an introduction to satellite navigation. Its systematic, step-by-step approach to the fundamentals makes it well suited as accompanying material for introductory courses at colleges and universities. It focuses on developing Python code for measuring and decoding GPS data and also helps beginners install the software.
+
+For a description of the user interface and of all parameters, see the [Help](docs/help.md).
+
+## License
+
+See the [LICENSE](LICENSE) file.
