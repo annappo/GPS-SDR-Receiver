@@ -222,29 +222,39 @@ def loadParameters(path):
 
 # ----------- Save Positions, Frames and CodePhases --------------------------
 
-def saveResults(locTrack,meanSecTrack,path):
-    saveDate = datetime.datetime.now().strftime("%d%m%y_%H%M")
+def saveResults(locTrack,meanSecTrack,path,params):
+    now = datetime.datetime.now()
+    saveDate = now.strftime("%y%m%d_%H%M")
+    header = {'DATE':now.strftime("%Y-%m-%d"),'TIME':now.strftime("%H:%M")}
+    header = header | params
 
     try:
         with open(f'{path}{saveDate}_Subframes.json','w') as file:
+            json.dump(header,file,indent=2,cls=MyEncoder)
             json.dump(FRAME_LIST,file,indent=2,cls=MyEncoder)
 
-        with open(f'{path}{saveDate}_SatResults.json','w') as file:
+        with open(f'{path}{saveDate}_SatRes.json','w') as file:
+            json.dump(header,file,indent=2,cls=MyEncoder)
             json.dump(SATRES_LIST,file,indent=2,cls=MyEncoder)
 
-        with open(f'{path}{saveDate}_PosFixes.json','w') as file:
+        with open(f'{path}{saveDate}_ECEFPos.json','w') as file:
+            json.dump(header,file,indent=2,cls=MyEncoder)
             json.dump(POS_LIST,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_CodePhases.json','w') as file:
+            json.dump(header,file,indent=2,cls=MyEncoder)
             json.dump(COPH_LIST,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_Outlier.json','w') as file:
+            json.dump(header,file,indent=2,cls=MyEncoder)
             json.dump(OUTLIER_LIST,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_AllPos.json','w') as file:
+            json.dump(header,file,indent=2,cls=MyEncoder)
             json.dump(locTrack,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_MeanPos.json','w') as file:
+            json.dump(header,file,indent=2,cls=MyEncoder)
             json.dump(meanSecTrack,file,indent=2,cls=MyEncoder)
     except:
         printException()
@@ -785,7 +795,7 @@ def processData(params):
                 if recvAddr is not None:
                     sockUDP.sendto(b'STOP',recvAddr)
                 if SAVE_EVAL_RES:
-                    saveResults(locTrack,meanSecTrack,DATA_PATH)
+                    saveResults(locTrack,meanSecTrack,DATA_PATH,params)
                 if SAVE_TRACK:
                     saveGeoTrack(geoSecTrack,DATA_PATH)
                 if SAVE_EPHEM:
