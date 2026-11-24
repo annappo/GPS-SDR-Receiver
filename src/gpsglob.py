@@ -23,6 +23,8 @@ NO_CODES = 30              # (1,2) number of C/A codes in each reading;
                            # rate of position fixings is ~1000/NO_CODES per s;
                            # available are (8,10,12,16,20,24,30,40,50)
 LIVE_MEAS = False          # (1,2) True if real-time positioning
+EVAL_PICKLE = False        # (2) evaluate pickle file instead of live data
+                           # if both are False IQ data are evaluated 
 MEAS_TIME = 0              # (1,2) in sec; measurement time (0 is unlimited)
 SKIP_DATA = 0.1            # (1,2) in sec; skip initial samples
 SWEEP_INTERVAL = 0         # (2) in s; period for searching new sats, 0=never
@@ -37,7 +39,6 @@ SAVE_TRACK = False         # (2) save track of fixed positions as gpx file
 SAVE_EVAL_RES = False      # (2) save results of gpseval in JSON files:
                            # code phases, subframes, satellite infos, fixes
 SAVE_PICKLE = False        # (1,2) save results of gpsrecv in pickle file
-LOAD_PICKLE = False        # (2) evaluate pickle file instead of live data
 SEND_OVER_UDP = True       # (1,2) can be set False if SAVE_PICKLE = True
 SAVE_EPHEM = True          # (2) ephemerides from a first run can be used
 LOAD_EPHEM = True          # (2) for following measurements; valid for ~2h

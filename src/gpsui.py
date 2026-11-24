@@ -615,7 +615,7 @@ class GpsUI():
 
     def clearPolarPlot(self):
         newModeIsLive = self.params['LIVE_MEAS'] \
-                        and not self.params['LOAD_PICKLE']
+                        and not self.params['EVAL_PICKLE']
 
         if newModeIsLive and self.liveMode:                # don't clear plot
             return
@@ -843,8 +843,8 @@ class GpsUI():
             params['SAVE_TRACK'] = status[1]
             params['SAVE_EVAL_RES'] = status[2]
             params['SAVE_PICKLE'] = status[3]
-            params['LOAD_PICKLE'] = (rbData.value_selected=='Pickle data')
-            params['LIVE_MEAS'] = not (rbData.value_selected=='IQ data')
+            params['EVAL_PICKLE'] = (rbData.value_selected=='Pickle data')
+            params['LIVE_MEAS'] = (rbData.value_selected=='Live')
             params['SWEEP_INTERVAL'] = slSweepDT.val * 60
             params['PATH_IS_REL'] = btFilePath.get_status()[0]
 
@@ -1036,8 +1036,12 @@ class GpsUI():
         self.mask['gbData'] = (frame,label)
 
         # radio button acquisition mode
-        actData = 2 if self.params['LOAD_PICKLE'] \
-                    else int(not self.params['LIVE_MEAS'])
+        if self.params['LIVE_MEAS']:
+            actData = 0
+        elif self.params['EVAL_PICKLE']:
+            actData = 2
+        else:
+            actData = 1
         axData = fig_opt.add_axes(rect_Data)
         axData.set_frame_on(False)
         rbData = RadioButtons(axData,('Live','IQ data','Pickle data'),

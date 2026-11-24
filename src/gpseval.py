@@ -36,12 +36,16 @@ PATH_IS_REL = True           # if True add filename to DATA_PATH in GUI
 
 # SMP_STREAM is not an independent parameter (NO_CODES*SMP_CODE)
 PARAM_NAMES = (
-    'RECEIVER','SMP_RATE','NO_CODES','SMP_CODE','LIVE_MEAS','MEAS_TIME',
-    'SKIP_DATA','SWEEP_INTERVAL','MIN_SAT','MAX_SAT','EXCLUDE_SAT','CORR_AVG',
-    'CORR_MIN','SWEEP_CORR_AVG','SAVE_TRACK','SAVE_EVAL_RES','LOAD_PICKLE',
-    'SAVE_PICKLE','SAVE_EPHEM','LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST',
-    'MAX_SPEED','CONF_HEIGHT','HEIGHT','HEIGHT_DEV','OBS_AREA','SEND_OVER_UDP',
-    'BIN_DATA','DATA_PATH','BIN_PATH','PATH_IS_REL','RTL_FREQ_CORR'
+    'LIVE_MEAS','EVAL_PICKLE','BIN_DATA',
+    'RECEIVER','SMP_RATE','NO_CODES','SMP_CODE','RTL_FREQ_CORR',
+    'MEAS_TIME','SKIP_DATA',
+    'SWEEP_INTERVAL','MIN_SAT','MAX_SAT','EXCLUDE_SAT',
+    'CONF_HEIGHT','HEIGHT','HEIGHT_DEV',
+    'CORR_AVG','CORR_MIN','SWEEP_CORR_AVG',
+    'LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED',
+    'SAVE_TRACK','SAVE_EVAL_RES','SAVE_PICKLE','SAVE_EPHEM',
+    'OBS_AREA','SEND_OVER_UDP',
+    'DATA_PATH','BIN_PATH','PATH_IS_REL'
 )
 
 def getGlobalParams():
@@ -659,7 +663,7 @@ def processData(params):
             dataPck,loc = None,None
 
             try:
-                if LOAD_PICKLE and evalStarted:
+                if EVAL_PICKLE and evalStarted:
                     dataPck = MEAS_DATA[dataIdx]
                     dataIdx += 1
                 else:
@@ -686,7 +690,7 @@ def processData(params):
                 skipData,frameLst,coPhLst = pickle.loads(dataPck)
                 allSkipData += skipData
 
-                if LOAD_PICKLE and EXCLUDE_SAT != []:
+                if EVAL_PICKLE and EXCLUDE_SAT != []:
                     frameLst,coPhLst = exclSats(frameLst,coPhLst,EXCLUDE_SAT)
 
                 cpLst,noPhaseErr = prepCodePhase(coPhLst,noPhaseErr)
@@ -762,10 +766,9 @@ def processData(params):
                 gpsUI.clearAll()
                 params = gpsUI.params.copy()
                 setGlobalParams(params)
-                liveMeas = LIVE_MEAS and not LOAD_PICKLE
                 if LOAD_EPHEM:
-                    EPHEMERIDES = loadEphemerides(DATA_PATH,EPHEM_FILE,liveMeas)
-                if LOAD_PICKLE:
+                    EPHEMERIDES = loadEphemerides(DATA_PATH,EPHEM_FILE,LIVE_MEAS)
+                if EVAL_PICKLE:
                     MEAS_DATA = loadMeasData(BIN_PATH,BIN_DATA)
                     trigStart = MEAS_DATA is not None
                 else:
