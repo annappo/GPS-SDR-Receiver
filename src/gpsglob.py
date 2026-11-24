@@ -9,8 +9,8 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
 # ========== supported devices ===============================================
 
-RTL_SDR = 0                       # (1,3) id of receiver RTL-SDR
-AIRSPY  = 1                       # (1,3) id of receiver Airspy
+RTL_SDR = 'RTL-SDR'               # (1,3) id of receiver RTL-SDR
+AIRSPY  = 'AIRSPY'                # (1,3) id of receiver Airspy
 RTL_SMP_RATES = (2048,2304,2400)  # (1,3) kS/s; sample rates (max 4 entries)
 SPY_SMP_RATES = (2500,6000,10000) # (1,3) kS/s; sample rates (max 4 entries)
 

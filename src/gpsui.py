@@ -849,7 +849,9 @@ class GpsUI():
             params['PATH_IS_REL'] = btFilePath.get_status()[0]
 
             # sample rate of receiver
-            params['RECEIVER'] = rbRecv.index_selected
+            
+            params['RECEIVER'] = RTL_SDR if rbRecv.index_selected==0 \
+                                 else AIRSPY
             if params['RECEIVER'] == RTL_SDR:
                 params['SMP_CODE'] = RTL_SMP_RATES[rbSrRTL.index_selected]
             else:
@@ -1055,8 +1057,8 @@ class GpsUI():
         # radio button receiver
         axRecv = fig_opt.add_axes(rect_Recv)
         axRecv.set_frame_on(False)
-        rbRecv = RadioButtons(axRecv,('RTL-SDR', 'Airspy'),
-                             active=self.params['RECEIVER'])
+        active = 0 if self.params['RECEIVER']==RTL_SDR else 1
+        rbRecv = RadioButtons(axRecv,('RTL-SDR', 'Airspy'),active=active)
         rbRecv.on_clicked(onRecv)
         self.mask['optRecv'] = (axRecv,rbRecv)
 
