@@ -807,7 +807,7 @@ def processData(params):
                     sockUDP.sendto(b'CLOSE',recvAddr)
                 MEAS_RUNNING = False
 
-            gpsUI.setPrintScale(meanSec,zoom)
+            gpsUI.setPrintScale(meanSec,zoom,evalStarted)
             gpsUI.updateCanvas()
 
     except BaseException:

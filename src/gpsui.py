@@ -435,10 +435,14 @@ class GpsUI():
         self.mask['sectrk'].set_ydata(trkY)
 
 
-    def setPrintScale(self,loc,zoom):
-        x0,y0 = loc
+    def setPrintScale(self,loc,zoom,eval):
         xmin,xmax = self.axPos.get_xlim()
         ymin,ymax = self.axPos.get_ylim()
+        if eval:
+            x0,y0 = loc
+        else:
+            x0 = (xmin + xmax) / 2
+            y0 = (ymin + ymax) / 2
         dx = (xmax - xmin) / 2
         dy = (ymax - ymin) / 2
         if x0 < xmin or x0 > xmax or y0 < ymin or y0 > ymax or zoom != 1:
