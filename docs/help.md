@@ -1,7 +1,7 @@
 ---
 title: Help on GPS-SDR-Receiver
 author: Andreas Naber
-date: 2026-11-21
+date: 2026-11-25
 toc-title: Table of Contents
 header-includes: |
   <style>
@@ -28,9 +28,9 @@ For simplicity, both scripts are usually launched by a third script, *gpssdr.py*
 python gpssdr.py [-h] [--param <parameter-file>]
 ```
 
-If no arguments are provided, *gpseval.py* loads the default parameter file *data/params.json*, which contains the settings specified under *Options* during the last run. The command-line argument `--param` can be used to specify an alternative parameter file. After initialization, *gpsrecv.py* waits for input from *gpseval.py*.   
+If no arguments are provided, *gpseval.py* loads the default parameter file *data/params.json*, which contains the settings specified under *Options* during the last run. The command-line argument `--param` can be used to specify a different parameter file. After initialization, *gpsrecv.py* waits for input from *gpseval.py*.   
 
-As an alternative, the scripts *gpseval.py* and *gpsrecv.py* can be started also manually in the background,
+As an alternative to the startup script, *gpseval.py* and *gpsrecv.py* can also be started manually by
   
 ```
 python gpseval.py [-h] [--port <UDP-port>] [--param <parameter-file>] &
@@ -40,7 +40,7 @@ python gpseval.py [-h] [--port <UDP-port>] [--param <parameter-file>] &
 python gpsrecv.py [-h] [--port <UDP-port>] &
 ```
 
-If the default UDP port is already in use, you can specify an available *UDP* port in the range 49152–65535. First, run *gpseval.py* to verify this. 
+If the default UDP port is already in use, you can specify a free *UDP* port in the range 49152–65535. First, run *gpseval.py* to verify the availability of the port. 
 
 **Note:** Not all application parameters can be set in *Options*. To change these parameters, edit the file *params.json* in a text editor.   
 
@@ -54,10 +54,10 @@ The user interacts with the program via buttons and keyboard shortcuts (see *Sho
   - *Reset track*: Reset the statistics and delete the track in the plot. The results and the track saved when the program exits are not affected.
   - *Options*: Open a window in which the measurement parameters can be changed. The parameters are saved in *params.json* when the program is closed.
   - *Height*: If known, the height above the Earth ellipsoid (WGS84) can be entered and activated as an additional constraint for position determination. Please note that this value is not identical to the height above mean sea level (MSL) that is commonly used.
-  - *Show on Map*: Display the track on a map in a web browser (Leaflet/OpenStreetMap). An internet connection is required to generate the map. If *Line (1s)* is checked, the calculated positions are connected by a line; otherwise, a heat map of the positions is created.
-  - *Help*: Display this help file in a browser.
-  - *Quit*: Close the application.
-  - *Navigation toolbar*: The tools can be used to adjust the plot view (e.g. zoom and pan).
+  - *Show on Map*: Display the track on a map in a web browser (Leaflet/OpenStreetMap). An internet connection is required to generate the map. If *Line (1s)* is checked, the calculated one-second mean positions are connected by a line; otherwise, a heat map of the positions is generated, either for the mean positions (*1s* is checked) or for all estimated positions (*1s* is unchecked, *all* is checked).
+- *Help*: Display this help file in a browser.
+- *Quit*: Close the application.
+- *Navigation toolbar*: The tools can be used to adjust the plot view (e.g. zoom and pan).
   
 ## Shortcuts
 
@@ -94,15 +94,15 @@ If the receiver is not detected when the measurement is started, check to see if
 
 #### IQ data
 
-Instead of processing the data stream in real time, a receiver recording made previously with a separate program can be processed. The IQ data contain the digitized signals of all satellites visible during the recording period. Accordingly, the file size can easily grow to many gigabytes within just a few minutes (for the Airspy at 2500 kS/s, the data rate is 10 MB/s). One advantage of this method is that the data can be analyzed in depth using different settings. 
+Instead of processing the data stream in real time, a receiver recording made previously with a separate program can be processed. The IQ data contain the signals of all satellites visible during the recording period. Accordingly, the file size can easily grow to many gigabytes within just a few minutes (for the Airspy at 2500 kS/s, the data rate is 10 MB/s). One advantage of this method is that the data can be analyzed in depth using different settings. 
 
-For the evaluation, the same sample rate as used for the data acquisition must be set in *Options*.
+For the evaluation, the same receiver and sample rate as used for the data acquisition must be set in *Options*.
 
 #### Pickle data
 
-The script *gpsrecv.py* analyzes the IQ data and generates information on the satellite orbits and the reception times of their signals (code phases). In *Live* mode, this is sent as pickle packets to *gpseval.py* via the UDP interface for further processing. Alternatively or additionally, it can be saved to a data file so that the evaluation can also be performed later. 
+The script *gpsrecv.py* analyzes the IQ data and generates information on the satellite orbits and the reception times of their signals (code phases). In *Live* mode, this is sent as pickle packets to *gpseval.py* via the UDP interface for further processing. Alternatively or additionally, the pickle data can be saved to a file. 
 
-Like the original IQ data, it can be used for later analysis. However, an important advantage of pickle data over IQ data is that the data rate to be stored is much lower (approx. 26 kB/s for a fixing interval of 10 ms), and the subsequent evaluation with *gpseval.py* is considerably faster.
+Like the original IQ data, the pickle file can be used for later analysis. An important advantage of the pickle data is that the data rate to be stored is much lower (approx. 26 kB/s for a fixing interval of 10 ms), and the subsequent evaluation with *gpseval.py* is considerably faster.
 
 For the evaluation in *Pickle data* mode, the receiver, sample rate and fixing interval must match the settings used by *gpsrecv.py* when generating the pickle file.
 
@@ -110,7 +110,7 @@ For the evaluation in *Pickle data* mode, the receiver, sample rate and fixing i
 
 An RTL-SDR or an Airspy device can be used as a receiver for the GPS signals. Because of the limited sensitivity of the tuner chip at the very low levels of GPS signals, an active antenna (30 dB gain) is required. 
 
-Various sample rates can be set for digitizing the analog signal. The RTL-SDR produces 2 × 1 byte per sample (IQ8) with 8-bit ADC resolution per component; the Airspy produces 2 × 2 bytes per sample (IQ16) with 12-bit ADC resolution.
+Various sample rates can be set for digitizing the analog signal. The RTL-SDR produces 2 × 1 byte per sample with 8-bit ADC resolution (IQ8); the Airspy produces 2 × 2 bytes per sample with 12-bit ADC resolution (IQ16). For USB transfer bit-packing can be used to reduce the data rate.  
 
 Thanks to its higher sample rate, the Airspy provides better temporal resolution of the GPS timing signals and thus improved positioning; however, a correspondingly powerful computer is required. 
 
@@ -129,7 +129,7 @@ The Airspy R2 supports sample rates of 2500 kS/s (10 MB/s), 6000 kS/s (24 MB/s),
 
 ### IQ / Pickle file
 
-If *IQ data* or *Pickle data* mode is used, the name of the corresponding data file must be entered here. The path to the file can be given relative to the data folder if the corresponding checkbox is ticked. The textbox can be cleared with `ctrl+d` and the clipboard shortcuts `ctrl+x` and `ctrl+v` can be used.
+If *IQ data* or *Pickle data* mode is used, the name of the corresponding data file must be entered here. The path to the file can be given relative to the data folder if the corresponding checkbox is ticked. The textbox can be cleared with `ctrl+d` and the clipboard shortcuts for cut and paste can be used.
 
 ### Positioning
 
@@ -141,7 +141,7 @@ The fixing interval determines the time interval at which the receiver's positio
 
 To reduce the computational load, the maximum number of satellites used can be decreased. From the visible satellites, those with the best signal-to-noise ratio (SNR) are then selected. However, this is not always the best choice (see *Exclude satellites*). With fewer than five or six satellites, the positioning accuracy can degrade significantly. 
 
-In general, at least four satellites are required for a fix; three are sufficient, however, if the current altitude is known and is used as an additional constraint.  Increasing the minimum number of satellites can help avoid less accurate position fixes.
+In general, at least four satellites are required for a fix; three are sufficient, however, if the current altitude is known and is used as an additional constraint (see *Height*).  Increasing the minimum number of satellites can help avoid less accurate position fixes.
 
 #### Sat search interval
 
@@ -159,15 +159,15 @@ An automatic selection of the best satellites is not yet implemented in the curr
 
 #### Observation area
 
-The latitude and longitude of the area in which the receiver is located can be entered here (an accuracy better than 0.1° is not required). This makes it possible to display the positions of detected satellites in the polar plot before the exact receiver position has been determined.
+The latitude and longitude of the area in which the receiver is located can be entered here (an accuracy better than 0.1° is not required). This makes it possible to display the positions of detected satellites in the polar plot before the receiver position has been determined with a first fix.
  
-This additional information also helps with position calculation, since the system does not always find the correct solution when only a few satellites are available.
+This additional information also provides a good initial estimate for a reliable position calculation.
 
 ### Input / Output
 
-The following options can be selected by ticking the checkboxes:
+The following options can be selected:
 
-- *Load Ephemerides*: The previously determined satellite orbit data (ephemerides) are loaded from *data/ephems.json* and reused. This is particularly useful for real-time measurements that follow each other directly. If the time difference to the current time exceeds 2 hours, the outdated ephemerides are discarded. 
+- *Load Ephemerides*: The previously determined satellite orbit data (ephemerides) are loaded from *data/ephem.json* and reused. This is particularly useful for real-time measurements that follow each other directly. If the time difference to the current time exceeds 2 hours, the outdated ephemerides are discarded. 
 - *Save GPS Track*: The positions averaged over one second are saved as a track in a GPX file in the folder *data*. The track can be viewed or processed further with suitable software.
-- *Results as JSON file*: At the end of a measurement, all data generated by *gpseval.py* are saved as JSON files in the folder *data* (subframes, satellite data, position fixes, C/A code phases, outliers). These can be used for further analysis or to help with debugging in case of errors.  
-- *Results as Pickle file*: The pickle data generated by *gpsrecv.py* are saved in the folder *data* and can be used to compute the GPS track with different parameters (cf. *Options: Data / Pickle data*).  
+- *Results as JSON files*: At the end of a measurement, all data generated by *gpseval.py* are saved as JSON files in the folder *data* (subframes, satellite data, position fixes, C/A code phases, outliers). These can be used for further analysis.  
+- *Results as Pickle file*: The pickle data generated by *gpsrecv.py* are saved in the folder *data* and can help to optimize the GPS track using different parameters (cf. *Options: Data / Pickle data*).  

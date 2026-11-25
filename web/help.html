@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc 3.12.1" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Andreas Naber" />
-  <meta name="dcterms.date" content="2026-11-21" />
+  <meta name="dcterms.date" content="2026-11-25" />
   <title>Help on GPS-SDR-Receiver</title>
   <style>
     /* Default styles provided by pandoc.
@@ -199,7 +199,7 @@
 <header id="title-block-header">
 <h1 class="title">Help on GPS-SDR-Receiver</h1>
 <p class="author">Andreas Naber</p>
-<p class="date">2026-11-21</p>
+<p class="date">2026-11-25</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <h2 id="toc-title">Table of Contents</h2>
@@ -262,25 +262,29 @@ class="header-section-number">1</span> How to run the program</h1>
 script, <em>gpsrecv.py</em>, receives and decodes the satellite signals.
 The results are serialized as <em>pickle</em> data and sent to the
 second script, <em>gpseval.py</em>, via the network interface
-(<em>UDP</em> protocol). <em>gpseval.py</em> analyzes the data and
-displays the results in a graphical user interface (GUI). Normally, both
-scripts are started together with</p>
-<pre><code>python gpssdr.py [-h] [-p parameter-file]</code></pre>
-<p>Without arguments, <em>gpseval.py</em> loads the default parameter
-file <em>data/params.json</em>, which contains the settings made in
-<em>Options</em> during the previous run. An alternative parameter file
-can be specified with the command-line argument “-p”. After
-initialization, <em>gpsrecv.py</em> waits for input from
-<em>gpseval.py</em>.</p>
-<p>In an advanced setup, <em>gpsrecv.py</em> and <em>gpseval.py</em> can
-be run on different computers:</p>
-<pre><code>python src/gpsrecv.py [-h] [-ip IP-address]         # 1st computer</code></pre>
-<pre><code>python src/gpseval.py [-h] [-p parameter-file]      # 2nd computer</code></pre>
-<p>The IP address of the 2nd computer must be passed to
-<em>gpsrecv.py</em> as a command-line argument; otherwise
-<em>gpsrecv.py</em> does not know where to send the data.</p>
-<p><em>Note:</em> Not all application parameters can be set in
-<em>Options</em>. To check and change these parameters, edit the file
+(<em>UDP</em> protocol). The script <em>gpseval.py</em> analyzes the
+data and displays the results in a graphical user interface (GUI).</p>
+<p>For simplicity, both scripts are usually launched by a third script,
+<em>gpssdr.py</em>. This makes it possible to select an available
+<em>UDP</em> port for communication and to notify the
+<em>gpseval.py</em> and <em>gpsrecv.py</em> scripts via a command-line
+parameter. The startup script is called by</p>
+<pre><code>python gpssdr.py [-h] [--param &lt;parameter-file&gt;]</code></pre>
+<p>If no arguments are provided, <em>gpseval.py</em> loads the default
+parameter file <em>data/params.json</em>, which contains the settings
+specified under <em>Options</em> during the last run. The command-line
+argument <code>--param</code> can be used to specify a different
+parameter file. After initialization, <em>gpsrecv.py</em> waits for
+input from <em>gpseval.py</em>.</p>
+<p>As an alternative to the startup script, <em>gpseval.py</em> and
+<em>gpsrecv.py</em> can also be started manually by</p>
+<pre><code>python gpseval.py [-h] [--port &lt;UDP-port&gt;] [--param &lt;parameter-file&gt;] &amp;</code></pre>
+<pre><code>python gpsrecv.py [-h] [--port &lt;UDP-port&gt;] &amp;</code></pre>
+<p>If the default UDP port is already in use, you can specify a free
+<em>UDP</em> port in the range 49152–65535. First, run
+<em>gpseval.py</em> to verify the availability of the port.</p>
+<p><strong>Note:</strong> Not all application parameters can be set in
+<em>Options</em>. To change these parameters, edit the file
 <em>params.json</em> in a text editor.</p>
 <h1 data-number="2" id="gui"><span
 class="header-section-number">2</span> GUI</h1>
@@ -305,9 +309,11 @@ position determination. Please note that this value is not identical to
 the height above mean sea level (MSL) that is commonly used.</li>
 <li><em>Show on Map</em>: Display the track on a map in a web browser
 (Leaflet/OpenStreetMap). An internet connection is required to generate
-the map. If <em>Line (1s)</em> is checked, the calculated positions are
-connected by a line; otherwise, a heat map of the positions is
-created.</li>
+the map. If <em>Line (1s)</em> is checked, the calculated one-second
+mean positions are connected by a line; otherwise, a heat map of the
+positions is generated, either for the mean positions (<em>1s</em> is
+checked) or for all estimated positions (<em>1s</em> is unchecked,
+<em>all</em> is checked).</li>
 <li><em>Help</em>: Display this help file in a browser.</li>
 <li><em>Quit</em>: Close the application.</li>
 <li><em>Navigation toolbar</em>: The tools can be used to adjust the
@@ -404,26 +410,26 @@ README.md).</p>
 class="header-section-number">4.1.2</span> IQ data</h3>
 <p>Instead of processing the data stream in real time, a receiver
 recording made previously with a separate program can be processed. The
-IQ data contain the digitized signals of all satellites visible during
-the recording period. Accordingly, the file size can easily grow to many
+IQ data contain the signals of all satellites visible during the
+recording period. Accordingly, the file size can easily grow to many
 gigabytes within just a few minutes (for the Airspy at 2500 kS/s, the
 data rate is 10 MB/s). One advantage of this method is that the data can
 be analyzed in depth using different settings.</p>
-<p>For the evaluation, the same sample rate as used for the data
-acquisition must be set in <em>Options</em>.</p>
+<p>For the evaluation, the same receiver and sample rate as used for the
+data acquisition must be set in <em>Options</em>.</p>
 <h3 data-number="4.1.3" id="pickle-data"><span
 class="header-section-number">4.1.3</span> Pickle data</h3>
 <p>The script <em>gpsrecv.py</em> analyzes the IQ data and generates
 information on the satellite orbits and the reception times of their
 signals (code phases). In <em>Live</em> mode, this is sent as pickle
 packets to <em>gpseval.py</em> via the UDP interface for further
-processing. Alternatively or additionally, it can be saved to a data
-file so that the evaluation can also be performed later.</p>
-<p>Like the original IQ data, it can be used for later analysis.
-However, an important advantage of pickle data over IQ data is that the
-data rate to be stored is much lower (approx. 26 kB/s for a fixing
-interval of 10 ms), and the subsequent evaluation with
-<em>gpseval.py</em> is considerably faster.</p>
+processing. Alternatively or additionally, the pickle data can be saved
+to a file.</p>
+<p>Like the original IQ data, the pickle file can be used for later
+analysis. An important advantage of the pickle data is that the data
+rate to be stored is much lower (approx. 26 kB/s for a fixing interval
+of 10 ms), and the subsequent evaluation with <em>gpseval.py</em> is
+considerably faster.</p>
 <p>For the evaluation in <em>Pickle data</em> mode, the receiver, sample
 rate and fixing interval must match the settings used by
 <em>gpsrecv.py</em> when generating the pickle file.</p>
@@ -434,9 +440,10 @@ signals. Because of the limited sensitivity of the tuner chip at the
 very low levels of GPS signals, an active antenna (30 dB gain) is
 required.</p>
 <p>Various sample rates can be set for digitizing the analog signal. The
-RTL-SDR produces 2 × 1 byte per sample (IQ8) with 8-bit ADC resolution
-per component; the Airspy produces 2 × 2 bytes per sample (IQ16) with
-12-bit ADC resolution.</p>
+RTL-SDR produces 2 × 1 byte per sample with 8-bit ADC resolution (IQ8);
+the Airspy produces 2 × 2 bytes per sample with 12-bit ADC resolution
+(IQ16). For USB transfer bit-packing can be used to reduce the data
+rate.</p>
 <p>Thanks to its higher sample rate, the Airspy provides better temporal
 resolution of the GPS timing signals and thus improved positioning;
 however, a correspondingly powerful computer is required.</p>
@@ -469,8 +476,7 @@ class="header-section-number">4.4</span> IQ / Pickle file</h2>
 the corresponding data file must be entered here. The path to the file
 can be given relative to the data folder if the corresponding checkbox
 is ticked. The textbox can be cleared with <code>ctrl+d</code> and the
-clipboard shortcuts <code>ctrl+x</code> and <code>ctrl+v</code> can be
-used.</p>
+clipboard shortcuts for cut and paste can be used.</p>
 <h2 data-number="4.5" id="positioning"><span
 class="header-section-number">4.5</span> Positioning</h2>
 <h3 data-number="4.5.1" id="fixing-interval"><span
@@ -492,8 +498,8 @@ than five or six satellites, the positioning accuracy can degrade
 significantly.</p>
 <p>In general, at least four satellites are required for a fix; three
 are sufficient, however, if the current altitude is known and is used as
-an additional constraint. Increasing the minimum number of satellites
-can help avoid less accurate position fixes.</p>
+an additional constraint (see <em>Height</em>). Increasing the minimum
+number of satellites can help avoid less accurate position fixes.</p>
 <h3 data-number="4.5.3" id="sat-search-interval"><span
 class="header-section-number">4.5.3</span> Sat search interval</h3>
 <p>If the receiver is in motion — for example, in a vehicle — the number
@@ -528,33 +534,31 @@ class="header-section-number">4.5.5</span> Observation area</h3>
 <p>The latitude and longitude of the area in which the receiver is
 located can be entered here (an accuracy better than 0.1° is not
 required). This makes it possible to display the positions of detected
-satellites in the polar plot before the exact receiver position has been
-determined.</p>
-<p>This additional information also helps with position calculation,
-since the system does not always find the correct solution when only a
-few satellites are available.</p>
+satellites in the polar plot before the receiver position has been
+determined with a first fix.</p>
+<p>This additional information also provides a good initial estimate for
+a reliable position calculation.</p>
 <h2 data-number="4.6" id="input-output"><span
 class="header-section-number">4.6</span> Input / Output</h2>
-<p>The following options can be selected by ticking the checkboxes:</p>
+<p>The following options can be selected:</p>
 <ul>
 <li><em>Load Ephemerides</em>: The previously determined satellite orbit
-data (ephemerides) are loaded from <em>data/ephems.json</em> and reused.
+data (ephemerides) are loaded from <em>data/ephem.json</em> and reused.
 This is particularly useful for real-time measurements that follow each
 other directly. If the time difference to the current time exceeds 2
 hours, the outdated ephemerides are discarded.</li>
 <li><em>Save GPS Track</em>: The positions averaged over one second are
 saved as a track in a GPX file in the folder <em>data</em>. The track
 can be viewed or processed further with suitable software.</li>
-<li><em>Results as JSON file</em>: At the end of a measurement, all data
-generated by <em>gpseval.py</em> are saved as JSON files in the folder
-<em>data</em> (subframes, satellite data, position fixes, C/A code
-phases, outliers). These can be used for further analysis or to help
-with debugging in case of errors.<br />
+<li><em>Results as JSON files</em>: At the end of a measurement, all
+data generated by <em>gpseval.py</em> are saved as JSON files in the
+folder <em>data</em> (subframes, satellite data, position fixes, C/A
+code phases, outliers). These can be used for further analysis.<br />
 </li>
 <li><em>Results as Pickle file</em>: The pickle data generated by
-<em>gpsrecv.py</em> are saved in the folder <em>data</em> and can be
-used to compute the GPS track with different parameters
-(cf. <em>Options: Data / Pickle data</em>).</li>
+<em>gpsrecv.py</em> are saved in the folder <em>data</em> and can help
+to optimize the GPS track using different parameters (cf. <em>Options:
+Data / Pickle data</em>).</li>
 </ul>
 </body>
 </html>
