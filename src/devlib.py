@@ -140,7 +140,8 @@ class Airspy:
         self._cb = AIRSPY_CALLBACK(self._on_samples)
         self.running = False
         self._closed = False
-        self.total_dropped_samples = 0   
+        self._sample_type = AIRSPY_SAMPLE_FLOAT32_IQ
+        self.total_dropped_samples = 0
         self._pending = deque()          
         self._pending_len = 0
         self._pending_dropped = 0
@@ -191,21 +192,16 @@ class Airspy:
             transfer = transfer_ptr.contents
             n = transfer.sample_count                # is 65536 (from airspy.c)
             dropped = int(transfer.dropped_samples)  # is m * 65536
-            sample_type = transfer.sample_type
             self.total_dropped_samples += dropped
 
-            if sample_type == AIRSPY_SAMPLE_FLOAT32_IQ:
+            if self._sample_type == AIRSPY_SAMPLE_INT16_IQ:
+                raw = (ctypes.c_int16 * (n * 2)).from_address(transfer.samples)
+                iq = np.frombuffer(raw, dtype=np.int16).reshape(n, 2).copy()
+            else:
                 raw = (ctypes.c_float * (n * 2)).from_address(transfer.samples)
                 iq = np.frombuffer(raw, dtype=np.float32).copy()
                 iq = iq.view(np.complex64)                # no copy
                 #iq = iq[0::2] + 1j * iq[1::2]
-            elif sample_type == AIRSPY_SAMPLE_INT16_IQ:
-                raw = (ctypes.c_int16 * (n * 2)).from_address(transfer.samples)
-                iq = np.frombuffer(raw, dtype=np.int16).copy()
-                iq = iq.astype(np.float32).view(np.complex64)  # no copy
-                #iq = iq[0::2] + 1j * iq[1::2]
-            else:
-                raise ValueError("sample type not supported")
 
             item = (iq, dropped)
             try:
@@ -218,7 +214,7 @@ class Airspy:
                 try:
                     self.q.put_nowait(item)
                 except queue.Full:
-                    pass
+                    pass		
         except Exception:
             print("Error in Airspy-Callback:", file=sys.stderr)
             traceback.print_exc()
@@ -232,7 +228,9 @@ class Airspy:
         three possible formats:
             np.ndarray (complex64, length sampleNo)
                    sampleNo consecutive valid IQ samples, no drops
-                   within this window.
+                   within this window. Type depends on sample_type:
+                   FLOAT32_IQ: complex64, Shape (sampleNo,)
+                   INT16_IQ  : int16,     Shape (sampleNo, 2)     
             DROPPED (constant, value 1)
                    At least one drop has occurred within this window.
                    Nevertheless, exactly `sampleNo` time units (dropped
@@ -282,7 +280,10 @@ class Airspy:
             take = len(block) if len(block) < remaining else remaining
             if not invalid:
                 if out is None:
-                    out = np.empty(sampleNo, dtype=np.complex64)
+                    if self._sample_type == AIRSPY_SAMPLE_INT16_IQ:
+                        out = np.empty((sampleNo,2), dtype=np.int16)
+                    else:
+                        out = np.empty(sampleNo, dtype=np.complex64)
                 out[filled:filled + take] = block[:take]
                 filled += take
             remaining -= take
@@ -419,6 +420,7 @@ class Airspy:
                     sample_type
                 )
             )
+            self._sample_type = sample_type
 
 
     def get_samplerates(self):
