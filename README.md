@@ -9,7 +9,7 @@ GPS-SDR-Receiver is a Python program for real-time positioning that uses a low-c
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
-    - [Drivers and Libraries](#drivers-and-libraries)
+    - [Libraries and System Settings](#libraries-and-system-settings)
     - [Program Code](#program-code)
 - [Usage](#usage)
     - [Command Line](#command-line)
@@ -44,30 +44,39 @@ GPS-SDR-Receiver requires Python 3.11 or higher. It has been successfully tested
 To use the program, you need:
 
 - an RTL-SDR or Airspy receiver and a GPS antenna (see [SDR Devices](#sdr-devices))
-- the drivers and libraries for your receiver (see [Drivers and Libraries](#drivers-and-libraries))
+- the libraries and system settings for your receiver (see [Library and System Settings](#libraries-and-system-settings))
 - the Python code and its dependencies (see [Program Code](#program-code))
 
 If you do not have an SDR device yet, you can try out the program with the sample data provided in the `data` folder (see [First Run](#first-run)).
 
 ## Installation
 
-### Drivers and Libraries
+### Libraries and System Settings
 
 #### Linux
 
-Depending on the Linux distribution and the pre-installed software, the RTL-SDR receiver may be blocked or inaccessible. On *Debian* and *Ubuntu*, such problems can usually be avoided by installing the package `rtl-sdr`, which includes the library `librtlsdr`:
+Depending on the Linux distribution and the pre-installed software, the RTL-SDR receiver may be claimed by the kernel's DVB-T drivers or may not be accessible for normal users. On *Debian* and *Ubuntu*, such problems can usually be avoided by installing the package `rtl-sdr`, which includes the library `librtlsdr`:
 
 ```
 sudo apt install rtl-sdr
 ```
 
-The package installs suitable *udev rules* and a blacklist that prevents the kernel's DVB-T drivers from claiming the RTL-SDR. With a connected device, the command-line tool `rtl_test` can be used to check the installation.
+The package usually installs suitable *udev rules* and a blacklist that prevents the kernel's DVB-T drivers from claiming the RTL-SDR. Afterwards, unplug and re-plug the device (or reboot). If access is still denied, check that your user is a member of the group `plugdev`:
+
+```
+sudo usermod -aG plugdev $USER   # log out and in again afterwards
+```
+
+With the device plugged in, the command-line tool `rtl_test` can be used to check the installation.
 
 Alternatively, copy the required [udev rules](https://gitea.osmocom.org/sdr/rtl-sdr/src/branch/master/rtl-sdr.rules) to `/etc/udev/rules.d/` and create the blacklist manually:
 
 ```
-echo -e "\nblacklist dvb_usb_rtl28xxu\nblacklist rtl2832\nblacklist rtl2830" | sudo tee -a /etc/modprobe.d/rtl_blacklist.conf
+printf '\nblacklist dvb_usb_rtl28xxu\nblacklist rtl2832\nblacklist rtl2830\nblacklist e4000\n' | sudo tee -a /etc/modprobe.d/rtl_blacklist.conf
+sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
+
+Then unplug and re-plug the device or reboot.
 
 *Airspy* receivers require two packages:
 
@@ -77,13 +86,26 @@ sudo apt install airspy libairspy0
 
 With an *Airspy* device connected, the installation can be checked with `airspy_info`.
 
-It is generally recommended to install the required Python modules in a virtual environment (e.g., `venv` or `conda`). However, this is not always possible. On a Raspberry Pi, for example, it was necessary to install some of the modules through the package manager:
+It is generally recommended to install the required Python modules in a virtual environment (see [Program Code](#program-code])). However, this is not always possible. On a Raspberry Pi, for example, it was necessary to install some of the modules through the package manager:
 
 ```
 sudo apt install python3-<module-name>
 ```
 
 Such *system site packages* can be used together with a virtual environment if this is specified when the environment is created (see [Program Code](#program-code)).
+
+If your Linux distribution is using the Wayland platform (such as *Ubuntu*), you need to set an environment variable before you start *GPS-SDR-Receiver*, since it uses *Qt* for its graphical user interface (*GUI*),
+
+```
+export QT_QPA_PLATFORM=wayland
+```
+
+Warnings that appear in the terminal window can be disabled by
+```
+export QT_LOGGING_RULES="qt.qpa.wayland.warning=false"
+```
+
+For future terminal sessions, you can add this to your shell's startup file (e.g. `~./bashrc`). If this causes problems with other apps, remove or comment out the setting in your startup file, or run `unset QT_QPA_PLATFORM` in the terminal before launching the app.
 
 #### Windows
 
@@ -103,7 +125,7 @@ On the author's system, using the Qt platform required additional libraries for 
 sudo apt-get install '^libxcb.*-dev' libx11-xcb-dev libglu1-mesa-dev libxrender-dev libxi-dev libxkbcommon-dev libxkbcommon-x11-dev
 ```
 
-For the installation of the receiver libraries, see [Linux](#linux).
+For the installation of the receiver libraries and for further system settings, see [Linux](#linux).
 
 #### macOS
 
@@ -138,30 +160,30 @@ Note that this setting is not persistent and must be repeated after a reboot.
 The files and folders of the project are organized as follows:
 
 ```
-.
-├── LICENSE
-├── README.md
-├── CHANGELOG.md
-├── requirements.txt
+GPS-SDR-Receiver/
 ├── gpssdr.py
+├── gpsbin.py
+├── requirements.txt
 ├── src/
 │   ├── __init__.py
 │   ├── cacodes.py
 │   ├── devlib.py
-│   ├── gpsbin.py
 │   ├── gpseval.py
 │   ├── gpsglob.py
 │   ├── gpslib.py
 │   ├── gpsrecv.py
 │   └── gpsui.py
 ├── docs/
-│   ├── RTLSDR_vs_AIRSPY.png
+│   ├── help.md
 │   ├── Screenshot.png
-│   └── help.md
+│   └── RTLSDR_vs_AIRSPY.png
 ├── web/
 │   └── help.html
-└── data/
-    └── rtlsdr.iq8
+├── data/
+│   └── rtlsdr.iq8
+├── README.md
+├── CHANGELOG.md
+└── LICENSE
 ```
 
 Clone the repository,
@@ -176,7 +198,6 @@ The following Python modules are required (see `requirements.txt`):
 
 ```
 pyrtlsdr[lib]    # Python interface to librtlsdr for RTL-SDR
-setuptools       # required by pyrtlsdr
 numpy            # numerical computing
 scipy            # scientific algorithms
 gpxpy            # reading and writing the GPX track exchange format
@@ -186,13 +207,13 @@ PyQt5            # Python bindings for Qt 5
 pyperclip        # clipboard functions (copy and paste)
 ```
 
-It is recommended to install them in a virtual environment, e.g.:
+It is recommended to install them in a virtual environment (VE), such as *venv* or *conda*. Using the VE built into Python, the setup is as follows:
 
 ```
 python -m venv [--system-site-packages] <env-name>
 ```
 
-Depending on your Python installation, you may have to replace `python` with an alias such as `py` or `python3`. The option `--system-site-packages` is required if you want to use modules that are already installed on the system by a package manager (see [Linux](#linux)). Activate the environment with
+Depending on your Python installation, you may have to replace `python` with an alias such as `py` or `python3`. The option `--system-site-packages` is required if you want to use modules that are already installed on the system by a package manager (see [Linux](#linux)). Activate the VE with
 
 ```
 source <env-name>/bin/activate     # Linux and macOS
@@ -211,13 +232,13 @@ To install individual modules manually, use
 pip install <module-name>
 ```
 
-Remember to activate the virtual environment each time before running GPS-SDR-Receiver. To deactivate it, run `deactivate`.
+Remember to activate the VE each time before running GPS-SDR-Receiver. To deactivate it, run `deactivate`.
 
 ## Usage
 
 ### Command Line
 
-The program consists of two largely independent parts. The script `gpsrecv.py` receives and decodes the satellite signals. The results are serialized with *pickle* and sent to the script `gpseval.py` via the network interface (UDP). The latter analyzes the data and displays the results in a graphical user interface (GUI). Both scripts are normally started together from a terminal window with
+The program GPS-SDR-Receiver consists of two largely independent parts. The script `gpsrecv.py` receives and decodes the satellite signals. The results are serialized with *pickle* and sent to the script `gpseval.py` via the network interface (UDP). The latter analyzes the data and displays the results in a graphical user interface (GUI). Both scripts are normally started together from a terminal window with
 
 ```
 python gpssdr.py [-h] [-p <param-file>]
@@ -226,6 +247,14 @@ python gpssdr.py [-h] [-p <param-file>]
 If no `<param-file>` is specified, the default file `data/params.json` is loaded; if it does not exist, default values from `gpsglob.py` are used. The parameters can be checked and changed in the *Options* menu of the GUI. A measurement is started by clicking `Start`. The parameters are saved to `params.json` when the app is closed.
 
 Further command-line options are described in the [Help](docs/help.md).
+
+Instead of analyzing the received data in real time and displaying it in the GUI, the receiver's IQ data can first be saved to the hard drive and analyzed later in GPS-SDR-Receiver. The `gpsbin.py` script can be used for this purpose. It is called with
+
+```
+python gpsbin.py [-h] -r <receiver> -s <sample-rate> [-c <freq-correction>] [-t <time>] [-f <path-to-file>] 
+```
+
+The parameters are explained in the help menu called with `python gpsbin.py -h`.
 
 > [!NOTE]
 > **Security note:** `gpsrecv.py` and `gpseval.py` exchange data as *pickle* objects via UDP. Unpickling data from an untrusted source can execute arbitrary code. For this reason, the communication is restricted to the loopback address `127.0.0.1`, so the data cannot be sent from or to other computers. 
@@ -257,9 +286,9 @@ A more detailed description of the user interface and of the parameters is given
 
 ### First Run
 
-With the default settings, the sample file in the `data` folder is evaluated. If everything works, several subframes from 12 satellites are decoded and displayed. Because of GitHub's file size limit, however, the sample file is too small for a position fix. For this purpose, you can download a larger data file from [HiDrive Share](https://my.hidrive.com/share/ngox89fz9p). The sample data was recorded from an RTL-SDR (stream of IQ values, 2 × 8 bit; sample rate 2.048 MSPS) and saved to a file with the Python script `gpsbin.py` in the `src` folder.
+When launching GPS-SDR-Receiver for the first time with the default settings, the sample file `data/rtlsdr.iq8`  is evaluated by a click on `Start`. If everything works, several subframes from 12 satellites are decoded and displayed. Because of GitHub's file size limit, however, the sample file is too small for a position fix. For this purpose, you can download a larger data file from [HiDrive Share](https://my.hidrive.com/share/ngox89fz9p). The sample data was recorded from an RTL-SDR (stream of IQ values, 2 × 8 bit; sample rate 2.048 MSPS) and saved to a file with the Python script `gpsbin.py` .
 
-For real-time measurements, connect an SDR device with an active antenna to a USB port. In *Options*, select your device (Airspy or RTL-SDR) and set the data acquisition mode to *Live*. Choose a sample rate and a fixing interval that match your computer's performance; 2.5 or 2.048 MSPS with a 30 ms interval should be sufficient even on slower systems. Close *Options* by clicking `Ok`, then click `Start`.
+For real-time measurements, connect an SDR device with an active antenna to a USB port. In *Options*, select your device (Airspy or RTL-SDR) and set the data acquisition mode to *Live*. Choose a sample rate and a fixing interval that match your computer's performance; a rate of 3 MSPS or below with a 30 ms fixing interval should be sufficient even on slower systems. Close *Options* by clicking `Ok`, then click `Start`.
 
 ## SDR Devices
 
