@@ -2,10 +2,8 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc 3.12.1" />
+  <meta name="generator" content="pandoc 3.14" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="author" content="Andreas Naber" />
-  <meta name="dcterms.date" content="2026-11-25" />
   <title>Help on GPS-SDR-Receiver</title>
   <style>
     /* Default styles provided by pandoc.
@@ -37,27 +35,6 @@
       }
       h1 {
         font-size: 1.8em;
-      }
-    }
-    @media print {
-      html {
-        color-scheme: light only;
-      }
-      html, body, pre, code {
-        background-color: transparent;
-      }
-      body, a, a:visited, blockquote {
-        color: black;
-      }
-      pre, code {
-        padding: 0;
-      }
-      p, h2, h3 {
-        orphans: 3;
-        widows: 3;
-      }
-      h2, h3, h4 {
-        page-break-after: avoid;
       }
     }
     p {
@@ -165,6 +142,12 @@
       text-decoration: none;
     }
     span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
     div.columns{display: flex; gap: 1.5em;}
     div.column{flex: auto;}
     @media screen {
@@ -181,7 +164,27 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-  </style>
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
   <style>
     body {
           line-height: 1.4;
@@ -198,8 +201,6 @@
 <body>
 <header id="title-block-header">
 <h1 class="title">Help on GPS-SDR-Receiver</h1>
-<p class="author">Andreas Naber</p>
-<p class="date">2026-11-25</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <h2 id="toc-title">Table of Contents</h2>
@@ -409,12 +410,13 @@ README.md).</p>
 <h3 data-number="4.1.2" id="iq-data"><span
 class="header-section-number">4.1.2</span> IQ data</h3>
 <p>Instead of processing the data stream in real time, a receiver
-recording made previously with a separate program can be processed. The
-IQ data contain the signals of all satellites visible during the
-recording period. Accordingly, the file size can easily grow to many
-gigabytes within just a few minutes (for the Airspy at 2500 kS/s, the
-data rate is 10 MB/s). One advantage of this method is that the data can
-be analyzed in depth using different settings.</p>
+recording made previously with the script <em>gpsbin.py</em> can be
+processed (see README.md). The IQ data contain the signals of all
+satellites visible during the recording period. Accordingly, the file
+size can easily grow to many gigabytes within just a few minutes (for
+the Airspy at 10000 kS/s, the data rate is 40 MB/s!). One advantage of
+this method is that the data can be analyzed in depth using different
+settings.</p>
 <p>For the evaluation, the same receiver and sample rate as used for the
 data acquisition must be set in <em>Options</em>.</p>
 <h3 data-number="4.1.3" id="pickle-data"><span
@@ -476,7 +478,8 @@ class="header-section-number">4.4</span> IQ / Pickle file</h2>
 the corresponding data file must be entered here. The path to the file
 can be given relative to the data folder if the corresponding checkbox
 is ticked. The textbox can be cleared with <code>ctrl+d</code> and the
-clipboard shortcuts for cut and paste can be used.</p>
+clipboard shortcuts <code>ctrl+x</code> and <code>ctrl+v</code> for cut
+and paste can be used.</p>
 <h2 data-number="4.5" id="positioning"><span
 class="header-section-number">4.5</span> Positioning</h2>
 <h3 data-number="4.5.1" id="fixing-interval"><span

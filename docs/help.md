@@ -1,7 +1,5 @@
 ---
 title: Help on GPS-SDR-Receiver
-author: Andreas Naber
-date: 2026-11-25
 toc-title: Table of Contents
 header-includes: |
   <style>
@@ -94,7 +92,7 @@ If the receiver is not detected when the measurement is started, check to see if
 
 #### IQ data
 
-Instead of processing the data stream in real time, a receiver recording made previously with a separate program can be processed. The IQ data contain the signals of all satellites visible during the recording period. Accordingly, the file size can easily grow to many gigabytes within just a few minutes (for the Airspy at 2500 kS/s, the data rate is 10 MB/s). One advantage of this method is that the data can be analyzed in depth using different settings. 
+Instead of processing the data stream in real time, a receiver recording made previously with the script *gpsbin.py* can be processed (see README.md). The IQ data contain the signals of all satellites visible during the recording period. Accordingly, the file size can easily grow to many gigabytes within just a few minutes (for the Airspy at 10000 kS/s, the data rate is 40 MB/s!). One advantage of this method is that the data can be analyzed in depth using different settings. 
 
 For the evaluation, the same receiver and sample rate as used for the data acquisition must be set in *Options*.
 
@@ -129,7 +127,7 @@ The Airspy R2 supports sample rates of 2500 kS/s (10 MB/s), 6000 kS/s (24 MB/s),
 
 ### IQ / Pickle file
 
-If *IQ data* or *Pickle data* mode is used, the name of the corresponding data file must be entered here. The path to the file can be given relative to the data folder if the corresponding checkbox is ticked. The textbox can be cleared with `ctrl+d` and the clipboard shortcuts for cut and paste can be used.
+If *IQ data* or *Pickle data* mode is used, the name of the corresponding data file must be entered here. The path to the file can be given relative to the data folder if the corresponding checkbox is ticked. The textbox can be cleared with `ctrl+d` and the clipboard shortcuts `ctrl+x` and `ctrl+v` for cut and paste can be used.
 
 ### Positioning
 
