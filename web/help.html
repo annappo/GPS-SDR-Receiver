@@ -269,7 +269,7 @@ data and displays the results in a graphical user interface (GUI).</p>
 <em>gpssdr.py</em>. This makes it possible to select an available
 <em>UDP</em> port for communication and to notify the
 <em>gpseval.py</em> and <em>gpsrecv.py</em> scripts via a command-line
-parameter. The startup script is called by</p>
+parameter. The startup script is started with</p>
 <pre><code>python gpssdr.py [-h] [--param &lt;parameter-file&gt;]</code></pre>
 <p>If no arguments are provided, <em>gpseval.py</em> loads the default
 parameter file <em>data/params.json</em>, which contains the settings
@@ -278,15 +278,14 @@ argument <code>--param</code> can be used to specify a different
 parameter file. After initialization, <em>gpsrecv.py</em> waits for
 input from <em>gpseval.py</em>.</p>
 <p>As an alternative to the startup script, <em>gpseval.py</em> and
-<em>gpsrecv.py</em> can also be started manually by</p>
-<pre><code>python gpseval.py [-h] [--port &lt;UDP-port&gt;] [--param &lt;parameter-file&gt;] &amp;</code></pre>
-<pre><code>python gpsrecv.py [-h] [--port &lt;UDP-port&gt;] &amp;</code></pre>
-<p>If the default UDP port is already in use, you can specify a free
-<em>UDP</em> port in the range 49152–65535. First, run
-<em>gpseval.py</em> to verify the availability of the port.</p>
-<p><strong>Note:</strong> Not all application parameters can be set in
-<em>Options</em>. To change these parameters, edit the file
-<em>params.json</em> in a text editor.</p>
+<em>gpsrecv.py</em> can also be started manually (preferably in the
+background):</p>
+<pre><code>python gpseval.py [-h] [--port &lt;UDP-port&gt;] [--param &lt;parameter-file&gt;]</code></pre>
+<pre><code>python gpsrecv.py [-h] [--port &lt;UDP-port&gt;]</code></pre>
+<p>If the default UDP port defined in <em>gpsglob.py</em> is already in
+use, you can specify a different <em>UDP</em> port in the range
+49152–65535. First, run <em>gpseval.py</em> to verify the availability
+of the port.</p>
 <h1 data-number="2" id="gui"><span
 class="header-section-number">2</span> GUI</h1>
 <p>The user interacts with the program via buttons and keyboard
@@ -306,8 +305,8 @@ can be changed. The parameters are saved in <em>params.json</em> when
 the program is closed.</li>
 <li><em>Height</em>: If known, the height above the Earth ellipsoid
 (WGS84) can be entered and activated as an additional constraint for
-position determination. Please note that this value is not identical to
-the height above mean sea level (MSL) that is commonly used.</li>
+position determination. Note that this value differs from the commonly
+used height above mean sea level (MSL).</li>
 <li><em>Show on Map</em>: Display the track on a map in a web browser
 (Leaflet/OpenStreetMap). An internet connection is required to generate
 the map. If <em>Line (1s)</em> is checked, the calculated one-second
@@ -315,10 +314,14 @@ mean positions are connected by a line; otherwise, a heat map of the
 positions is generated, either for the mean positions (<em>1s</em> is
 checked) or for all estimated positions (<em>1s</em> is unchecked,
 <em>all</em> is checked).</li>
+<li><em>Copy</em>: Copy the current receiver position to the
+clipboard.</li>
 <li><em>Help</em>: Display this help file in a browser.</li>
 <li><em>Quit</em>: Close the application.</li>
 <li><em>Navigation toolbar</em>: The tools can be used to adjust the
-plot view (e.g. zoom and pan).</li>
+plot view (e.g. zoom and pan). See <a
+href="https://matplotlib.org/3.2.2/users/navigation_toolbar.html">matplotlib</a>
+for details.</li>
 </ul>
 <h1 data-number="3" id="shortcuts"><span
 class="header-section-number">3</span> Shortcuts</h1>
@@ -334,11 +337,11 @@ used:</p>
 <tbody>
 <tr>
 <td>Start</td>
-<td>enter</td>
+<td>Enter</td>
 </tr>
 <tr>
 <td>Stop</td>
-<td>esc</td>
+<td>Esc</td>
 </tr>
 <tr>
 <td>Sat search</td>
@@ -362,18 +365,18 @@ used:</p>
 </tr>
 <tr>
 <td>Quit</td>
-<td>q, Q, ctrl-q</td>
+<td>q, Q, Ctrl+q</td>
 </tr>
 <tr>
 <td>Show on Map</td>
 <td>m, M</td>
 </tr>
 <tr>
-<td>+</td>
+<td><code>+</code></td>
 <td>+</td>
 </tr>
 <tr>
-<td>-​</td>
+<td><code>-</code>​</td>
 <td>-​</td>
 </tr>
 <tr>
@@ -401,24 +404,24 @@ The data can be acquired in real time by a connected receiver
 <em>gpsrecv.py</em>.</p>
 <h3 data-number="4.1.1" id="live"><span
 class="header-section-number">4.1.1</span> Live</h3>
-<p>Position fixing using real-time data from an SDR device is the normal
-case. A receiver and a sample rate must be selected in
+<p>Position fixing using real-time data from an SDR device is the
+standard use case. A receiver and a sample rate must be selected in
 <em>Options</em>.</p>
 <p>If the receiver is not detected when the measurement is started,
-check to see if the required libraries are installed correctly (see
-README.md).</p>
+check whether the required libraries are installed correctly (see <a
+href="../README.md">README</a>).</p>
 <h3 data-number="4.1.2" id="iq-data"><span
 class="header-section-number">4.1.2</span> IQ data</h3>
 <p>Instead of processing the data stream in real time, a receiver
 recording made previously with the script <em>gpsbin.py</em> can be
-processed (see README.md). The IQ data contain the signals of all
-satellites visible during the recording period. Accordingly, the file
-size can easily grow to many gigabytes within just a few minutes (for
-the Airspy at 10000 kS/s, the data rate is 40 MB/s!). One advantage of
-this method is that the data can be analyzed in depth using different
-settings.</p>
-<p>For the evaluation, the same receiver and sample rate as used for the
-data acquisition must be set in <em>Options</em>.</p>
+processed (see <a href="../README.md">README</a>). The IQ data contain
+the signals of all satellites visible during the recording period. The
+file size can therefore grow to many gigabytes within a few minutes (for
+the Airspy at 10000 kSPS, the data rate is 40 MB/s!). One advantage of
+this method is that the same data can be analyzed repeatedly with
+different settings.</p>
+<p>For the evaluation, the receiver and sample rate used for the data
+acquisition must also be selected in <em>Options</em>.</p>
 <h3 data-number="4.1.3" id="pickle-data"><span
 class="header-section-number">4.1.3</span> Pickle data</h3>
 <p>The script <em>gpsrecv.py</em> analyzes the IQ data and generates
@@ -439,28 +442,34 @@ rate and fixing interval must match the settings used by
 class="header-section-number">4.2</span> Receiver and sample rate</h2>
 <p>An RTL-SDR or an Airspy device can be used as a receiver for the GPS
 signals. Because of the limited sensitivity of the tuner chip at the
-very low levels of GPS signals, an active antenna (30 dB gain) is
+very low power of GPS signals, an active antenna (30 dB gain) is
 required.</p>
 <p>Various sample rates can be set for digitizing the analog signal. The
 RTL-SDR produces 2 × 1 byte per sample with 8-bit ADC resolution (IQ8);
 the Airspy produces 2 × 2 bytes per sample with 12-bit ADC resolution
-(IQ16). For USB transfer bit-packing can be used to reduce the data
+(IQ16). For USB transfer bit-packing is used to reduce the data
 rate.</p>
 <p>Thanks to its higher sample rate, the Airspy provides better temporal
 resolution of the GPS timing signals and thus improved positioning;
 however, a correspondingly powerful computer is required.</p>
 <h3 data-number="4.2.1" id="rtl-sdr"><span
 class="header-section-number">4.2.1</span> RTL-SDR</h3>
-<p>For the RTL-SDR, sample rates of 2048 kS/s (4.096 MB/s), 2304 kS/s
-(4.608 MB/s) and 2400 kS/s (4.8 MB/s) are permitted. It is also usually
-necessary to correct the frequency offset of the individual receiver,
-which is typically between −2 ppm and +2 ppm.</p>
+<p>For the RTL-SDR, sample rates of 2048 kSPS (4.096 MB/s), 2304 kSPS
+(4.608 MB/s), and 2400 kSPS (4.8 MB/s) can be selected. The frequency
+offset can also be corrected here. Typical values range from −2 ppm to
++2 ppm. If you do not yet know the correction value for your receiver,
+you can try different values and search for new satellites until you
+reach the maximum number. Comparing the number of satellites and PRN
+codes with a map of the currently visible GPS satellites can help with
+the calibration (see, e.g., the <a
+href="https://in-the-sky.org/satmap_radar.php">Live World Map of
+Satellite Positions</a>).</p>
 <h3 data-number="4.2.2" id="airspy"><span
 class="header-section-number">4.2.2</span> Airspy</h3>
-<p>The Airspy R2 supports sample rates of 2500 kS/s (10 MB/s), 6000 kS/s
-(24 MB/s), and 10000 kS/s (30 MB/s with bit-packing). An Airspy Mini can
-be used if the supported sample rates in <code>SPY_SMP_RATES</code> in
-<em>gpsglob.py</em> are adjusted (3000, 6000, and 10000 kS/s).</p>
+<p>The Airspy R2 supports sample rates of 2500 kSPS (10 MB/s), 6000 kSPS
+(24 MB/s), and 10000 kSPS (40 MB/s). An Airspy Mini can be used instead
+if the sample rates in <code>SPY_SMP_RATES</code> in <em>gpsglob.py</em>
+are adjusted once (3000, 6000, and 10000 kSPS).</p>
 <h2 data-number="4.3" id="time"><span
 class="header-section-number">4.3</span> Time</h2>
 <ul>
@@ -477,19 +486,19 @@ class="header-section-number">4.4</span> IQ / Pickle file</h2>
 <p>If <em>IQ data</em> or <em>Pickle data</em> mode is used, the name of
 the corresponding data file must be entered here. The path to the file
 can be given relative to the data folder if the corresponding checkbox
-is ticked. The textbox can be cleared with <code>ctrl+d</code> and the
-clipboard shortcuts <code>ctrl+x</code> and <code>ctrl+v</code> for cut
-and paste can be used.</p>
+is checked. The textbox can be cleared with <code>Ctrl+d</code>; the
+clipboard shortcuts <code>Ctrl+x</code> (cut) and <code>Ctrl+v</code>
+(paste) can also be used here.</p>
 <h2 data-number="4.5" id="positioning"><span
 class="header-section-number">4.5</span> Positioning</h2>
 <h3 data-number="4.5.1" id="fixing-interval"><span
 class="header-section-number">4.5.1</span> Fixing interval</h3>
 <p>The fixing interval determines the time interval at which the
 receiver’s position is updated. Possible values in milliseconds are DT =
-8, 10, 12, 16, 20, 24, 30, 40, 50. A smaller DT increases the number of
-position estimates and results in a more accurate one-second mean value.
-However, the computational load increases accordingly, requiring a more
-powerful computer. If the computer is overloaded, the error rate
+8, 10, 12, 16, 20, 24, 30, 40, and 50. A smaller DT increases the number
+of position estimates and results in a more accurate one-second mean
+value. However, the computational load increases accordingly, requiring
+a more powerful computer. If the computer is overloaded, the error rate
 increases.</p>
 <h3 data-number="4.5.2" id="satellites-minmax"><span
 class="header-section-number">4.5.2</span> Satellites min/max</h3>
@@ -500,8 +509,8 @@ always the best choice (see <em>Exclude satellites</em>). With fewer
 than five or six satellites, the positioning accuracy can degrade
 significantly.</p>
 <p>In general, at least four satellites are required for a fix; three
-are sufficient, however, if the current altitude is known and is used as
-an additional constraint (see <em>Height</em>). Increasing the minimum
+are sufficient, however, if the current altitude is known and used as an
+additional constraint (see <em>Height</em>). Increasing the minimum
 number of satellites can help avoid less accurate position fixes.</p>
 <h3 data-number="4.5.3" id="sat-search-interval"><span
 class="header-section-number">4.5.3</span> Sat search interval</h3>
@@ -509,7 +518,7 @@ class="header-section-number">4.5.3</span> Sat search interval</h3>
 of visible satellites can often change due to buildings or terrain. In
 this case, it may be helpful to update the set of used satellites at
 regular intervals (Doppler sweep). The interval is specified in minutes;
-Zero deactivates a regular search.</p>
+Zero deactivates the periodic search.</p>
 <p>The global search for visible satellites interrupts the continuous
 tracking and reading of the signals for only a fraction of a second;
 however, it disrupts the readout of satellite data (subframes), which
@@ -518,29 +527,29 @@ ephemerides are not yet complete, the search interval should be set to
 more than one minute.</p>
 <h3 data-number="4.5.4" id="exclude-satellites"><span
 class="header-section-number">4.5.4</span> Exclude satellites</h3>
-<p>A comma-separated list of satellites (PRN) can be specified to
+<p>A comma-separated list of satellites (PRN code) can be specified to
 exclude them from decoding and evaluation. These could be, for example,
-satellites that have marked themselves as faulty and therefore cannot
-contribute to position fixing. Decoding them would only cause an
+satellites that have flagged themselves as unhealthy and therefore
+cannot contribute to position fixing. Decoding them would only cause an
 unnecessary computational load.</p>
 <p>One can also deliberately exclude satellites that do not improve, or
 may even degrade, the positioning precision. As a general rule,
 satellites should be selected that are widely spread across the sky
 (good satellite geometry, i.e. low dilution of precision, DOP) but not
-too close to the horizon (elevation &gt; 10°–15°). The polar plot of the
-satellite positions as seen from the receiver’s current location can be
-used to select suitable satellites.</p>
+too close to the horizon (elevation above 10°–15°). The polar plot of
+the satellite positions as seen from the receiver’s current location can
+be used to select suitable satellites.</p>
 <p>An automatic selection of the best satellites is not yet implemented
 in the current version of the program.</p>
 <h3 data-number="4.5.5" id="observation-area"><span
 class="header-section-number">4.5.5</span> Observation area</h3>
-<p>The latitude and longitude of the area in which the receiver is
-located can be entered here (an accuracy better than 0.1° is not
-required). This makes it possible to display the positions of detected
-satellites in the polar plot before the receiver position has been
-determined with a first fix.</p>
-<p>This additional information also provides a good initial estimate for
-a reliable position calculation.</p>
+<p>Enter the latitude and longitude of the area in which the receiver is
+located (in degrees; an accuracy of 0.1° to 1° is sufficient). This
+makes it possible to display the positions of detected satellites in the
+polar plot before the receiver position has been determined with a first
+fix.</p>
+<p>This also provides a good starting value for a reliable position
+calculation.</p>
 <h2 data-number="4.6" id="input-output"><span
 class="header-section-number">4.6</span> Input / Output</h2>
 <p>The following options can be selected:</p>
@@ -548,8 +557,7 @@ class="header-section-number">4.6</span> Input / Output</h2>
 <li><em>Load Ephemerides</em>: The previously determined satellite orbit
 data (ephemerides) are loaded from <em>data/ephem.json</em> and reused.
 This is particularly useful for real-time measurements that follow each
-other directly. If the time difference to the current time exceeds 2
-hours, the outdated ephemerides are discarded.</li>
+other directly. Ephemerides older than 2 hours are discarded.</li>
 <li><em>Save GPS Track</em>: The positions averaged over one second are
 saved as a track in a GPX file in the folder <em>data</em>. The track
 can be viewed or processed further with suitable software.</li>
@@ -559,9 +567,9 @@ folder <em>data</em> (subframes, satellite data, position fixes, C/A
 code phases, outliers). These can be used for further analysis.<br />
 </li>
 <li><em>Results as Pickle file</em>: The pickle data generated by
-<em>gpsrecv.py</em> are saved in the folder <em>data</em> and can help
-to optimize the GPS track using different parameters (cf. <em>Options:
-Data / Pickle data</em>).</li>
+<em>gpsrecv.py</em> is stored in the folder <em>data</em> (see <a
+href="#pickle-data">Pickle data</a>) and can help optimize the GPS track
+by selecting the satellites used for positioning.</li>
 </ul>
 </body>
 </html>
