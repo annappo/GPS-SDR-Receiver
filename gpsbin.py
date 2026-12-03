@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
+# SPDX-FileCopyrightText: Copyright (C) 2023-2026 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
 import sys
@@ -25,14 +25,13 @@ NOW = datetime.now().strftime('%y%m%d_%H%M')
 
 # --- parameters to be set ----------------------------------------------------
 
-#RECEIVER = RTL_SDR
-RECEIVER = AIRSPY        # RTL_SDR or AIRSPY
+RECEIVER = AIRSPY         # RTL_SDR or AIRSPY
 MEAS_TIME = 5*60          # in seconds
-SMP_RATE = 10000        # in kSPS
+SMP_RATE = 10000          # in kSPS
                           # RTL_SDR    : 2048, 2304, or 2400 ; 2 bytes/sample
                           # Airspy R2  : 2500, 6000, or 10000; 4 bytes/sample
                           # Airspy Mini: 3000, 6000, or 10000; 4 bytes/sample
-NO_SAMPLES = 64*1024     # requested number of samples per stream
+NO_SAMPLES = 64*1024      # requested number of samples per stream
                           # RTL_SDR: must be a multiple of 512 = 2^9
                           # AIRSPY : should be multiple of 65536 = 2^16
 RTL_FREQ_CORR = 0         # for RTL_SDR: typically with -2 to 2 (in ppm)
@@ -81,7 +80,7 @@ OS = platform.system()  # Windows, Linux and MacOS ("Darwin") are supported
 
 def stopMeas(signal, frame):
     global MEAS_RUNNING
-    
+
     MEAS_RUNNING = False
     if OS == 'Windows':
         print('CTRL-BREAK pressed')
@@ -157,7 +156,7 @@ def pullFromBuffer():
 
 async def streamLive():
     global MEAS_RUNNING
-    
+
     sdrClosed = False
     measTimeout = False
 
@@ -252,7 +251,7 @@ async def processData():
     t0 = 0
     droppedData = 0
     bytes_written = 0
-    
+
     try:
         f1 = open(FILENAME,'wb', buffering=1024*1024) # default is 131072
         while MEAS_RUNNING or NBUF>0:
@@ -262,7 +261,7 @@ async def processData():
                 droppedData += drop*NO_SAMPLES
                 data.tofile(f1)
                 bytes_written += data.nbytes
-                
+
                 t1 = time.time()
                 if t1-t0 >= 0.5:
                     print(f"\r  {t1-start_time:6.1f}s | "
@@ -286,7 +285,8 @@ async def processData():
         print()
         print(f"Finished. {bytes_written/1e6:.1f} MB written to {FILENAME}")
         if droppedData:
-            print(f"NOTE: {droppedData} samples were lost. This may cause errors in the data evaluation.")
+            print(f"NOTE: {droppedData} samples were lost. "
+                  "This may cause errors in the data evaluation.")
     print()
 
 
@@ -313,7 +313,7 @@ if __name__ == "__main__":
                       'or Airspy device as binary IQ data in an output file.',
         epilog = 'default values: t=5 min, c=0 ppm, '
                  'f=data/<receiver>_<rate>_<datetime>.iq<xx>')
-                      
+
     parser.add_argument("-r",metavar='RECEIVER',type=str.upper,required=True,
                         help=f"supported receivers are '{RTL_SDR}' and '{AIRSPY}'")
     parser.add_argument("-s",metavar='SAMPLE-RATE',type=int,required=True,
@@ -331,7 +331,7 @@ if __name__ == "__main__":
         if args.r not in (RTL_SDR,AIRSPY):
             raise ValueError(f"unsupported receiver")
         RECEIVER = args.r
-            
+
         if args.r==RTL_SDR and args.s not in RTL_SMP_RATES:
             raise ValueError(f"{args.s} kSPS not supported; "
                              f"valid sample rates are {rtlRates} kSPS")

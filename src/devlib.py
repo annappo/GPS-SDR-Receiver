@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (C) 2026 Andreas Naber <annappo@web.de>
+# SPDX-License-Identifier: GPL-3.0-only
+
 import ctypes
 import ctypes.util
 import queue
@@ -63,9 +66,7 @@ DROPPED = 1                  # return value of Airspy.get_samples()
 class airspy_device(ctypes.Structure):
     pass
 
-
 DevicePtr = ctypes.POINTER(airspy_device)
-
 
 class airspy_transfer(ctypes.Structure):
     _fields_ = [
@@ -126,10 +127,10 @@ lib.airspy_error_name.restype = ctypes.c_char_p
 lib.airspy_set_packing.argtypes = [DevicePtr, ctypes.c_uint8]
 lib.airspy_set_packing.restype = ctypes.c_int
 
+
 # --------------------------------
 # class
 # --------------------------------
-
 
 class Airspy:
 
@@ -142,7 +143,7 @@ class Airspy:
         self._closed = False
         self._sample_type = AIRSPY_SAMPLE_FLOAT32_IQ
         self.total_dropped_samples = 0
-        self._pending = deque()          
+        self._pending = deque()
         self._pending_len = 0
         self._pending_dropped = 0
 
@@ -214,7 +215,7 @@ class Airspy:
                 try:
                     self.q.put_nowait(item)
                 except queue.Full:
-                    pass		
+                    pass
         except Exception:
             print("Error in Airspy-Callback:", file=sys.stderr)
             traceback.print_exc()
@@ -230,7 +231,7 @@ class Airspy:
                    sampleNo consecutive valid IQ samples, no drops
                    within this window. Type depends on sample_type:
                    FLOAT32_IQ: complex64, Shape (sampleNo,)
-                   INT16_IQ  : int16,     Shape (sampleNo, 2)     
+                   INT16_IQ  : int16,     Shape (sampleNo, 2)
             DROPPED (constant, value 1)
                    At least one drop has occurred within this window.
                    Nevertheless, exactly `sampleNo` time units (dropped
@@ -274,7 +275,7 @@ class Airspy:
                 self._pending_dropped -= take_drop
                 self._pending[0][1] = dropped - take_drop
                 if self._pending[0][1] > 0:
-                    break  # exit while loop; dropped data larger then sampleNo
+                    break  # exit loop; dropped data larger then sampleNo
                 continue   # next iteration in while loop
 
             take = len(block) if len(block) < remaining else remaining
@@ -307,8 +308,7 @@ class Airspy:
         return block
 
 
-    # R2  : 2.5, 6, 10, and 12 * 1_000_000 (6 and 12 is inofficial)
-    # mini: 3 and 6 * 1_000_000 (10 MSPS inofficial?)
+    # possible values depend on model and installed firmware
     def set_samplerate(self, samplerate):
         if not self._closed:
             self.check(

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
+# SPDX-FileCopyrightText: Copyright (C) 2023-2026 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
 from datetime import datetime
@@ -9,7 +9,7 @@ from os.path import dirname,abspath,join,normpath
 # 1: gpsrecv.py, 2: gpseval.py, 3: gpsui.py, 4: gpslib.py, 5: devlib.py
 # ========== supported devices ===============================================
 
-RTL_SDR = 'RTL-SDR'               # (1,3) id of receiver RTL-SDR
+RTL_SDR = 'RTLSDR'                # (1,3) id of receiver RTL-SDR
 AIRSPY  = 'AIRSPY'                # (1,3) id of receiver Airspy
 RTL_SMP_RATES = (2048,2304,2400)  # (1,3) kS/s; sample rates (max 4 entries)
 SPY_SMP_RATES = (2500,6000,10000) # (1,3) kS/s; sample rates (max 4 entries)
@@ -24,7 +24,7 @@ NO_CODES = 30              # (1,2) number of C/A codes in each reading;
                            # available are (8,10,12,16,20,24,30,40,50)
 LIVE_MEAS = False          # (1,2) True if real-time positioning
 EVAL_PICKLE = False        # (2) evaluate pickle file instead of live data
-                           # if both are False IQ data are evaluated 
+                           # if both are False IQ data are evaluated
 MEAS_TIME = 0              # (1,2) in sec; measurement time (0 is unlimited)
 SKIP_DATA = 0.1            # (1,2) in sec; skip initial samples
 SWEEP_INTERVAL = 0         # (2) in s; period for searching new sats, 0=never

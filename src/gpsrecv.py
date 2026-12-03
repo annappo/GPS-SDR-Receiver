@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
+# SPDX-FileCopyrightText: Copyright (C) 2023-2026 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
@@ -31,7 +31,6 @@ import ipaddress
 
 
 # ======== global variables ==================================================
-# Only variables in gpsglob.py are intended for customization.
 
 MY_FLOAT = np.float32
 MY_COMPLEX = np.complex64
@@ -145,7 +144,6 @@ def setStartConditions():
     NBUF = 0
     BUFSKIP = 0
 
-
 # -------- Buffer ------------------------------------------------------------
 
 def pushToBuffer(data):
@@ -186,7 +184,7 @@ async def streamLive():
     measTime = MEAS_TIME if MEAS_TIME > 0 else 1E6
 
     if RECEIVER == RTL_SDR:
-    
+
         try:
             sdr = RtlSdr()
             sdr.set_bias_tee(True)
@@ -200,7 +198,7 @@ async def streamLive():
             print(e)
             MEAS_RUNNING = False
             return
-            
+
         sdrClosed = False
         measTimeout = False
         loop = asyncio.get_running_loop()
@@ -251,7 +249,7 @@ async def streamLive():
                 #print('sdr closed')
 
     if RECEIVER == AIRSPY:
-    
+
         try:
             sdr = dev.Airspy()
             bitPacking = BIT_PACK if SMP_CODE > 6000 else NO_BIT_PACK
@@ -796,7 +794,7 @@ async def main():
                 except socket.error as err:
                     if err.args[0] != errno.EWOULDBLOCK:
                         raise
-                
+
                 if isinstance (msg,bytes):
                     if msg[:5] == b'START':
                         measParam = pickle.loads(msg[5:])
@@ -812,7 +810,7 @@ async def main():
                 startMeas = False
                 setStartConditions()
                 startTime = time.time()
-                print('Started at %s' % time.strftime('%H:%M:%S',time.localtime())) 
+                print('Started at %s' % time.strftime('%H:%M:%S',time.localtime()))
                 loop = asyncio.get_event_loop()
                 task2 = loop.create_task(processData(sockUDP,measParam))
 
@@ -827,7 +825,7 @@ async def main():
                 await asyncio.wait_for(task1,1)
                 print('gpsrecv: task1 finished')
                 print('gpsrecv: %1.2f s' %(time.time()-startTime))
-                sockUDP.sendto(b'done', (IP_EVAL, PORT_EVAL))                
+                sockUDP.sendto(b'done', (IP_EVAL, PORT_EVAL))
 
                 if not CLOSE_RECV:
                     print('\ngpsrecv: waiting for start signal '+

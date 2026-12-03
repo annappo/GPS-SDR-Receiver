@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
+# SPDX-FileCopyrightText: Copyright (C) 2023-2026 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
 import numpy as np
@@ -1064,7 +1064,7 @@ class SatOrbit():
         # determine the receiving times of the C/A codes, (2) to correct
         # them, and (3) to calculate the satellite positions for all given
         # transmission times (TOW, DT=n*NO_CODES in ms). The related receiving
-        # times (smpTime) are calculated from the measured code  phases and
+        # times (smpTime) are calculated from the measured code phases and
         # several corrections.
 
         idx = 0
@@ -1260,7 +1260,7 @@ class SatStream():
         if self.SWEEP:                           # start or continue sweep
             self.REP_SWEEP = self.SWEEP          # for report in frameLst
 
-            # A call of sweepFrequencies() tries all frequencies in the
+            # A call of sweepFrequency() tries all frequencies in the
             # possible range in steps of STEP_FREQ. SWEEP is set False if a
             # correlation was found (delay > 0) or entire range FREQ_MIN
             # to FREQ_MAX was tested in several calls without success.
@@ -1626,7 +1626,7 @@ class SatStream():
                     m,r = np.divmod(t3-t2,20)
                     if m>0 and r==0:
                         bits += [edgeSign]
-                        bitsSmpTime += [self.INVALID_BIT] # t2-t1 is invalid 
+                        bitsSmpTime += [self.INVALID_BIT] # t2-t1 is invalid
 
                         bits += [-edgeSign]*m    # t3-t2 is valid
                         bitsSmpTime += [st2]
@@ -1638,7 +1638,7 @@ class SatStream():
                         i += 2                  # invalid; ignore edges t2,t3
 
             # delete evaluated data
-            self.EDGES = [edgeSign,(t1,st1)]+self.EDGES[i:n] 
+            self.EDGES = [edgeSign,(t1,st1)]+self.EDGES[i:n]
 
         bits = np.asarray(bits,dtype=np.int8)    # array of +1 and -1 values
         bitsSmpTime = np.asarray(bitsSmpTime,dtype=np.int64)
@@ -1676,7 +1676,7 @@ class SatStream():
             while ok and start+300 < len(gb):   # ok=True if start was changed
                 sf = Subframe()                 # at the end of the loop
                 invalid = self.INVALID_BIT in gpsBitsSmpTime[start:start+300]
-                                                # discard if ST=INVALID_BIT 
+                                                # discard if ST=INVALID_BIT
                 if not invalid and (sf.Extract(gb[start:start+300]) == 0):
                     ST = gpsBitsSmpTime[start]
                     if sf.ID == 1:

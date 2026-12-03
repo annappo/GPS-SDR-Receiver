@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
+# SPDX-FileCopyrightText: Copyright (C) 2023-2026 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import *
@@ -20,7 +20,6 @@ import argparse
 
 
 # ======== global variables ===================================================
-# Only variables in gpsglob.py are intended for customization.
 
 MY_FLOAT = np.float32
 MY_COMPLEX = np.complex64
@@ -36,17 +35,13 @@ PATH_IS_REL = True           # if True add filename to DATA_PATH in GUI
 
 # SMP_STREAM is not an independent parameter (NO_CODES*SMP_CODE)
 PARAM_NAMES = (
-    'LIVE_MEAS','EVAL_PICKLE','BIN_DATA',
-    'RECEIVER','SMP_RATE','NO_CODES','SMP_CODE','RTL_FREQ_CORR',
-    'MEAS_TIME','SKIP_DATA',
-    'SWEEP_INTERVAL','MIN_SAT','MAX_SAT','EXCLUDE_SAT',
-    'CONF_HEIGHT','HEIGHT','HEIGHT_DEV',
-    'CORR_AVG','CORR_MIN','SWEEP_CORR_AVG',
-    'LOAD_EPHEM','POS_AVG_IN_SEC','MIN_OUT_DIST','MAX_SPEED',
-    'SAVE_TRACK','SAVE_EVAL_RES','SAVE_PICKLE','SAVE_EPHEM',
-    'OBS_AREA','SEND_OVER_UDP',
-    'DATA_PATH','BIN_PATH','PATH_IS_REL'
-)
+    'LIVE_MEAS','EVAL_PICKLE','BIN_DATA','RECEIVER','SMP_RATE','NO_CODES',
+    'SMP_CODE','RTL_FREQ_CORR','MEAS_TIME','SKIP_DATA','SWEEP_INTERVAL',
+    'MIN_SAT','MAX_SAT','EXCLUDE_SAT','CONF_HEIGHT','HEIGHT','HEIGHT_DEV',
+    'CORR_AVG','CORR_MIN','SWEEP_CORR_AVG','LOAD_EPHEM','POS_AVG_IN_SEC',
+    'MIN_OUT_DIST','MAX_SPEED','SAVE_TRACK','SAVE_EVAL_RES','SAVE_PICKLE',
+    'SAVE_EPHEM','OBS_AREA','SEND_OVER_UDP','DATA_PATH','BIN_PATH',
+    'PATH_IS_REL')
 
 def getGlobalParams():
     params = {}
@@ -119,20 +114,20 @@ def copyEphems(ephem):
 def saveEphemerides(path,ephemfile,gpsTime):
     if gpsTime is None:
         return
- 
+
     ephem = {}
-    
+
     # time of evaluation
     date = datetime.datetime.now(datetime.UTC)
     ephem['UTC-Time'] = date.strftime('%Y-%m-%d %H:%M:%S UTC')
     date_utc = date.replace(tzinfo=datetime.timezone.utc)
     ephem['POSIX-Time'] = int(date_utc.timestamp())
-    
+
     # time of measurement
     ephem['GPS-Time'] = gpsTime.strftime('%Y-%m-%d %H:%M:%S UTC')
     gps_utc = gpsTime.replace(tzinfo=datetime.timezone.utc)
     ephem['GPS-POSIX'] = int(gps_utc.timestamp())
-    
+
     ephem = copyEphems(ephem)
     try:
         with open(path+ephemfile,'w') as file:
@@ -210,7 +205,7 @@ def loadParameters(path):
     try:
         with open(f'{path}params.json','r') as file:
             params = json.load(file)
-            
+
     except FileNotFoundError:
         params = getGlobalParams()
     except:
@@ -470,7 +465,6 @@ def meanSecPosition(recPosLst):
 
 # ------- statistics of positions (ECEF coordinates) --------------------------
 
-
 def ecefStatistics(allStat,allPosLst,recPosLst,lastPosTime):
     global OUTLIER_LIST
 
@@ -572,7 +566,7 @@ def cpOflCorrection(satNo,cplst,errStream):
     return cpl,errStream
 
 
-# Rarely several datastreams get lost (e.g. overwritten in buffer) and as a
+# Rarely several data streams get lost (e.g. overwritten in buffer) and as a
 # result the time references are no longer valid. It is important to capture
 # these errors before getting an endless bunch of failures when calculating
 # receiver positions. A straightforward way to do that is to compare the code
@@ -853,7 +847,7 @@ if __name__=='__main__':
             print(f"error: PORT must be in range {PORT_MIN} to {PORT_MAX}\n")
             exit(1)
         PORT_EVAL = args.port
-        
+
     print()
     print(f'gpseval: udp port is {PORT_EVAL}\n')
 

@@ -1,3 +1,7 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (C) 2023-2026 Andreas Naber <annappo@web.de>
+# SPDX-License-Identifier: GPL-3.0-only
+
 import os
 import sys
 import subprocess

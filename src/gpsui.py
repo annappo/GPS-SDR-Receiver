@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (C) 2023 Andreas Naber <annappo@web.de>
+# SPDX-FileCopyrightText: Copyright (C) 2023-2026 Andreas Naber <annappo@web.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
 from gpsglob import (
@@ -722,7 +722,7 @@ class GpsUI():
 
 
     # called automatically by closing GUI
-    def closeEvent(self, event):	
+    def closeEvent(self, event):
         if self.http_server is not None:
             self.http_server.shutdown()
             self.http_server.server_close()
@@ -836,6 +836,7 @@ class GpsUI():
             fig_opt.patches.append(errRect)
             fig_opt.canvas.draw_idle()
 
+
         def onBtOk(event):
             ok = True
             params=self.params.copy()
@@ -852,8 +853,7 @@ class GpsUI():
             params['SWEEP_INTERVAL'] = slSweepDT.val * 60
             params['PATH_IS_REL'] = btFilePath.get_status()[0]
 
-            # sample rate of receiver
-            
+            # receiver and sample rate
             params['RECEIVER'] = RTL_SDR if rbRecv.index_selected==0 \
                                  else AIRSPY
             if params['RECEIVER'] == RTL_SDR:
@@ -968,6 +968,7 @@ class GpsUI():
             self.optSize = fig_opt.get_size_inches()
             plt.close(fig_opt)
 
+
         def onSat(val):
             min,max=val
             if min < 3:
@@ -977,6 +978,7 @@ class GpsUI():
                 max = 12
                 slSat.set_max(12)
             return (min,max)
+
 
         def onRecv(label):
             vis = (label=='RTL-SDR')
@@ -1233,8 +1235,8 @@ class GpsUI():
 
         fig_opt.show()
 
-    # --- end of onOptions -----------
 
+    # --- end of onOptions -----------
 
     def onTbHeight(self,txt):
         try:
