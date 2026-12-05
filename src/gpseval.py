@@ -225,32 +225,32 @@ def saveResults(locTrack,meanSecTrack,path,params):
 
     try:
         with open(f'{path}{saveDate}_Subframes.json','w') as file:
-            json.dump(header,file,indent=2,cls=MyEncoder)
-            json.dump(FRAME_LIST,file,indent=2,cls=MyEncoder)
+            data = {"Header":header,"Subframes":FRAME_LIST}
+            json.dump(data,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_SatRes.json','w') as file:
-            json.dump(header,file,indent=2,cls=MyEncoder)
-            json.dump(SATRES_LIST,file,indent=2,cls=MyEncoder)
+            data = {"Header":header,"SatResults":SATRES_LIST}
+            json.dump(data,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_ECEFPos.json','w') as file:
-            json.dump(header,file,indent=2,cls=MyEncoder)
-            json.dump(POS_LIST,file,indent=2,cls=MyEncoder)
+            data = {"Header":header,"ECEFPositions":POS_LIST}
+            json.dump(data,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_CodePhases.json','w') as file:
-            json.dump(header,file,indent=2,cls=MyEncoder)
-            json.dump(COPH_LIST,file,indent=2,cls=MyEncoder)
+            data = {"Header":header,"CodePhases":COPH_LIST}
+            json.dump(data,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_Outlier.json','w') as file:
-            json.dump(header,file,indent=2,cls=MyEncoder)
-            json.dump(OUTLIER_LIST,file,indent=2,cls=MyEncoder)
+            data = {"Header":header,"Outlier":OUTLIER_LIST}
+            json.dump(data,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_AllPos.json','w') as file:
-            json.dump(header,file,indent=2,cls=MyEncoder)
-            json.dump(locTrack,file,indent=2,cls=MyEncoder)
+            data = {"Header":header,"TrackAllPositions":locTrack}
+            json.dump(data,file,indent=2,cls=MyEncoder)
 
         with open(f'{path}{saveDate}_MeanPos.json','w') as file:
-            json.dump(header,file,indent=2,cls=MyEncoder)
-            json.dump(meanSecTrack,file,indent=2,cls=MyEncoder)
+            data = {"Header":header,"TrackMeanPositions":meanSecTrack}
+            json.dump(data,file,indent=2,cls=MyEncoder)
     except:
         printException()
 
